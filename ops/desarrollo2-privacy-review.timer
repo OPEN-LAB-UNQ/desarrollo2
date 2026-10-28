@@ -1,0 +1,11 @@
+[Unit]
+Description=Revision diaria de plazos de privacidad de Desarrollo2
+
+[Timer]
+OnCalendar=*-*-* 04:15:00
+RandomizedDelaySec=15m
+Persistent=true
+Unit=desarrollo2-privacy-review.service
+
+[Install]
+WantedBy=timers.target

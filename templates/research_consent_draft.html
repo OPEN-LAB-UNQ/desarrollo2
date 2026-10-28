@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Borrador de participación en investigación · Desarrollo2</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='privacy.css') }}">
+<style>.draft-banner{padding:1rem;border-left:4px solid #b01c2e;background:#fff2f3}.draft-choice{padding:1rem;border:1px solid #d8cfd1;margin:1rem 0;border-radius:8px}.draft-choice label{display:flex;gap:.7rem;align-items:flex-start}.draft-choice input{margin-top:.3rem}.draft-choice p{margin-left:1.8rem}fieldset[disabled]{opacity:1;color:inherit}button:disabled{padding:.8rem;font:inherit;color:#575052;background:#eee;border:1px solid #aaa;border-radius:6px}</style>
+</head><body><main class="privacy-page"><article>
+<p class="eyebrow">Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes</p>
+<h1>Participación voluntaria en investigación</h1>
+<div class="draft-banner" role="note"><strong>Borrador para revisión docente — desactivado.</strong>
+<p>El proyecto todavía no se inició. Esta página no se muestra a estudiantes, no solicita decisiones reales y no guarda autorizaciones. No acredita aprobación institucional ni ética.</p></div>
+
+<h2>Propuesta de información para participantes</h2>
+<p><strong>Proyecto:</strong> construcción y revisión del razonamiento con inteligencia artificial e intervención docente en Desarrollo2.</p>
+<p><strong>Objetivo:</strong> analizar cómo estudiantes mayores de 18 años construyen, fundamentan y revisan sus razonamientos al interactuar con la IA, y cómo el docente acompaña y evalúa ese proceso.</p>
+<p><strong>Equipo:</strong> integrantes expresamente autorizados del equipo de investigación de OPEN LAB, bajo confidencialidad y con acceso restringido. Referente operativo: Maximiliano Ariel Pérez, director de OPEN LAB, <a href="mailto:maximilianoperez1981@gmail.com">maximilianoperez1981@gmail.com</a>.</p>
+<p><strong>Información que se propone analizar:</strong> conversaciones con la IA, producciones y revisiones realizadas dentro de la actividad y evidencias del acompañamiento y evaluación docente. No se propone incorporar chats privados con compañeros ni datos sensibles innecesarios.</p>
+<p><strong>Alcance temporal:</strong> quedan excluidos los registros históricos. Si el proyecto se inicia, solo podrán incorporarse registros nuevos posteriores a una autorización válida, dentro del estudio y las actividades informadas. El silencio, continuar cursando o leer el aviso general no equivaldrán a autorizar.</p>
+<p><strong>Participación libre:</strong> se podrá rechazar sin perder acceso a la actividad, sin modificar la nota ni recibir un trato diferente. No se ofrece una mejora de calificación ni un beneficio individual garantizado. El análisis y la difusión pueden contribuir a comprender estas prácticas educativas.</p>
+<p><strong>Protección y riesgos:</strong> las copias de trabajo se identificarán con códigos y tendrán acceso limitado; eso no las convierte automáticamente en anónimas. Se revisarán las referencias a personas, lugares y circunstancias que puedan permitir identificar a alguien. No se autoriza difundir identidades ni compartir los textos indiscriminadamente.</p>
+<p><strong>Conservación prevista:</strong> las copias de trabajo de investigación tendrán un límite de doce meses desde el cierre de la cursada, salvo el retiro anterior que corresponda. Después se conservarán únicamente resultados verdaderamente anónimos y publicaciones autorizadas. Las entregas y notas originales para fines académicos tienen su propio régimen, no quedan borradas por rechazar la investigación.</p>
+<p><strong>Retiro:</strong> se podrá retirar cualquiera de las autorizaciones escribiendo al contacto indicado, sin consecuencias académicas. Deberá detenerse el uso futuro correspondiente y retirarse el material identificable de las copias de investigación. No se prometerá revertir resultados que ya sean irreversiblemente anónimos ni recuperar todas las copias de publicaciones ya difundidas; estos límites deben explicarse antes de aceptar.</p>
+
+<h2>Dos decisiones distintas</h2>
+<p>Las opciones siguientes son una muestra desactivada. Ninguna está marcada por defecto. Al implementar el mecanismo, se podrá autorizar el análisis sin autorizar citas.</p>
+<fieldset disabled aria-describedby="draft-disabled">
+<legend>Opciones previstas, sin efectos en esta vista</legend>
+<div class="draft-choice"><label><input type="checkbox" name="analysis_consent"><span>Autorizo el análisis de mis nuevos registros para este proyecto de investigación, con el alcance informado.</span></label></div>
+<div class="draft-choice"><label><input type="checkbox" name="quotation_consent"><span>Además, autorizo la publicación de fragmentos de esos registros en publicaciones y comunicaciones académicas, sin nombres ni detalles que permitan reconocerme.</span></label>
+<p>La publicación es opcional y requiere autorización de análisis vigente. Cada fragmento debe revisarse antes de difundirse; si no puede desidentificarse de forma segura, se descarta. No habilita uso publicitario ni testimonios identificados.</p></div>
+<button type="button" disabled>Autorizaciones desactivadas</button>
+</fieldset>
+<p id="draft-disabled">No hay formulario de envío ni registro de decisiones en esta etapa.</p>
+
+<h2>Antes de presentar esta invitación</h2>
+<p>Confirmar el protocolo, las actividades y fechas, la base jurídica y las responsabilidades institucionales; revisar si corresponde evaluación ética o de impacto. Identificar a los integrantes autorizados y validar la protección de las copias, la retirada y los límites de publicación. Implementar y probar el registro versionado de decisiones y el filtro temporal antes de habilitar cualquier exportación.</p>
+<p><a href="{{ url_for('docente') }}">Volver al panel docente</a> · <a href="{{ url_for('privacidad') }}">Aviso vigente de privacidad</a></p>
+</article></main></body></html>

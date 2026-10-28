@@ -1,0 +1,17 @@
+[Unit]
+Description=Desarrollo2 - revision de conservacion (solo lectura)
+After=network.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/home/desarrollo2
+EnvironmentFile=/home/desarrollo2/.env
+ExecStart=/usr/bin/python3 /home/desarrollo2/scripts/privacy_retention.py report
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadOnlyPaths=/home/desarrollo2
+# Necesario para poder leer el proyecto bajo /home.
+ProtectHome=read-only

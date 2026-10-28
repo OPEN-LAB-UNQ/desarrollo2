@@ -1,0 +1,7 @@
+{% if privacy_read_pending %}
+<aside role="note" style="margin:12px 16px;padding:12px 16px;border:1px solid #dac3ca;border-radius:8px;background:#fff8fa;color:#40232d;font-size:14px;line-height:1.5;">
+  Actualizamos el aviso de privacidad: qué docentes acceden a tus registros y qué puede leer, en una coevaluación, el compañero o compañera asignado, incluido tu chat con el docente.
+  <a href="{{ url_for('privacidad') }}" target="_blank" rel="noopener" style="color:#841a35;text-decoration:underline;">Leer y confirmar el aviso</a>.
+  Podés hacerlo sin interrumpir tu trabajo.
+</aside>
+{% endif %}

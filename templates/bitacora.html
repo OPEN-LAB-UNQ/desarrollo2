@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bitácora de mejoras funcionales y pedagógicas de Desarrollo2.">
+  <title>Bitácora · Desarrollo2</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .bitacora-shell { width:min(860px, calc(100% - 2rem)); margin:0 auto; padding:2rem 0 3rem; }
+    .bitacora-head, .entry { padding:1.6rem 1.8rem; }
+    .bitacora-head { margin-bottom:1rem; }
+    .bitacora-head h1 { margin:.35rem 0 .6rem; color:var(--primary); }
+    .eyebrow { color:#6c5ce7; font-size:.82rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+    .back-link { display:inline-block; margin-bottom:1rem; text-decoration:none; font-weight:700; }
+    .entry { margin-top:1rem; }
+    .entry time { display:block; color:var(--text-muted); font-size:.9rem; font-weight:700; margin-bottom:.35rem; }
+    .entry h2 { margin:.2rem 0 .8rem; color:var(--primary); }
+    .entry li { margin:.5rem 0; line-height:1.5; }
+    .note { color:var(--text-muted); line-height:1.55; }
+  </style>
+</head>
+<body>
+  <main class="bitacora-shell">
+    <a class="back-link" href="{{ url_for('login') }}">← Volver a Desarrollo2</a>
+
+    <header class="box bitacora-head">
+      <div class="eyebrow">Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes</div>
+      <h1>Bitácora</h1>
+      <p class="note">Registro breve de mejoras funcionales y pedagógicas. Desarrollo2 permanece operativo mientras estas capacidades se incorporan de manera incremental.</p>
+    </header>
+
+    <article class="box entry">
+      <time datetime="2026-10-23">23 de octubre de 2026</time>
+      <h2>Docente como IA, pausa de la IA y red de conceptos de la serie</h2>
+      <ul>
+        <li>Módulo optativo <strong>responder como IA</strong>, propuesto por Maximiliano Pérez y apagado por defecto. Si el docente lo prende en una actividad, cada estudiante ve un aviso de que el docente puede responder en algunos momentos en lugar de la IA, sin saber cuándo. Al blanquear, el estudiante ve marcadas las respuestas que fueron del docente.</li>
+        <li>El docente puede pausar y reanudar la IA de un estudiante, asignar pares de coevaluación y borrar mensajes del debate grupal de las actividades que edita.</li>
+        <li>El juicio docente lee el diálogo completo con la IA —hasta 200 mensajes, y avisa si lo recorta— y, si existe, la reconstrucción de Rebuild.</li>
+        <li>Junto al chat, el estudiante ve que las respuestas de la IA pueden equivocarse y que conviene contrastarlas.</li>
+        <li>Se quitó el aviso al servidor cuando el estudiante cambiaba de ventana, junto con archivos que ninguna página usaba.</li>
+        <li>La serie «Pensar con la máquina sin dejar de pensar» puede recorrerse por conceptos en <a href="/serie/">/serie/</a>, y la presentación se reorganizó en cinco bloques, con dos videos.</li>
+      </ul>
+    </article>
+
+    <article class="box entry">
+      <time datetime="2026-10-19">17 al 19 de octubre de 2026</time>
+      <h2>Integración con Moodle, rúbricas con pesos y casos nuevos</h2>
+      <ul>
+        <li>Ingreso desde Moodle u otra aula virtual con LTI 1.3 y devolución de notas al libro de calificaciones, probado en un Moodle de prueba.</li>
+        <li>Rúbricas con pesos: cada criterio se valora en niveles de 0 a 4.</li>
+        <li>Casos nuevos con actores y fichas: «Origen Cercano, seis meses después» y «Distribuidora Galván», para Dirección General.</li>
+      </ul>
+    </article>
+
+    <article class="box entry">
+      <time datetime="2026-10-16">16 de octubre de 2026</time>
+      <h2>Cada docente, con su propia actividad</h2>
+      <ul>
+        <li>Cada docente trabaja en su actividad y con su banco de casos; no ve ni modifica los de otros docentes.</li>
+        <li>Enlace de invitación: los estudiantes crean su cuenta y quedan asignados a la actividad.</li>
+        <li>Bibliografía de marco por actividad: la IA recibe solo los fragmentos relacionados con cada consulta.</li>
+        <li>Panel docente en vista básica o avanzada, a elección de cada docente.</li>
+      </ul>
+    </article>
+
+    <article class="box entry">
+      <time datetime="2026-10-12">11 y 12 de octubre de 2026</time>
+      <h2>La IA señala; la valoración es del docente</h2>
+      <ul>
+        <li>Se retiró la etiqueta automática de calidad de las entregas y, del panel docente, los niveles de comprensión y elaboración que estimaba la IA.</li>
+        <li>En lugar de una rúbrica sugerida, la IA señala evidencias a favor y en contra por criterio, con citas del registro y sin puntajes.</li>
+        <li>En la coevaluación y el debate grupal, la IA deja observaciones sin calificar.</li>
+        <li>Las notas pasan a una escala sobre 10.</li>
+        <li>Aviso de privacidad actualizado: el compañero que coevalúa puede leer el chat con el docente, y el acceso docente es por actividad.</li>
+      </ul>
+    </article>
+
+    <article class="box entry">
+      <time datetime="2026-10-09">9 de octubre de 2026</time>
+      <h2>Juicio docente, permisos entre docentes y canal de contacto</h2>
+      <ul>
+        <li>Nuevo espacio de <strong>juicio docente</strong> en la ficha de cada estudiante: el docente conversa con la IA sobre el recorrido registrado para examinar evidencias, contrastar su lectura y fundamentar la devolución. La IA cita fragmentos del registro, señala qué evidencia falta y no pone nota. El diálogo queda guardado para el equipo docente de la actividad.</li>
+        <li>Permisos por actividad: cada actividad tiene docentes responsables y codocentes; los registros pedagógicos solo son visibles para ellos y para quien administra la plataforma.</li>
+        <li>Seudónimos estables para la IA y la exportación de investigación, con secreto propio.</li>
+        <li>Formulario de contacto para instituciones en la presentación pública; las consultas quedan registradas y llegan al equipo por correo.</li>
+      </ul>
+      <p class="note">Si le pedimos al estudiante que no delegue su pensamiento en la IA, el docente tampoco delega su juicio: la IA ayuda a mirar la evidencia, la decisión sigue siendo docente.</p>
+    </article>
+
+    <article class="box entry">
+      <time datetime="2026-09-15">15 de septiembre de 2026</time>
+      <h2>Acceso, documentación y seguimiento de experiencias</h2>
+      <ul>
+        <li>Se incorporó un código de actividad configurable por sesión para ordenar el primer ingreso de estudiantes, sin modificar el acceso de quienes ya tienen una asignación.</li>
+        <li>Se publicaron un recorrido ficticio de demostración, una política de privacidad y un protocolo orientativo para documentar pilotos.</li>
+        <li>El panel docente suma indicadores agregados de cobertura de evidencias y valoraciones de claridad, utilidad y autonomía.</li>
+        <li>Los estudiantes pueden dejar una valoración breve del recorrido, separada de su evaluación académica.</li>
+        <li>El caso TecnoSur incorpora una simulación de Dirección General: el estudiante elige libremente con qué área o instancia del directorio conversar en cada turno, conduce las reuniones y luego integra las posiciones del comité ejecutivo.</li>
+        <li>Se incorporó el caso integrador Origen Cercano para la cohorte de Emprendedorismo, con acceso limitado a su nómina de Moodle y selección libre de actores para investigar la decisión.</li>
+        <li>Se reforzaron los encabezados de seguridad y la restricción de orígenes autorizados.</li>
+      </ul>
+      <p class="note">Los indicadores describen registros disponibles y no se presentan como prueba automática de impacto o autoría.</p>
+    </article>
+
+    <article class="box entry">
+      <time datetime="2026-09-14">14 de septiembre de 2026</time>
+      <h2>Ampliación del recorrido pedagógico EDID</h2>
+      <ul>
+        <li>El docente puede elegir entre producción autónoma previa, apertura con pregunta socrática y exploración flexible.</li>
+        <li>Se incorporaron objetivos observables, reglas de uso de IA, criterios de aprendizaje y una guía para diseñar consignas auténticas.</li>
+        <li>El recorrido puede conservar una producción inicial, contrastación de fuentes, versión final, reflexión metacognitiva y transferencia sin IA.</li>
+        <li>Se agregaron declaraciones de autoría y uso de herramientas externas, junto con validaciones docentes orales, presenciales, manuscritas o mediante preguntas de comprobación.</li>
+        <li>El docente puede programar comprobaciones diferidas de retención y consultar un indicador exploratorio de diversidad entre producciones.</li>
+        <li>Se añadió una exportación de métricas para investigación con seudónimos, sin nombres, correos ni textos estudiantiles.</li>
+        <li>La portada pública ahora presenta el marco EDID, las referencias académicas y un aviso sobre el registro pedagógico.</li>
+      </ul>
+      <p class="note">Estas incorporaciones amplían funciones ya operativas de trabajo con casos, diálogo con IA, comunicación docente, seguimiento y entregas. Su utilización puede configurarse de manera diferente en cada actividad.</p>
+    </article>
+  </main>
+</body>
+</html>

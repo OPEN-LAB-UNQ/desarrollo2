@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Alumno – Chat IA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=etapas2-20261027">
+  <script src="{{ url_for('static',filename='vendor/socket.io-4.7.2.min.js') }}"></script>
+  <script src="{{ url_for('static',filename='vendor/marked-15.0.12.min.js') }}"></script>
+  <script src="{{ url_for('static',filename='vendor/purify-3.0.6.min.js') }}"></script>
+</head>
+<body class="ux-aula-v2">
+{% include '_privacy_notice.html' %}
+  <div class="page">
+    <div class="header-panel" style="flex-wrap:wrap;gap:12px;">
+        <h1 style="margin: 0; font-size: 24px; overflow-wrap:anywhere; min-width:0;">Área de Trabajo - {{ username }}</h1>
+        <a href="/cuenta/clave" class="badge docente">Cambiar contraseña</a>
+        <a href="{{ url_for('logout') }}" class="badge docente btn-salir">Salir de la clase</a>
+    </div>
+
+    {% set etapa = namespace(n=0) %}
+    <nav class="quick-nav etapas" aria-label="Etapas de la actividad">
+        {% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn activo" onclick="abrirPestana(event, 'resumen')"><span class="etapa-num">{{ etapa.n }}</span> Caso<small>Leé la situación y la consigna</small></button>
+        {% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn{% if recorrido and recorrido.inicial %} hecha{% endif %}" onclick="abrirPestana(event, 'partida')"><span class="etapa-num">{{ etapa.n }}</span> Punto de partida<small>Tu idea antes de la IA</small></button>
+        {% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn{% if recorrido and recorrido.tutoria %} hecha{% endif %}" onclick="abrirPestana(event, 'individual')"><span class="etapa-num">{{ etapa.n }}</span> Diálogo con la IA<small>{% if interlocutores_caso %}Conversá con los actores{% else %}Pensá el caso con la IA{% endif %}</small></button>
+        {% if not es_caso_emprendedorismo %}{% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn" onclick="abrirPestana(event, 'debate')"><span class="etapa-num">{{ etapa.n }}</span> Debate grupal<small>Intercambiá con la clase</small></button>{% endif %}
+        {% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn{% if entrega %} hecha{% endif %}" onclick="abrirPestana(event, 'entrega')"><span class="etapa-num">{{ etapa.n }}</span> Entrega<small>Tu producción final</small></button>
+        {% if not es_caso_emprendedorismo %}<button type="button" class="quick-card tab-btn etapa-extra" onclick="abrirPestana(event, 'pares')"><span class="etapa-num">+</span> Revisión de pares<small>Si el docente la asigna</small></button>{% endif %}
+    </nav>
+
+    {% if trabajos_alumno and trabajos_alumno|length > 1 %}
+    <div class="box" style="border-color: var(--primary); padding: 1rem;">
+        <form method="GET" action="{{ url_for('alumno') }}" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:0;">
+            <label for="selector-trabajo-alumno" style="font-weight:700;">Mis casos:</label>
+            <select id="selector-trabajo-alumno" name="trabajo" onchange="this.form.submit()" style="max-width: 520px;">
+                {% for t in trabajos_alumno %}
+                <option value="{{ t.caso_id }}:{{ t.session_id }}" {% if t.session_id == session_id_actual and t.caso_id == caso_id_actual %}selected{% endif %}>
+                    {{ t.caso_titulo }} / {{ t.session_titulo }}{% if t.mensajes or t.entregas %} · {{ t.mensajes or 0 }} mensajes · {{ t.entregas or 0 }} entregas{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+    {% endif %}
+
+    <div id="pestana-resumen" class="pestana activa">
+        <div class="box" style="border-color: var(--ia); background: linear-gradient(135deg, #eef9ff 0%, #ffffff 70%);">
+            <div style="display:flex; justify-content:space-between; gap:14px; align-items:center; flex-wrap:wrap;">
+                <div>
+                    <div class="badge ia">Guía de la actividad</div>
+                    <h2 style="margin:8px 0 4px 0; color:var(--ia);">{% if es_caso_emprendedorismo %}Una actividad en tres pasos{% else %}Antes de empezar: cómo trabajar con la IA{% endif %}</h2>
+                    <p class="text-muted" style="margin:0;">{% if es_caso_emprendedorismo %}Escribí una idea inicial, conversá con al menos tres actores y presentá una propuesta breve.{% else %}Leé los pasos, conversá con la IA desde tu usuario y después entregá una carilla con tus propuestas.{% endif %}</p>
+                </div>
+                {% if not es_caso_emprendedorismo %}<a href="{{ url_for('alumno_guia') }}" class="quick-card" style="text-decoration:none; min-width:190px; justify-content:center;">Ver guía paso a paso</a>{% endif %}
+            </div>
+        </div>
+
+        <div class="box" id="bibliografia-alumno" style="display:none; border-color: var(--ia);">
+            <h3 style="margin-top:0; color: var(--ia);">📚 Bibliografía de la actividad</h3>
+            <p class="text-muted" style="margin-top:0;">Textos que eligió el equipo docente. La IA puede apoyarse en ellos y citarlos al conversar con vos.</p>
+            <ul id="bibliografia-alumno-lista" style="margin:0; padding-left:18px;"></ul>
+        </div>
+
+        <div class="box resumen-alumno-v3" id="resumen-alumno-v3" style="border-color:#0b7285;">
+            <div class="header-resumen" style="display:flex; justify-content:space-between; gap:14px; align-items:flex-start; flex-wrap:wrap;">
+                <div>
+                    <div class="badge ia">Tu avance en esta sesión</div>
+                    <h3 style="margin:8px 0 4px 0;">Resumen de trabajo</h3>
+                    <p id="alumno-v3-estado" class="text-muted">Cargando...</p>
+                </div>
+                <button type="button" class="ghost" onclick="cargarResumenAlumnoV3()">🔄 Actualizar</button>
+            </div>
+            <div class="resumen-grid-v3 alumno">
+                <div class="resumen-card-v3"><span>🤖</span><strong id="alumno-v3-ia">0</strong><small>Mensajes IA</small></div>
+                <div class="resumen-card-v3"><span>🧑‍🏫</span><strong id="alumno-v3-docente">0</strong><small>Mensajes docente</small></div>
+                <div class="resumen-card-v3"><span>🤝</span><strong id="alumno-v3-recibidas">0</strong><small>Coeval. recibidas</small></div>
+                <div class="resumen-card-v3"><span>📤</span><strong id="alumno-v3-enviadas">0</strong><small>Coeval. enviadas</small></div>
+                <div class="resumen-card-v3 ok"><span>📝</span><strong id="alumno-v3-entrega">—</strong><small>Entrega final</small></div>
+                <div class="resumen-card-v3 purple"><span>🧾</span><strong id="alumno-v3-evaluacion">—</strong><small>Evaluación docente</small></div>
+            </div>
+            <div id="alumno-v3-devolucion" class="alert info" style="display:none; margin-top:1rem;">
+                <strong>Devolución docente:</strong>
+                <div id="alumno-v3-devolucion-texto" style="margin-top:8px; white-space:pre-wrap;"></div>
+            </div>
+        </div>
+
+        {% if sin_asignacion %}
+        <div class="box" id="caso-activo-card" style="border-color: var(--warning);">
+            <div class="badge" style="background: var(--warning-light); color: var(--warning); margin-bottom: 8px;">Caso pendiente</div>
+            <h2 style="color: var(--warning); margin: 0 0 6px 0;">No tenés un caso asignado todavía</h2>
+            <p class="text-muted" style="margin:0;">Ingresá con el mismo email o contacto que le pasaste al docente. Si ya lo hiciste, pedile que revise la asignación del trabajo.</p>
+        </div>
+        {% elif modo_caso_activo and caso_activo %}
+        <div class="box" id="caso-activo-card" style="border-color: var(--primary);">
+            <div class="badge" style="background: var(--primary-light); color: var(--primary); margin-bottom: 8px;">Tu caso asignado</div>
+            <h2 style="color: var(--primary); margin: 0 0 6px 0;">{{ caso_activo.titulo }}</h2>
+            {% if caso_activo.eje %}<p class="text-muted" style="margin: 0;"><strong>Eje:</strong> {{ caso_activo.eje }}</p>{% endif %}
+            
+            {% if caso_activo.descripcion %}
+            <details open style="margin-top: 16px;">
+                <summary style="cursor:pointer; font-weight:700;">Descripción del caso</summary>
+                <div class="caso-contenido" style="margin-top: 10px;">{{ caso_activo.descripcion|formatear_caso|safe }}</div>
+            </details>
+            {% endif %}
+            {% if caso_activo.consigna %}
+            <details open style="margin-top: 16px;">
+                <summary style="cursor:pointer; font-weight:700;">Consigna</summary>
+                <div class="caso-contenido" style="margin-top: 10px;">{{ caso_activo.consigna|formatear_caso|safe }}</div>
+            </details>
+            {% endif %}
+            {% if recorrido and (recorrido.objetivos_aprendizaje or recorrido.reglas_ia or recorrido.criterios_aprendizaje) %}
+            <details open style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
+                <summary style="cursor:pointer;font-weight:700;">Acuerdo de trabajo y aprendizaje</summary>
+                {% if recorrido.objetivos_aprendizaje %}<p><strong>Qué vas a aprender:</strong><br>{{ recorrido.objetivos_aprendizaje }}</p>{% endif %}
+                <p><strong>Cómo te acompaña la IA:</strong><br>{{ (recorrido.diseno_actividad or {}).get('reglas_estudiante') or 'La IA te acompaña con preguntas: no hace el trabajo por vos ni te pone la nota. Lo que decidas y escribas es tuyo.' }}</p>
+                {% if recorrido.criterios_aprendizaje %}<p><strong>Qué evidencias se observarán:</strong><br>{{ recorrido.criterios_aprendizaje }}</p>{% endif %}
+            </details>
+            {% endif %}
+        </div>
+        {% endif %}
+        <div class="etapa-siguiente"><button type="button" class="secondary" onclick="abrirPestanaDesdeRecorrido('partida')">Siguiente: Punto de partida →</button></div>
+    </div>
+
+    <div id="pestana-partida" class="pestana">
+        {% if recorrido and not sin_asignacion %}
+        <div class="box etapa-punto-partida" style="border-color: var(--primary);">
+            <h2 class="section-title" style="margin-top:0;">✍️ Punto de partida</h2>
+            <p class="text-muted">Lo que escribas acá lo lee la IA cuando conversás con ella, para retomar tus ideas. También lo ve tu docente.</p>
+            <div class="alert info">
+                <strong>Mecanismo elegido por el docente:</strong>
+                {% if recorrido.mecanismo == 'produccion_previa' %}producción autónoma antes de usar IA.
+                {% elif recorrido.mecanismo == 'pregunta_socratica' %}apertura con una pregunta socrática de la IA.
+                {% else %}exploración flexible, con etapas adaptables.{% endif %}
+            </div>
+
+            <div class="evidencia-etapa {% if recorrido.inicial %}completa{% endif %}">
+                <div class="badge alumno">Punto de partida {% if recorrido.mecanismo != 'produccion_previa' %}(opcional){% endif %}</div>
+                <h3>{% if es_caso_direccion_general %}Tu encuadre inicial como Director/a General{% elif es_caso_emprendedorismo %}Tu diagnóstico emprendedor inicial{% else %}Tu primera interpretación{% endif %}</h3>
+                <p class="text-muted">{% if es_caso_direccion_general %}Antes de escuchar a las áreas, definí qué debe comprender y gobernar la Dirección General, qué decisiones aparecen y qué información necesitás del comité ejecutivo.{% elif es_caso_emprendedorismo %}Antes de consultar a los actores, explicá cuál creés que es el problema prioritario de Origen Cercano, qué supuesto estás haciendo y qué información te falta.{% else %}Escribí qué entendés del problema, una posible explicación y qué dato te falta.{% endif %} {% if recorrido.mecanismo == 'produccion_previa' %}Hacelo antes de abrir la IA: esta versión será tu línea de base y no podrá editarse.{% endif %}</p>
+                <textarea id="evidencia-inicial" rows="6" {% if recorrido.inicial %}readonly{% endif %} placeholder="{% if es_caso_direccion_general %}Como Director/a General, considero que...{% elif es_caso_emprendedorismo %}Nuestro problema prioritario parece ser...{% else %}Mi interpretación inicial es...{% endif %}">{{ evidencias.produccion_inicial or '' }}</textarea>
+                {% if not recorrido.inicial %}<button type="button" class="ghost" onclick="guardarEvidencia('inicial')">Guardar punto de partida</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Guardada</span>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+        <div class="etapa-siguiente"><button type="button" class="secondary" onclick="abrirPestanaDesdeRecorrido('individual')">Siguiente: Diálogo con la IA →</button></div>
+    </div>
+
+    <div id="pestana-debate" class="pestana">
+        <h2 class="section-title">🌐 Debate grupal</h2>
+        <div class="box panel-debate" style="border-color: var(--warning);">
+            <div id="chat-grupal" class="chat-box" style="height: 400px; background: white;" aria-live="polite"></div>
+            <div class="chat-inputs">
+              <input id="msg-grupal" type="text" placeholder="Escribí un mensaje para debatir con la clase...">
+              <button type="button" class="warning" onclick="enviarGrupal()">Enviar a Todos</button>
+            </div>
+        </div>
+        <div class="etapa-siguiente"><button type="button" class="secondary" onclick="abrirPestanaDesdeRecorrido('entrega')">Siguiente: Entrega →</button></div>
+    </div>
+
+    <div id="pestana-individual" class="pestana">
+        <h2 class="section-title">💬 Diálogo con la IA</h2>
+        {% if es_caso_direccion_general %}
+        <div class="alert info" style="border-left:5px solid #6c5ce7;"><strong>Tu rol: Director/a General de TecnoSur.</strong> Vos elegís con qué integrante del comité querés hablar en cada momento y podés cambiarlo antes de cualquier mensaje. Tu responsabilidad es conducir las conversaciones, pedir fundamentos y después integrar una decisión propia.</div>
+        {% elif es_caso_emprendedorismo %}
+        <div class="alert info" style="border-left:5px solid #6c5ce7;"><strong>Tu rol: conducción de Origen Cercano.</strong> Vos elegís con qué actor querés conversar en cada momento y podés cambiarlo antes de cualquier mensaje. Tu responsabilidad es investigar, pedir evidencia, revisar los números y construir una decisión emprendedora propia.</div>
+        {% endif %}
+        {% if recorrido and not recorrido.ia_habilitada %}
+        <div class="alert info"><strong>IA pausada en esta etapa.</strong> {% if recorrido.mecanismo == 'produccion_previa' and not recorrido.inicial %}Primero guardá tu <a href="#partida" onclick="abrirPestanaDesdeRecorrido('partida');return false;">punto de partida</a>.{% elif recorrido.retencion_pendiente %}Completá la comprobación de retención habilitada sin consultar el chat.{% else %}Completá la reflexión y la comprobación posterior sin asistencia; después podrás volver al chat.{% endif %}</div>
+        {% elif recorrido and recorrido.mecanismo == 'pregunta_socratica' %}
+        <div class="alert info"><strong>Apertura socrática:</strong> la IA inicia el trabajo con una pregunta y te acompaña sin resolver el caso.</div>
+        {% elif recorrido and recorrido.mecanismo == 'exploracion_flexible' %}
+        <div class="alert info"><strong>Recorrido flexible:</strong> el docente dejó abiertas las etapas para adaptarlas a esta actividad.</div>
+        {% endif %}
+        <div class="comunicacion-2col">
+            <div class="box panel-ia-principal" style="border-color: var(--ia);">
+                <div style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom: 8px;">
+                    <h3 style="color: var(--ia); margin: 0;">{% if interlocutores_caso %}🏢 Conversación con actores del caso{% else %}🤖 Charla con la IA{% endif %}</h3>
+                    {% if ia_opciones %}
+                    <label style="display:flex; align-items:center; gap:8px; font-weight:700; color: var(--ia);">
+                        IA:
+                        <select id="selector-ia" style="min-width: 190px; max-width: 260px;">
+                            {% for opcion in ia_opciones %}
+                            <option value="{{ opcion.id }}" {% if opcion.id == ia_default %}selected{% endif %}>{{ opcion.label }} · {{ opcion.model }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% endif %}
+                </div>
+                {% if docente_como_ia_activo or docente_como_ia_revelado %}
+                <p class="alert info" id="aviso-docente-como-ia" style="margin:0 0 10px 0; font-size:.9rem;">🎭 {{ docente_como_ia_aviso }}</p>
+                {% endif %}
+                {% if interlocutores_caso %}
+                <label for="interlocutor-caso" style="display:block;margin:4px 0 12px;color:var(--ia);font-weight:700;">
+                    ¿Con quién querés conversar ahora?
+                    <select id="interlocutor-caso" style="width:100%;margin-top:6px;">
+                        {% for interlocutor in interlocutores_caso %}<option value="{{ interlocutor.id }}">{{ interlocutor.label }}</option>{% endfor %}
+                    </select>
+                    <small class="text-muted">La IA mantendrá exclusivamente esa perspectiva durante el turno. Podés cambiar de interlocutor cuando quieras.</small>
+                </label>
+                {% endif %}
+                <div id="chat-ia" class="chat-box" aria-live="polite"></div>
+                <div id="typing-ia" class="typing" style="display: none;"><span>La IA está pensando</span><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+                <div class="chat-inputs">
+                    <input id="msg-ia" type="text" placeholder="{% if es_caso_direccion_general %}Respondé como Director/a General...{% elif es_caso_emprendedorismo %}Consultá al actor seleccionado...{% else %}Preguntale a la IA...{% endif %}" {% if recorrido and not recorrido.ia_habilitada %}disabled{% endif %}>
+                    <button type="button" class="secondary" id="btn-ia" {% if recorrido and not recorrido.ia_habilitada %}disabled{% endif %}>Enviar</button>
+                </div>
+                <p class="text-muted" id="aviso-ia-falible" style="margin:8px 0 0; font-size:.85rem;">Las respuestas de la IA pueden equivocarse{% if interlocutores_caso %}, también cuando representa a un actor del caso{% endif %}: contrastalas con los datos y pedile fundamentos.</p>
+            </div>
+
+            <div class="box panel-docente-secundario" style="border-color: var(--docente);">
+                <h3 style="color: var(--docente); margin-top: 0;">🧑‍🏫 Chat con el docente</h3>
+                <div id="chat-docente" class="chat-box" aria-live="polite"></div>
+                <div class="chat-inputs">
+                    <input id="msg-docente" type="text" placeholder="Consultá al profesor...">
+                    <button type="button" class="warning" id="btn-docente">Enviar</button>
+                </div>
+            </div>
+        </div>
+        {% if es_caso_emprendedorismo %}
+        <div class="etapa-siguiente"><button type="button" class="secondary" onclick="abrirPestanaDesdeRecorrido('entrega')">Siguiente: Entrega →</button></div>
+        {% else %}
+        <div class="etapa-siguiente"><button type="button" class="secondary" onclick="abrirPestanaDesdeRecorrido('debate')">Siguiente: Debate grupal →</button></div>
+        {% endif %}
+    </div>
+
+    <div id="pestana-entrega" class="pestana">
+        <h2 class="section-title" style="color: var(--primary);">📤 Entrega</h2>
+        <div class="box" style="border-color: var(--primary);">
+            {% if sin_asignacion %}
+            <div class="alert info">Necesitás tener un caso asignado antes de enviar una entrega.</div>
+            {% else %}
+            {% if recorrido.requiere_fuentes %}
+            <div class="evidencia-etapa {% if recorrido.fuentes %}completa{% endif %}">
+                <div class="badge" style="background:var(--warning);color:#713f12;">Evidencia · Contrastación de fuentes</div>
+                <h3>Comprobá antes de afirmar</h3>
+                <p class="text-muted">Registrá: 1) una afirmación relevante de tu análisis; 2) la fuente concreta consultada; 3) qué evidencia encontraste; 4) si confirmó, matizó o contradijo tu idea. Una URL sola no alcanza.</p>
+                <textarea id="evidencia-fuentes" rows="7" {% if recorrido.fuentes %}readonly{% endif %} placeholder="Afirmación: ...\nFuente: ...\nEvidencia encontrada: ...\nDecisión: confirma/matiza/contradice porque...">{{ evidencias.fuentes_contrastadas or '' }}</textarea>
+                {% if not recorrido.fuentes %}<button type="button" class="ghost" onclick="guardarEvidencia('fuentes')">Guardar contrastación</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Guardada</span>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if recorrido.requiere_declaracion %}
+            <div class="evidencia-etapa {% if recorrido.autoria_confirmada %}completa{% endif %}">
+                <div class="badge docente">Evidencia · Autoría y uso responsable</div>
+                <h3>Declaración de herramientas y decisiones</h3>
+                <p class="text-muted">Incluí cualquier IA utilizada fuera de Desarrollo2. Declarar una ayuda permitida no te perjudica: hace transparente tu proceso.</p>
+                {% set dec = recorrido.declaracion or {} %}
+                <label><strong>Herramientas utilizadas</strong></label>
+                <textarea id="autoria-herramientas" rows="2" {% if recorrido.autoria_confirmada %}readonly{% endif %} placeholder="Desarrollo2, buscador, otra IA o Ninguna...">{{ dec.herramientas or '' }}</textarea>
+                <label><strong>Para qué las utilizaste</strong></label>
+                <textarea id="autoria-usos" rows="3" {% if recorrido.autoria_confirmada %}readonly{% endif %} placeholder="Buscar ideas, revisar ortografía, contrastar datos...">{{ dec.usos or '' }}</textarea>
+                <label><strong>Qué incorporaste, modificaste o rechazaste</strong></label>
+                <textarea id="autoria-decisiones" rows="4" {% if recorrido.autoria_confirmada %}readonly{% endif %} placeholder="Acepté... Modifiqué... Rechacé... porque...">{{ dec.decisiones or '' }}</textarea>
+                <label style="display:flex;align-items:flex-start;gap:9px;margin:8px 0;"><input type="checkbox" id="autoria-confirmacion" {% if recorrido.autoria_confirmada %}checked disabled{% endif %}> Confirmo que la entrega expresa decisiones que puedo explicar y defender personalmente.</label>
+                {% if not recorrido.autoria_confirmada %}<button type="button" class="ghost" onclick="guardarDeclaracionAutoria()">Guardar declaración</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Declaración registrada</span>{% endif %}
+            </div>
+            {% endif %}
+
+            <div class="evidencia-etapa {% if entrega %}completa{% endif %}">
+            <div class="badge" style="background:var(--primary);color:white;">{% if es_caso_emprendedorismo %}Tu propuesta breve{% else %}Producción final propia{% endif %}</div>
+            {% set entrega_label = '💾 Actualizar entrega final' if entrega else '📤 Enviar Trabajo Final' %}
+            {% if entrega %}
+            <div class="alert info">
+                <span class="badge" style="background: var(--success); color: white;">Entrega guardada</span>
+                <p class="text-muted" style="margin:10px 0 0 0;">Podés editar el texto y volver a guardar una versión actualizada.</p>
+            </div>
+            {% endif %}
+            {% if es_caso_emprendedorismo %}<p class="text-muted">Respondé con tus palabras: 1) ¿cuál es el problema principal?; 2) ¿qué harías durante los próximos 90 días?; 3) ¿qué tecnología usarías y para qué?; 4) ¿qué dato mirarías para decidir si continuar o corregir?</p>{% endif %}
+            {% if not es_caso_emprendedorismo and not (recorrido.reflexion or recorrido.transferencia) %}
+            <div id="guia-entrega" class="alert info" style="margin-bottom:10px;">
+                <strong>Antes de entregar, revisá que alguien que no leyó tu chat pueda entender:</strong>
+                <ol style="margin:6px 0 0 18px; padding:0;">
+                    <li>Qué decidiste o qué proponés.</li>
+                    <li>Por qué: qué datos del caso usaste y qué supuestos hacés.</li>
+                    <li>Qué alternativa descartaste y por qué.</li>
+                    <li>Qué riesgos asumís, cuáles mitigás y cuáles no aceptarías.</li>
+                    <li>Quién lo lleva adelante y con qué indicadores se revisa.</li>
+                </ol>
+            </div>
+            {% endif %}
+            <textarea id="texto-entrega" rows="{% if es_caso_emprendedorismo %}8{% else %}12{% endif %}" {% if recorrido.reflexion or recorrido.transferencia %}readonly{% endif %} placeholder="{% if es_caso_emprendedorismo %}1. El problema principal es...&#10;2. Durante los próximos 90 días...&#10;3. Usaría... para...&#10;4. Revisaría...{% else %}Redactá tu resolución completa del caso con tus propias palabras...{% endif %}">{{ entrega.contenido_entrega if entrega else '' }}</textarea>
+            <button id="btn-entregar" onclick="enviarEntrega()" class="btn-block" data-default-label="{{ entrega_label }}" style="margin-top: 1rem;" {% if recorrido.reflexion or recorrido.transferencia %}disabled{% endif %}>{{ entrega_label }}</button>
+            {% if entrega %}
+            <details class="entrega-preview-actual" style="margin-top: 1rem;">
+                <summary>Ver última versión guardada</summary>
+                <div class="entrega-formateada" style="margin-top: 12px;">{{ entrega.contenido_entrega|formatear_entrega|safe }}</div>
+            </details>
+            {% endif %}
+            </div>
+
+            {% if not recorrido.recorrido_simple %}<div class="evidencia-etapa {% if recorrido.reflexion %}completa{% endif %}">
+                <div class="badge docente">Reflexión metacognitiva</div>
+                <h3>¿Cómo cambió tu razonamiento?</h3>
+                <p class="text-muted">Explicá qué idea modificaste, qué ayuda te resultó útil, cuál rechazaste y por qué. No resumas solamente el tema: describí tu proceso.</p>
+                <textarea id="evidencia-reflexion" rows="6" {% if recorrido.reflexion %}readonly{% endif %} placeholder="Al comienzo pensaba... Después revisé...">{{ evidencias.reflexion_metacognitiva or '' }}</textarea>
+                {% if not recorrido.reflexion %}<button type="button" class="ghost" onclick="guardarEvidencia('reflexion')">Guardar reflexión</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Guardada</span>{% endif %}
+            </div>
+
+            <div class="evidencia-etapa {% if recorrido.transferencia %}completa{% endif %}">
+                <div class="badge" style="background:#6c5ce7;color:white;">Comprobación posterior sin IA</div>
+                <h3>Aplicá lo aprendido por tu cuenta</h3>
+                <p class="text-muted">Resolvé nuevamente el núcleo del problema o aplicá el criterio a una situación semejante. Esta respuesta debe escribirse sin consultar el chat.</p>
+                <textarea id="evidencia-transferencia" rows="7" {% if recorrido.transferencia %}readonly{% endif %} placeholder="Sin volver al chat, mi respuesta es...">{{ evidencias.comprobacion_posterior or '' }}</textarea>
+                {% if not recorrido.transferencia %}<button type="button" class="ghost" onclick="guardarEvidencia('transferencia')">Guardar comprobación</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Recorrido completo</span>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if recorrido.retencion_dias %}
+            <div class="evidencia-etapa">
+                <div class="badge" style="background:#334155;color:white;">Retención diferida</div>
+                <h3>¿Qué permanece después del tiempo?</h3>
+                <p class="text-muted">Estas comprobaciones se habilitan en las fechas definidas por el docente. Respondelas sin releer los chats ni la entrega anterior.</p>
+                {% for control in recorrido.retenciones %}
+                <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px;">
+                    <strong>Después de {{ control.dias }} día{% if control.dias != 1 %}s{% endif %}</strong>
+                    {% if control.completada %}
+                    <span class="badge" style="background:var(--success);color:white;">Completada</span>
+                    <div style="white-space:pre-wrap;margin-top:8px;">{{ control.contenido }}</div>
+                    {% elif control.disponible %}
+                    <p class="text-muted">Sin consultar materiales previos, reconstruí la idea central, justificá tu decisión y aplicá el criterio a una situación semejante.</p>
+                    <textarea id="retencion-{{ control.dias }}" rows="6" placeholder="Lo que puedo reconstruir y aplicar por mi cuenta es..."></textarea>
+                    <button type="button" class="ghost" onclick="guardarRetencion({{ control.dias }})">Guardar comprobación</button>
+                    {% else %}
+                    <span class="text-muted">Se habilita el {{ control.vence_en[:10] if control.vence_en else '—' }}.</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not es_caso_emprendedorismo %}<div class="box" style="border-color:#2f80ed;margin-top:18px;">
+        <h3 style="margin-top:0;">Tu valoración del recorrido</h3>
+        <p class="text-muted">Esta devolución ayuda a mejorar la experiencia y no modifica tu evaluación.</p>
+        <div class="comunicacion-2col">
+            <label>Claridad del recorrido<select id="feedback-claridad"><option value="">Elegir…</option><option value="1">1 · Muy baja</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · Muy alta</option></select></label>
+            <label>Utilidad de las preguntas<select id="feedback-utilidad"><option value="">Elegir…</option><option value="1">1 · Muy baja</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · Muy alta</option></select></label>
+            <label>Autonomía para pensar<select id="feedback-autonomia"><option value="">Elegir…</option><option value="1">1 · Muy baja</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · Muy alta</option></select></label>
+        </div>
+        <label>Comentario opcional<textarea id="feedback-comentario" rows="3" maxlength="1200" placeholder="¿Qué ayudó y qué convendría mejorar?"></textarea></label>
+        <button type="button" class="ghost" onclick="guardarFeedbackPiloto()">Guardar valoración</button>
+        <span id="feedback-estado" class="text-muted"></span>
+    </div>
+    {% endif %}
+
+    {% if not es_caso_emprendedorismo %}<div id="pestana-pares" class="pestana">
+        <h2 class="section-title">🤝 Revisión de Pares</h2>
+        
+        <div class="box" id="box-coevaluaciones-recibidas" style="border-color: var(--success);">
+            <h3 style="color: var(--success); margin-top: 0;">📥 Sobre tu trabajo: devoluciones recibidas</h3>
+            <p class="text-muted" style="margin-top:0;">Acá vas a ver lo que un compañero/a escribió sobre tu caso. Cuando el docente cierre su corrección, también aparecerá en este mismo espacio.</p>
+            <div id="coevaluaciones-recibidas" aria-live="polite">
+                <em class="text-muted">Cargando devoluciones recibidas...</em>
+            </div>
+        </div>
+
+        <div class="box" style="border-color: var(--primary);">
+            <h3 style="color: var(--primary); margin-top: 0;">📤 Tu tarea: Evaluar a un compañero</h3>
+            <div class="comunicacion-2col">
+                <div>
+                    <div style="padding: 10px; background: var(--primary-light); border-radius: 8px; margin-bottom: 10px;">
+                        <strong id="nombre-asignado" style="color: var(--primary);">Esperando asignación...</strong>
+                        <button type="button" onclick="cargarCharlaAsignada()" id="btn-cargar-par" class="ghost" style="display:none; float: right; padding: 4px 8px; font-size: 12px;">Cargar Historial</button>
+                    </div>
+                    <div id="charla-companero" class="chat-box" style="height: 350px;">
+                        <em class="text-muted">Acá verás la actividad de tu compañero cuando el profesor te lo asigne.</em>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 style="margin-top:0;">Rúbrica de Feedback</h4>
+                    <label>Respeto y Tono:</label>
+                    <select id="rubrica-tono" disabled style="margin-bottom: 12px;">
+                        <option value="Excelente">Excelente</option>
+                        <option value="Adecuado">Adecuado</option>
+                        <option value="A mejorar">A mejorar</option>
+                    </select>
+                    <label>Utilidad del Feedback:</label>
+                    <select id="rubrica-utilidad" disabled style="margin-bottom: 12px;">
+                        <option value="Muy útil">Muy útil (Da ideas y ejemplos)</option>
+                        <option value="Poco útil">Poco útil (Muy general)</option>
+                    </select>
+                    <label>Comentario Constructivo:</label>
+                    <textarea id="msg-evaluacion" disabled placeholder="Dejale una sugerencia de mejora a su análisis." style="height: 120px; margin-bottom: 1rem;"></textarea>
+                    <button type="button" id="btn-enviar-eval" onclick="enviarEvaluacion()" class="btn-block secondary" disabled>Enviar Evaluación</button>
+                    <div id="coevaluaciones-enviadas" style="margin-top: 12px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+  </div> 
+
+  <script>window.chatStudentContext = {user: {{ username|tojson }}, caso_id: {{ caso_id_actual|tojson }}, session_id: {{ session_id_actual|tojson }}};</script>
+  <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=ia-elegida-20261028"></script>
+  <script src="{{ url_for('static', filename='js/chat_sync.js') }}?v=chat-fix-20260907"></script>
+  {% if rebuild_enabled %}<p style="text-align:center;padding:16px"><a href="/rebuild">Rebuild · Reconstrucción (actividad complementaria)</a></p>{% endif %}
+{% include '_browser_privacy.html' %}
+</body>
+</html>

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consultas institucionales · Desarrollo2</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;background:#f5f5f7;color:#252535;margin:0}main{max-width:960px;margin:2rem auto;padding:0 1rem}a{color:#8a1538}article{background:white;border:1px solid #ddd;border-radius:12px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}h1,h2{line-height:1.25}p.message{white-space:pre-wrap}small{color:#555}.label{color:#8a1538;font-weight:600}.tag{display:inline-block;padding:.1rem .5rem;border-radius:999px;background:#f3e4e8;font-size:.8rem;margin-left:.4rem}</style></head>
+<body><main><a href="/docente">← Volver al panel docente</a><h1>Consultas institucionales</h1>
+<p>Consultas enviadas desde el formulario de la presentación pública. Cada una también llega por correo a <strong>{{ destino }}</strong>. Total: {{ filas|length }}.</p>
+{% for f in filas %}<article><span class="label">#{{ f.id }} · {{ f.institucion }}</span>{% if not f.notificado %}<span class="tag">aviso por correo no enviado</span>{% endif %}
+<h2>{{ f.nombre }}</h2>
+<small>{{ f.creado_en }} · <a href="mailto:{{ f.correo }}?subject=Re:%20Desarrollo2">{{ f.correo }}</a> · origen: {{ f.origen }}</small>
+<p class="message">{{ f.mensaje }}</p></article>
+{% else %}<p>Todavía no hay consultas.</p>{% endfor %}</main></body></html>

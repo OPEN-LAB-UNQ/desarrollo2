@@ -1,0 +1,13 @@
+<h3>Preguntas para profundizar · borradores para el docente</h3>
+<p>Este apoyo local busca vocabulario de alternativas, revisiones, límites y evidencias en turnos del estudiante con la IA. No envía conversaciones a proveedores externos. Las coincidencias indican dónde mirar, no prueban deliberación. Puede omitir giros importantes o señalar usos superficiales: revisá también el recorrido completo.</p>
+<p class="muted">No clasifica al estudiante ni publica preguntas automáticamente. Revisá el fragmento y adaptá la pregunta antes de incorporarla a una devolución o a una próxima consigna. No cambia intentos anteriores.</p>
+{% for item in support %}<article class="support-card">
+  <h4>{{ item.label }} · mensaje {{ item.message_id }}</h4>
+  <blockquote class="text">{{ item.excerpt }}</blockquote>
+  <p class="muted">{{ item.reason }}. No es un resultado evaluativo.</p>
+  <p><a class="rebuild-source" href="#rebuild-message-{{ item.message_id }}">Ver el mensaje en su contexto</a></p>
+  <label for="support-question-{{ loop.index }}">Pregunta sugerida para revisar y adaptar</label>
+  <textarea id="support-question-{{ loop.index }}" maxlength="3000">{{ item.question }}</textarea>
+  <button type="button" class="copy-question" data-question="support-question-{{ loop.index }}">Copiar pregunta revisada</button>
+  <p class="copy-status muted" role="status"></p>
+</article>{% else %}<p class="note">No se encontraron coincidencias con estas reglas. Eso no significa ausencia de pensamiento: recorré los mensajes y elegí manualmente dónde preguntar.</p>{% endfor %}

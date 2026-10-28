@@ -1,0 +1,34 @@
+# Secrets / entorno
+.env
+.renderix_api_key
+.lti_private_key.pem
+
+# Bases de datos (datos en vivo, no versionar)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+
+# Archivos subidos por usuarios
+uploads/*
+!uploads/.gitkeep
+
+# Backups y snapshots manuales previos (reemplazados por git)
+backup_20260607_183807/
+backups/
+viejito/
+*.before_*
+
+# Dumps / exports
+proyecto_limpio_dump.txt
+*.sqlite.migrado_*
+
+# Scripts con datos personales de estudiantes: viven fuera del repo
+scripts/operativos/
+.venv/

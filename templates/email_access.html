@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acceso por correo · Desarrollo2</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='privacy.css') }}">
+<style>.mail-form{display:grid;gap:1rem;max-width:480px}.mail-form label{display:grid;gap:.4rem}.mail-form input:not([type=checkbox]),.mail-form select{box-sizing:border-box;width:100%;padding:.8rem;border:1px solid #a39b9d;border-radius:6px;font:inherit}.mail-form button{padding:.8rem;background:#b01c2e;color:white;border:0;border-radius:6px;font:inherit;cursor:pointer}.mail-form .check{display:flex;align-items:flex-start;gap:.6rem}.mail-form .check input{margin-top:.3rem}</style>
+</head><body><main class="privacy-page"><article>
+<p class="eyebrow">Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes</p>
+{% if unavailable %}
+<h1>Acceso por correo no disponible</h1><p>Consultá al equipo docente para ingresar.</p>
+{% elif sent %}
+<h1>Revisá tu correo</h1><p role="status">{{ message }}</p>
+<p>No enviamos contraseñas. Si no recibís el mensaje, verificá la dirección. Podés solicitar hasta tres enlaces por hora; si el problema continúa, contactá al equipo docente.</p>
+{% elif redeem %}
+<h1>Elegí tu contraseña</h1>
+<p>El enlace verifica el acceso a tu correo. Elegí una contraseña personal de al menos 12 caracteres. Se cerrarán las sesiones anteriores de esta cuenta.</p>
+{% if error %}<p class="privacy-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="mail-form" id="redeem-form">
+<input type="hidden" name="csrf" value="{{ session.email_access_csrf }}">
+<input type="hidden" name="token" id="email-token" value="{{ token }}">
+<label>Nueva contraseña<input type="password" name="new_password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+<label>Repetí la contraseña<input type="password" name="confirm_password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+<button type="submit">Guardar mi contraseña</button>
+</form>
+<p><a href="{{ url_for('request_email_access') }}">Solicitar un nuevo enlace</a></p>
+<noscript><p>Activá JavaScript para abrir el enlace de forma segura.</p></noscript>
+<script>
+const suppliedToken = new URLSearchParams(window.location.hash.slice(1)).get('token');
+if (suppliedToken && /^[A-Za-z0-9_-]{43}$/.test(suppliedToken)) document.getElementById('email-token').value = suppliedToken;
+if (window.location.hash) history.replaceState(null, '', window.location.pathname);
+</script>
+{% else %}
+<h1>{% if actividad %}Crear mi cuenta{% else %}Enviarme un enlace de acceso{% endif %}</h1>
+{% if actividad %}
+<p>Te vas a sumar a la actividad <strong>{{ actividad.titulo }}</strong>. Escribí tu correo: te enviamos un enlace para crear tu contraseña. Después ingresás con ese correo y esa contraseña, y la actividad ya va a estar asignada, aunque abras el correo en otro dispositivo.</p>
+{% else %}
+<p>Usá el correo registrado en tu cursada. Recibirás un enlace para crear o restablecer tu contraseña. Solo enviamos este correo cuando lo solicitás.</p>
+{% endif %}
+{% if error %}<p class="privacy-error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="mail-form">
+<label>Correo electrónico<input type="email" name="username" value="{{ username_value or '' }}" maxlength="254" autocomplete="email" required></label>
+{% if actividad %}
+<input type="hidden" name="codigo_acceso" value="{{ codigo_value }}">
+{% else %}
+<p>Si sos docente, el enlace corresponde a tu cuenta docente autorizada. No concede permisos adicionales ni modifica tu actividad.</p>
+{% endif %}
+<input type="hidden" name="privacy_version" value="{{ privacy_version }}"><input type="hidden" name="privacy_csrf" value="{{ privacy_csrf }}">
+<label class="check"><input type="checkbox" name="privacy_read" value="yes" required><span>Leí el <a href="{{ url_for('privacidad') }}" target="_blank" rel="noopener">aviso de privacidad</a>.</span></label>
+<button type="submit">Enviarme el enlace a mi correo</button>
+</form>
+{% endif %}
+<p><a href="{{ url_for('login') }}">Volver al ingreso</a> · <a href="{{ url_for('privacidad') }}">Privacidad</a></p>
+</article></main></body></html>

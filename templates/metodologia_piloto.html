@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Metodología orientativa para poner a prueba Desarrollo2 con criterios pedagógicos, evidencias observables y límites explícitos.">
+  <meta name="theme-color" content="#b01c2e">
+  <title>Metodología de pilotaje · Desarrollo2</title>
+  <link rel="canonical" href="https://desarrollo2.entornodepruebas.com.ar/metodologia-piloto">
+  <link rel="stylesheet" href="{{ url_for('static', filename='presentacion.css') }}?v=20261003-publica">
+  <link rel="stylesheet" href="{{ url_for('static', filename='metodologia-piloto.css') }}?v=20260920">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="{{ url_for('presentacion') }}" aria-label="Desarrollo2, presentación">
+        <span class="brand-mark" aria-hidden="true">D2</span>
+        <span><strong>Desarrollo2</strong><small>OPEN LAB · Universidad Nacional de Quilmes</small></span>
+      </a>
+      <a class="unq-logo" href="https://www.unq.edu.ar/" target="_blank" rel="noopener noreferrer" aria-label="Universidad Nacional de Quilmes, sitio oficial">
+        <img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Universidad Nacional de Quilmes" width="1949" height="815">
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a href="{{ url_for('presentacion') }}">Presentación</a>
+        <a href="{{ url_for('presentacion') }}#como-funciona">Cómo funciona</a>
+        <a href="{{ url_for('demostracion') }}">Demostración</a>
+        <a class="nav-login" href="{{ url_for('login') }}">Ingresar</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="method-hero" aria-labelledby="method-title">
+      <div class="wrap method-hero-grid">
+        <div>
+          <p class="eyebrow">Prueba institucional · Metodología orientativa</p>
+          <h1 id="method-title">Poner a prueba la propuesta, <em>con criterios claros.</em></h1>
+          <p class="method-lead">Esta guía ayuda a diseñar una experiencia acotada con Desarrollo2 y a examinar qué aporta a la enseñanza y la evaluación. Separa el funcionamiento técnico, la experiencia de uso y las evidencias pedagógicas.</p>
+          <p>Orienta la evaluación de una experiencia educativa; no anuncia una investigación en curso. El proyecto de investigación todavía no se inició y requiere su propio encuadre y autorización de participación.</p>
+          <a class="button button-primary" href="{{ url_for('presentacion') }}#prueba-institucional">Proponer una prueba institucional</a>
+        </div>
+        <aside class="method-principle" aria-label="Principio del pilotaje">
+          <span>El criterio central</span>
+          <strong>Observar cómo se construye una respuesta.</strong>
+          <p>El docente configura el acompañamiento de la IA, puede seguir el diálogo e intervenir. La evaluación sigue siendo una interpretación pedagógica de las evidencias, no un resultado automático de la aplicación.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section method-dimensions" aria-labelledby="dimensiones-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="eyebrow">Qué se examina</p><h2 id="dimensiones-title">Tres preguntas diferentes.</h2></div>
+          <p>Distinguirlas evita confundir una aplicación operativa con una mejora de aprendizaje ya demostrada.</p>
+        </div>
+        <div class="roles-grid">
+          <article class="role-card"><span class="role-number">01 / Capacidad técnica</span><h3>¿Funciona?</h3><p>Acceso, registro de interacciones, disponibilidad de evidencias y herramientas de intervención docente.</p></article>
+          <article class="role-card student-card"><span class="role-number">02 / Experiencia de uso</span><h3>¿Se puede trabajar bien?</h3><p>Claridad de la consigna, facilidad para interactuar y utilidad percibida por estudiantes y docentes.</p></article>
+          <article class="role-card ai-card"><span class="role-number">03 / Evidencia pedagógica</span><h3>¿Qué cambia en el proceso?</h3><p>Calidad de las preguntas, fundamentos, revisiones y decisiones, contrastada con otras instancias docentes.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section method-steps" aria-labelledby="diseno-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="eyebrow">Diseño mínimo</p><h2 id="diseno-title">Cuatro momentos para una prueba acotada.</h2></div>
+          <p>El docente selecciona el mecanismo de trabajo más pertinente para su materia; no hay un único recorrido obligatorio.</p>
+        </div>
+        <ol class="method-step-grid">
+          <li><span>01</span><h3>Línea de base</h3><p>Registrar la consigna, el contexto y, cuando corresponda, una primera producción autónoma.</p></li>
+          <li><span>02</span><h3>Intervención</h3><p>Elegir un mecanismo EDID y explicitar el prompt marco: qué preguntas hará la IA, qué evidencias pedirá y qué no resolverá.</p></li>
+          <li><span>03</span><h3>Triangulación</h3><p>Comparar el diálogo y las revisiones con una defensa oral, una producción sin IA o preguntas de comprobación. Rebuild permite, de forma opcional, reconstruir las razones de una decisión sin tener delante el chat ni la entrega originales.</p></li>
+          <li><span>04</span><h3>Seguimiento</h3><p>Observar la transferencia a una situación nueva y, si es pertinente, realizar una comprobación diferida.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section method-evidence" aria-labelledby="indicadores-title">
+      <div class="wrap method-evidence-grid">
+        <div>
+          <p class="eyebrow">Indicadores sugeridos</p>
+          <h2 id="indicadores-title">Evidencia para discutir, no para automatizar el juicio.</h2>
+          <p>El docente puede observar el intercambio con la IA y cómo el estudiante explica, revisa y sostiene una decisión. Estas señales ganan valor cuando se leen junto con el contexto de la actividad.</p>
+        </div>
+        <ul class="method-indicator-list">
+          <li>Calidad de las preguntas, fundamentos y reflexiones en las instancias que haya definido el docente; la cantidad de mensajes no equivale a aprendizaje.</li>
+          <li>Cambios conceptuales justificados entre versiones.</li>
+          <li>Correspondencia entre la producción digital y la validación docente.</li>
+          <li>Calidad y pertinencia de las fuentes utilizadas.</li>
+          <li>Revisión de datos, supuestos o roles incorrectos aportados por la IA, y de las intervenciones docentes que hayan requerido.</li>
+          <li>Calidad de las devoluciones entre pares cuando el docente asigne una coevaluación.</li>
+          <li>Claridad, utilidad y autonomía percibidas por estudiantes.</li>
+          <li>Diversidad de respuestas como señal exploratoria, nunca como detector automático de plagio.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section method-report" aria-labelledby="reporte-title">
+      <div class="wrap method-report-panel">
+        <div><p class="eyebrow">Reporte responsable</p><h2 id="reporte-title">Mostrar también los límites de la prueba.</h2><p>Informar tamaño y características de la muestra, mecanismo utilizado, duración, actividades incompletas, criterios docentes y dificultades observadas. Evitar atribuir causalidad o mejoras de aprendizaje sin un diseño de evaluación que las sostenga.</p></div>
+        <a class="button button-light" href="{{ url_for('presentacion') }}">Volver a la presentación</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid"><div><strong>Desarrollo2</strong><p>OPEN LAB · Proyecto de extensión de la Universidad Nacional de Quilmes</p></div><div><a href="{{ url_for('presentacion') }}">Presentación</a><a href="{{ url_for('privacidad') }}">Privacidad</a><a href="{{ url_for('privacidad_sitio') }}">Privacidad del sitio</a><a href="{{ url_for('login') }}">Ingresar</a></div></div>
+  </footer>
+</body>
+</html>

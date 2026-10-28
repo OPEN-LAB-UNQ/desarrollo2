@@ -1,0 +1,114 @@
+[
+  {
+    "file": "socket.io-4.7.2.min.js",
+    "url": "https://cdn.socket.io/4.7.2/socket.io.min.js",
+    "resolved_url": "https://cdn.socket.io/4.7.2/socket.io.min.js",
+    "bytes": 49732,
+    "sha256": "83df4abc7eec941f1d29ae254e80bac0bb82d398fbe2e8ee4ea2a7efc8e704f1"
+  },
+  {
+    "file": "marked-15.0.12.min.js",
+    "url": "https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js",
+    "resolved_url": "https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js",
+    "bytes": 39903,
+    "sha256": "3e7e7d7feb3e5d58cb6c804f68ab5c24cc7e5eb6270fd6e5cbb9124739217d0c"
+  },
+  {
+    "file": "purify-3.0.6.min.js",
+    "url": "https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js",
+    "resolved_url": "https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js",
+    "bytes": 20931,
+    "sha256": "ea4b09082ca4ba0ae71be6431a097678751d0453b9c52a4d2c7c39a2166ed9fc"
+  },
+  {
+    "file": "chart-4.5.1.umd.js",
+    "url": "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.js",
+    "resolved_url": "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.js",
+    "bytes": 208518,
+    "sha256": "ecc3cd1eeb8c34d2178e3f59fd63ec5a3d84358c11730af0b9958dc886d7652a"
+  },
+  {
+    "file": "html2pdf-0.10.1.bundle.min.js",
+    "url": "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js",
+    "resolved_url": "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js",
+    "bytes": 905956,
+    "sha256": "85e6ee9ce246e3ae4424313f7e46a5ed860a28d757811de8dc9c43f306049d65"
+  },
+  {
+    "file": "socket.io-LICENSE.txt",
+    "url": "https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/LICENSE",
+    "resolved_url": "https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/LICENSE",
+    "bytes": 1082,
+    "sha256": "62e2032a1e1458b1d92a62f5fc51be48e08b95062295c91a9f3bd3686809d37e"
+  },
+  {
+    "file": "marked-LICENSE.txt",
+    "url": "https://cdn.jsdelivr.net/npm/marked@15.0.12/LICENSE.md",
+    "resolved_url": "https://cdn.jsdelivr.net/npm/marked@15.0.12/LICENSE.md",
+    "bytes": 2942,
+    "sha256": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c"
+  },
+  {
+    "file": "purify-LICENSE.txt",
+    "url": "https://cdn.jsdelivr.net/npm/dompurify@3.0.6/LICENSE",
+    "resolved_url": "https://cdn.jsdelivr.net/npm/dompurify@3.0.6/LICENSE",
+    "bytes": 27729,
+    "sha256": "14bef111874f8bc9b4aa1d4f9a09251dcbd1eb5944108e982f3ca927072fd618"
+  },
+  {
+    "file": "chart-LICENSE.txt",
+    "url": "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/LICENSE.md",
+    "resolved_url": "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/LICENSE.md",
+    "bytes": 1093,
+    "sha256": "41a84aa2caba645f966a18d9c2056b73e6d3a81d80bc0046bc0011a2634d4cce"
+  },
+  {
+    "file": "html2pdf-LICENSE.txt",
+    "url": "https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/LICENSE",
+    "resolved_url": "https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/LICENSE",
+    "bytes": 1074,
+    "sha256": "8ad8643de802761474f3db9d44441ff9d46848a166ed27a8b721831c7a277459"
+  },
+  {
+    "file": "inter-OFL.txt",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt",
+    "resolved_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt",
+    "bytes": 4377,
+    "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
+  },
+  {
+    "file": "inter-400.ttf",
+    "url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfMZg.ttf",
+    "resolved_url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfMZg.ttf",
+    "bytes": 324820,
+    "sha256": "1b08e7fc267a5c7e1d614100f604b83e7e8a0be241f0f288faa2b3ac93a683ba"
+  },
+  {
+    "file": "inter-500.ttf",
+    "url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf",
+    "resolved_url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf",
+    "bytes": 325304,
+    "sha256": "8c883f63b2c4157d997319f2c8bc6995ed4357ef371940d31ca159004a4aae63"
+  },
+  {
+    "file": "inter-600.ttf",
+    "url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZg.ttf",
+    "resolved_url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZg.ttf",
+    "bytes": 326048,
+    "sha256": "e7a1aaf7eda9f2fad4131725fa556265ec75ca7b2d756260173a040363e8d4f7"
+  },
+  {
+    "file": "inter-700.ttf",
+    "url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg.ttf",
+    "resolved_url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg.ttf",
+    "bytes": 326468,
+    "sha256": "b37284b5701b6b168dfc770aa1a4ac492106422fd3ba76bc7641e37434e8019c"
+  },
+  {
+    "file": "inter-800.ttf",
+    "url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYMZg.ttf",
+    "resolved_url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYMZg.ttf",
+    "bytes": 327324,
+    "sha256": "eec66af7f2337bd34fe6e801cf92ededcb57a20c0d7bc40a61d4eefcbe3dd40c"
+  }
+]

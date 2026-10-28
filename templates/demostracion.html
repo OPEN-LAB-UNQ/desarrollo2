@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Un recorrido ficticio de Desarrollo2: producción inicial, diálogo con IA, revisión e intervención docente.">
+  <title>Demostración · Desarrollo2</title>
+  <meta name="theme-color" content="#b01c2e">
+  <link rel="canonical" href="https://desarrollo2.entornodepruebas.com.ar/demostracion">
+  <link rel="stylesheet" href="{{ url_for('static', filename='presentacion.css') }}?v=20261003-publica">
+  <link rel="stylesheet" href="{{ url_for('static', filename='demostracion-publica.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="{{ url_for('presentacion') }}" aria-label="Desarrollo2, presentación"><span class="brand-mark" aria-hidden="true">D2</span><span><strong>Desarrollo2</strong><small>OPEN LAB · Universidad Nacional de Quilmes</small></span></a>
+      <a class="unq-logo" href="https://www.unq.edu.ar/" target="_blank" rel="noopener noreferrer" aria-label="Universidad Nacional de Quilmes, sitio oficial"><img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Universidad Nacional de Quilmes" width="1949" height="815"></a>
+      <nav class="site-nav" aria-label="Navegación principal"><a href="{{ url_for('presentacion') }}">Presentación</a><a class="nav-login" href="{{ url_for('login') }}">Ingresar</a></nav>
+    </div>
+  </header>
+  <main id="contenido">
+    <section class="demo-hero" aria-labelledby="demo-titulo">
+      <div class="wrap demo-hero-grid">
+        <div><p class="eyebrow">Demostración pública · ejemplo ficticio</p><h1 id="demo-titulo">Un recorrido de trabajo, no solo una entrega.</h1><p class="demo-lead">Esta secuencia muestra una actividad posible con una primera producción propia antes de conversar con la IA. No contiene datos reales ni permite modificar la aplicación.</p><a class="button button-light" href="{{ url_for('presentacion') }}">Conocer la propuesta</a></div>
+        <aside class="demo-case" aria-label="Caso de la demostración"><span>Caso de ejemplo</span><p>Un municipio debe reducir el desperdicio de alimentos sin trasladar costos desproporcionados a los pequeños comercios.</p></aside>
+      </div>
+    </section>
+    <section class="demo-flow" aria-label="Recorrido de la estudiante">
+      <div class="wrap demo-stages">
+        <article class="demo-stage"><span class="demo-step">01 · Punto de partida</span><div><h2>La estudiante piensa antes de consultar</h2><blockquote>“Propondría que todos los comercios donen sus excedentes. Creo que resolvería el problema, aunque todavía no consideré los costos de conservación y traslado.”</blockquote><p>La aplicación conserva esta primera formulación para poder compararla con las revisiones posteriores.</p></div></article>
+        <article class="demo-stage"><span class="demo-step">02 · Diálogo con la IA</span><div><h2>La IA pregunta; no redacta la solución</h2><div class="demo-dialogue"><p><strong>IA:</strong> ¿Qué evidencia necesitarías para sostener que la donación es viable también para un comercio pequeño?</p><p><strong>Estudiante:</strong> Tendría que comparar el costo logístico, el volumen recuperable y quién asumiría la cadena de frío.</p></div><p class="demo-observation">El docente puede ver este intercambio mientras ocurre e intervenir si lo considera necesario.</p></div></article>
+        <article class="demo-stage"><span class="demo-step">03 · Revisión</span><div><h2>La decisión incorpora evidencia y límites</h2><blockquote>“Mantengo la donación como una vía, pero propongo un esquema escalonado: centros logísticos municipales para pequeños comercios y obligaciones directas solo para grandes superficies.”</blockquote></div></article>
+        <article class="demo-stage"><span class="demo-step">04 · Reflexión</span><div><h2>La estudiante explica qué cambió</h2><blockquote>“Mi respuesta inicial suponía que donar no tenía costos. La pregunta sobre viabilidad me llevó a distinguir actores y revisar la propuesta.”</blockquote></div></article>
+        <article class="demo-stage"><span class="demo-step">05 · Sin IA</span><div><h2>Una instancia para comprobar el criterio</h2><p>Ante otro caso sobre residuos electrónicos, la estudiante vuelve a diferenciar responsabilidades según escala, capacidad y riesgo, esta vez sin conversar con la IA.</p></div></article>
+        <article class="demo-stage"><span class="demo-step">06 · Evaluación docente</span><div><h2>El docente interpreta las evidencias</h2><p>Puede revisar la secuencia completa de interacciones, pedir fuentes y complementar el registro con una defensa oral o una nueva producción sin IA. La evaluación sigue siendo suya.</p></div></article>
+        <article class="demo-stage"><span class="demo-step">Opcional · Coevaluación</span><div><h2>Aprender del recorrido de un compañero</h2><p>Si el docente asigna una revisión entre pares, otro estudiante consulta el recorrido y ofrece una devolución fundamentada.</p><blockquote>“La pregunta sobre los costos te ayudó a revisar tu idea. Todavía falta justificar que los centros municipales tengan capacidad suficiente: ¿qué información pedirías antes de recomendar esa alternativa?”</blockquote><p>El docente también puede evaluar la calidad de esa devolución. No es una publicación abierta de las conversaciones.</p></div></article>
+        <article class="demo-stage"><span class="demo-step">Opcional · Rebuild</span><div><h2>Reconstruir las razones y volver a decidir</h2><p>Si el docente habilita Rebuild, propone reconstruir la decisión sin tener delante la entrega ni el chat originales, y puede cambiar una condición del problema.</p><div class="demo-dialogue"><p><strong>Docente:</strong> Si el municipio no pudiera financiar el transporte, ¿qué mantendrías y qué revisarías de tu propuesta?</p><p><strong>Estudiante:</strong> Mantendría la distinción por escala, pero revisaría quién cubre la logística. Antes de ampliar la propuesta, probaría acuerdos voluntarios y estimaría su costo.</p></div><p>No se busca repetir de memoria: el docente contrasta esta reconstrucción con las razones y revisiones registradas.</p></div></article>
+      </div>
+    </section>
+    <section class="demo-limit" aria-labelledby="limite-titulo"><div class="wrap demo-limit-grid"><div><p class="eyebrow">Alcance de la demostración</p><h2 id="limite-titulo">Qué muestra —y qué no.</h2><p>El recorrido hace visibles preguntas, revisiones y decisiones que pueden enriquecer la evaluación. Un registro de conversación no demuestra por sí solo comprensión, autoría ni impacto educativo.</p></div><a class="button button-primary" href="{{ url_for('metodologia_piloto') }}">Ver metodología de pilotaje</a></div></section>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-grid"><div><strong>Desarrollo2</strong><p>OPEN LAB · Proyecto de extensión de la Universidad Nacional de Quilmes</p></div><div><a href="{{ url_for('presentacion') }}">Presentación</a><a href="{{ url_for('login') }}">Ingresar</a><a href="{{ url_for('privacidad') }}">Privacidad</a><a href="{{ url_for('privacidad_sitio') }}">Privacidad del sitio</a></div></div></footer>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "estado": "plantillas_vacias_no_son_expedientes_reales",
+  "derechos": {
+    "id": null, "recepcion_con_zona": null, "referencia_privada_titular": null,
+    "identidad_metodo_y_fecha": null, "tipo_y_alcance": null,
+    "normativa_y_plazo_verificados": null, "fecha_limite": null,
+    "responsable": null, "acciones": [], "decision_fundada": null,
+    "respuesta_fecha_y_canal_verificado": null, "copias_y_destinatarios": [],
+    "pendientes": [], "cierre": null, "conservacion_expediente": null
+  },
+  "incidente": {
+    "id": null, "deteccion_con_zona": null, "conocimiento_con_zona": null,
+    "hechos_y_dudas": null, "sistemas": [], "categorias_y_cantidades": null,
+    "evidencia_referencia_restringida": null, "contencion": [],
+    "analisis_riesgo": null, "responsable_institucional_contactado": null,
+    "normativa_y_plazos": null, "notificaciones_decision_y_fundamento": [],
+    "acciones_correctivas": [], "pruebas": [], "pendientes": [],
+    "cierre": null, "conservacion_expediente": null
+  }
+}

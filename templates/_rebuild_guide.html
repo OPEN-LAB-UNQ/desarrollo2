@@ -1,0 +1,28 @@
+<section aria-labelledby="rebuild-guide-title">
+  <h2 id="rebuild-guide-title">Guía de lectura docente</h2>
+  <p>Distinguí producción, posición y recorrido intelectual. Usar más IA, escribir más mensajes o expresarse con mayor fluidez no demuestra por sí solo mayor ni menor elaboración.</p>
+  <details><summary>Criterios cualitativos por modo</summary>
+    <p>Son orientaciones, no puntajes: no se suman ni un modo compensa automáticamente a otro. No se evalúan emociones, memoria literal, rapidez ni coincidencia con la opinión del docente.</p>
+    {% for mode,initial,consistent,robust in rebuild_guide %}
+    <article class="guide-card"><h3>{{ mode }}</h3><dl>
+      <dt>Evidencia incipiente</dt><dd>{{ initial }}</dd>
+      <dt>Evidencia consistente</dt><dd>{{ consistent }}</dd>
+      <dt>Evidencia robusta y revisable</dt><dd>{{ robust }}</dd>
+    </dl></article>{% endfor %}
+    <p>Leé estos indicios junto con el contexto y los apoyos acordados. Comprender una posición no obliga a compartirla. Ante evidencia insuficiente, ofrecé nuevas preguntas, otra modalidad o una segunda lectura docente.</p>
+  </details>
+  <details><summary>Interpretar diferencias entre el registro y la reconstrucción</summary>
+    <ul>
+      <li><strong>Cambio fundamentado:</strong> puede expresar una posición que maduró después.</li>
+      <li><strong>Coincidencia superficial:</strong> repetir el registro no basta si no se pueden explicar razones ante un cambio.</li>
+      <li><strong>Dificultad actual:</strong> revisá tiempo transcurrido, memoria, apoyos y condiciones antes de sacar conclusiones.</li>
+      <li><strong>Decisión sin respaldo visible:</strong> el registro puede ser incompleto. Preguntá, no atribuyas fraude.</li>
+    </ul>
+    <p>Son posibilidades de interpretación, no etiquetas automáticas del estudiante ni pruebas de autoría.</p>
+  </details>
+  <details id="rebuild-experimental"><summary>Reconocimiento a ciegas entre variantes · propuesta experimental no activa</summary>
+    <p>El método también propone presentar el texto propio entre variantes, sin indicar cuál es, y hacer dos preguntas en este orden: primero, cuáles firmaría hoy y por qué —una, varias o ninguna—; después, cuál cree haber escrito. Elegir una variante ajena no es un error: la primera pregunta mira el respaldo presente y solo la segunda, la memoria de procedencia. Este piloto no está habilitado: el módulo actual no genera señuelos ni recolecta respuestas de reconocimiento a ciegas.</p>
+    <p>Antes de implementarlo se debe acordar un protocolo: participación informada y voluntaria separada de la nota ordinaria, variantes comparables revisadas por el docente, minimización de datos, confianza y razones de elección, explicación posterior y evaluación ética cuando corresponda. Las condiciones incluyen cómo retirarse sin perjuicio académico.</p>
+    <p>No basta con acertar cuál era el texto propio: importa qué puede sostener, defender y revisar. No se activará retroactivamente para estudiantes que ya entregaron.</p>
+  </details>
+</section>

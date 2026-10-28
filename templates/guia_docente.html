@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Guía docente - EDID</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    html { scroll-behavior: smooth; }
+    .guia-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.95rem; }
+    .guia-table th, .guia-table td { padding: 1rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .guia-table th { background: var(--bg-chat); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.85rem; }
+    .step-circle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: var(--primary); color: white; border-radius: 50%; font-weight: bold; margin-bottom: 0.5rem; }
+    .sticky-nav { position: sticky; top: 0; z-index: 10; background: rgba(248, 250, 252, 0.9); backdrop-filter: blur(8px); padding: 1rem 0; margin-bottom: 1.5rem; }
+  </style>
+</head>
+<body class="ux-aula-v2">
+  <div class="page">
+
+    <div class="header-panel" style="align-items: flex-start; flex-direction: column; gap: 1rem;">
+      <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+        <div>
+          <span class="badge ia">Guía interna</span>
+          <h1 style="margin: 0.5rem 0;">Manual de uso del sistema</h1>
+          <p class="text-muted" style="margin: 0;">Aulas con IA, Sesiones, Coevaluación y Trazabilidad.</p>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <a href="{{ url_for('docente') }}" class="button ghost" style="text-decoration: none;">← Volver al panel</a>
+        </div>
+      </div>
+      
+      <div class="comunicacion-2col" style="width: 100%; margin-top: 1rem;">
+        <div style="background: var(--bg-chat); padding: 10px 15px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+          <small class="text-muted" style="text-transform: uppercase; font-weight: 700;">Sesión activa</small><br>
+          <strong>{{ sesion_activa.titulo if sesion_activa else "Sin sesión activa" }}</strong>
+        </div>
+        <div style="background: var(--bg-chat); padding: 10px 15px; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+          <small class="text-muted" style="text-transform: uppercase; font-weight: 700;">Caso activo</small><br>
+          <strong>{{ caso_activo.titulo if caso_activo else "Sin caso activo" }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <nav class="quick-nav sticky-nav">
+      <a href="#flujo" class="quick-card">1. Flujo general</a>
+      <a href="#sesiones" class="quick-card">2. Sesiones</a>
+      <a href="#alumno" class="quick-card">3. Alumno</a>
+      <a href="#coevaluacion" class="quick-card">4. Coevaluación</a>
+      <a href="#evaluacion" class="quick-card">5. Eval. docente</a>
+      <a href="#csv" class="quick-card">6. CSV</a>
+    </nav>
+
+    <section id="flujo" class="box">
+      <h2 style="color: var(--primary);">1. Flujo general de la actividad</h2>
+      <p>El sistema está pensado como una actividad de evaluación formativa con trazabilidad. No evalúa solo la respuesta final: permite ver el proceso de trabajo del estudiante.</p>
+      
+      <div class="resumen-grid-v3" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+        <div class="resumen-card-v3"><div class="step-circle">1</div><strong>Caso</strong><small>El docente activa un caso.</small></div>
+        <div class="resumen-card-v3"><div class="step-circle">2</div><strong>Debate</strong><small>La clase conversa grupalmente.</small></div>
+        <div class="resumen-card-v3"><div class="step-circle">3</div><strong>IA</strong><small>El estudiante dialoga con la IA.</small></div>
+        <div class="resumen-card-v3"><div class="step-circle">4</div><strong>Docente</strong><small>El docente acompaña y orienta.</small></div>
+        <div class="resumen-card-v3"><div class="step-circle">5</div><strong>Entrega</strong><small>El estudiante envía su producción final.</small></div>
+        <div class="resumen-card-v3"><div class="step-circle">6</div><strong>Pares</strong><small>Los estudiantes revisan trabajos.</small></div>
+        <div class="resumen-card-v3"><div class="step-circle">7</div><strong>Rúbrica</strong><small>El docente cierra la evaluación.</small></div>
+        <div class="resumen-card-v3"><div class="step-circle">8</div><strong>CSV</strong><small>Se exporta la trazabilidad.</small></div>
+      </div>
+    </section>
+
+    <section id="sesiones" class="box">
+      <h2 style="color: var(--primary);">2. Sesiones de trabajo</h2>
+      <p>Una sesión representa una clase, piloto o instancia de actividad. Sirve para conservar lo ya trabajado y abrir nuevas experiencias sin borrar datos.</p>
+      
+      <div class="comunicacion-2col">
+        <div style="background: var(--success-light); border: 1px solid var(--success); padding: 1.5rem; border-radius: var(--radius-md);">
+          <h3 style="color: var(--success); margin-top: 0;">Usar sesión existente</h3>
+          <p style="margin-bottom: 0;">El panel recupera alumnos, mensajes, entregas y evaluaciones asociadas a esa clase.</p>
+        </div>
+        <div style="background: var(--bg-chat); border: 1px solid var(--border); padding: 1.5rem; border-radius: var(--radius-md);">
+          <h3 style="margin-top: 0;">Crear nueva sesión</h3>
+          <p style="margin-bottom: 0;">Ideal para una nueva clase o caso. Mantiene separado lo trabajado en cada instancia.</p>
+        </div>
+      </div>
+      <div class="alert info" style="margin-top: 1.5rem;">
+        <strong>💡 Recomendación:</strong> antes de iniciar una nueva clase, crear una nueva sesión. No reutilizar la sesión anterior salvo que la actividad continúe con los mismos alumnos.
+      </div>
+    </section>
+
+    <section id="alumno" class="box">
+      <h2 style="color: var(--primary);">3. Qué ve y hace el estudiante</h2>
+      <table class="guia-table">
+        <thead>
+          <tr><th>Espacio</th><th>Función</th><th>Qué se registra</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Debate grupal</strong></td><td>Intercambio abierto con la clase.</td><td>Mensajes grupales.</td></tr>
+          <tr><td><strong>Charla con IA</strong></td><td>Exploración guiada del caso.</td><td>Consultas del alumno y respuestas IA.</td></tr>
+          <tr><td><strong>Chat docente</strong></td><td>Orientación directa del docente.</td><td>Consultas e intervenciones.</td></tr>
+          <tr><td><strong>Entrega final</strong></td><td>Producción definitiva del estudiante.</td><td>Texto final, análisis IA de trazabilidad.</td></tr>
+          <tr><td><strong>Revisión de pares</strong></td><td>Feedback a otro estudiante.</td><td>Coevaluación enviada y recibida.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="coevaluacion" class="box">
+      <h2 style="color: var(--primary);">4. Coevaluación de Pares</h2>
+      <p>El docente puede asignar un estudiante evaluador y un estudiante evaluado. El evaluador ve el historial de trabajo de su compañero de forma anonimizada y escribe una devolución.</p>
+      <div class="comunicacion-2col">
+        <div style="padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md);">
+          <h3 style="margin-top:0;">Para el estudiante</h3>
+          <p class="text-muted" style="margin-bottom:0;">La revisión aparece como una tarea. Puede leer el proceso cognitivo del compañero y dejar una devolución constructiva.</p>
+        </div>
+        <div style="padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-md);">
+          <h3 style="margin-top:0;">Para el docente</h3>
+          <p class="text-muted" style="margin-bottom:0;">Conserva trazabilidad total: puede ver quién evaluó a quién, aunque el estudiante reciba la devolución como "Compañero Anónimo".</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="evaluacion" class="box">
+      <h2 style="color: var(--primary);">5. Rúbrica y Evaluación Docente</h2>
+      <p>Permite cerrar el proceso con una nota sobre 10: cada criterio va de 0 a 5 y la suma se lleva a la escala de 10. Las evaluaciones anteriores sobre 35 conservan su puntaje y se muestran convertidas a 10. La IA puede señalar evidencias por criterio y sugerir una devolución, pero no pone nota: <strong>el docente siempre decide, edita y confirma</strong>.</p>
+      
+      <table class="guia-table">
+        <thead>
+          <tr><th>Criterio (0 a 5 pts)</th><th>Qué observar</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Comprensión del problema</strong></td><td>Si identifica el problema central del caso.</td></tr>
+          <tr><td><strong>Decisión justificada</strong></td><td>Si sostiene una postura clara con argumentos.</td></tr>
+          <tr><td><strong>Uso de datos</strong></td><td>Si considera datos necesarios, fuentes e indicadores.</td></tr>
+          <tr><td><strong>Riesgos y límites de IA</strong></td><td>Si reconoce errores, sesgos, privacidad o dependencia.</td></tr>
+          <tr><td><strong>Dimensión humana/ética</strong></td><td>Si distingue qué debe seguir en manos de personas.</td></tr>
+          <tr><td><strong>Uso crítico de IA</strong></td><td>Si usa la IA para pensar mejor, no solo para copiar.</td></tr>
+          <tr><td><strong>Claridad</strong></td><td>Si la respuesta es comprensible, ordenada y sintética.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="csv" class="box">
+      <h2 style="color: var(--primary);">6. Exportación CSV y Borrado Seguro</h2>
+      <p>El archivo CSV consolida la historia completa para auditorías o análisis de datos. En la columna <code>row_kind</code> podés distinguir entre <em>mensaje</em>, <em>entrega_final</em> y <em>evaluacion_docente</em>.</p>
+      
+      <div class="alert danger" style="margin-top: 1.5rem;">
+        <strong>⚠️ Zona Peligrosa: Vaciar Sesión</strong><br>
+        El botón "Vaciar sesión activa" del panel <strong>NO borra casos ni sesiones históricas</strong>. Solo limpia los registros de la sesión seleccionada. El sistema exige tipear la confirmación exacta por seguridad.
+      </div>
+    </section>
+
+    <div style="text-align: center; margin: 3rem 0;">
+      <a href="{{ url_for('docente') }}" class="button" style="text-decoration: none;">← Volver al Panel Docente</a>
+    </div>
+
+  </div>
+</body>
+</html>

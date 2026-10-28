@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Guía de trabajo con IA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    html { scroll-behavior: smooth; }
+    .guia-hero { border-color: var(--primary); background: linear-gradient(135deg, #eef9ff 0%, #ffffff 72%); }
+    .pasos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .paso-card { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; background: #fff; }
+    .paso-num { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: var(--primary); color: white; font-weight: 800; margin-bottom: 8px; }
+    .guia-list li { margin-bottom: 8px; }
+    .mini-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .mini-table th, .mini-table td { border-bottom: 1px solid var(--border); padding: 10px; text-align: left; vertical-align: top; }
+    .mini-table th { color: var(--text-muted); background: var(--bg-chat); font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+    .case-text { white-space: pre-line; line-height: 1.55; color: var(--text); }
+    details.case-details { margin-top: 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; background: #fff; }
+    details.case-details summary { cursor: pointer; font-weight: 800; color: var(--primary); }
+  </style>
+</head>
+{% set titulo_caso = (caso_activo.titulo if caso_activo else '') %}
+{% set titulo_sesion = (sesion_activa.titulo if sesion_activa else '') %}
+{% set texto_contexto = (titulo_caso ~ ' ' ~ titulo_sesion)|lower %}
+{% set es_emprendedores = 'viandas' in texto_contexto or 'emprendedurismo' in texto_contexto %}
+{% set es_admin = 'ecomates' in texto_contexto or 'administración' in texto_contexto or 'administracion' in texto_contexto %}
+{% set es_gestion_publica = 'gestion publica' in texto_contexto or 'gestión pública' in texto_contexto or 'ia responsable' in texto_contexto %}
+<body class="ux-aula-v2">
+  <div class="page">
+    <div class="header-panel" style="align-items:flex-start; flex-direction:column; gap:12px;">
+      <div style="display:flex; justify-content:space-between; width:100%; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div>
+          <span class="badge ia">{% if es_gestion_publica %}Gestión pública{% elif es_emprendedores %}Emprendedurismo{% elif es_admin %}Administración 1{% else %}Actividad con IA{% endif %}</span>
+          <h1 style="margin:8px 0 4px 0;">Guía de trabajo con IA</h1>
+          <p class="text-muted" style="margin:0;">
+            {% if es_gestion_publica %}
+            Cómo diseñar una aplicación responsable de IA para mejorar un servicio, trámite, proceso o decisión pública.
+            {% elif es_emprendedores %}
+            Cómo analizar la viabilidad de tu emprendimiento y tomar una decisión fundamentada.
+            {% elif es_admin %}
+            Cómo analizar tu caso organizacional y construir una propuesta administrativa breve.
+            {% else %}
+            Cómo analizar tu caso asignado y construir una propuesta breve con ayuda de la IA.
+            {% endif %}
+          </p>
+        </div>
+        <a href="{{ url_for('alumno') if session.get('rol') == 'alumno' else url_for('docente') }}" class="button ghost" style="text-decoration:none;">Volver</a>
+      </div>
+
+      <div class="comunicacion-2col" style="width:100%; margin-top:8px;">
+        <div style="background:var(--bg-chat); padding:10px 15px; border-radius:var(--radius-sm); border:1px solid var(--border);">
+          <small class="text-muted" style="text-transform:uppercase; font-weight:700;">Tu sesión</small><br>
+          <strong>{{ sesion_activa.titulo if sesion_activa else "Según tu caso asignado" }}</strong>
+        </div>
+        <div style="background:var(--bg-chat); padding:10px 15px; border-radius:var(--radius-sm); border:1px solid var(--border);">
+          <small class="text-muted" style="text-transform:uppercase; font-weight:700;">Tu caso</small><br>
+          <strong>{{ caso_activo.titulo if caso_activo else "Caso asignado" }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <section class="box guia-hero">
+      <h2 style="color:var(--primary); margin-top:0;">Objetivo de la actividad</h2>
+      {% if es_gestion_publica %}
+      <p style="font-size:1.05rem;">Vas a desarrollar un caso propio de aplicación responsable de IA para la gestión pública. La idea es elegir una situación concreta y trabajarla con los aspectos del curso: datos, decisión pública, sesgos, privacidad, transparencia, límites de automatización, validación humana, impacto institucional y evaluación.</p>
+      <div class="alert info" style="margin-top:12px;">
+        <strong>Resultado esperado:</strong> una propuesta breve, clara y propia sobre una aplicación responsable de IA, con datos, límites, riesgos, rol humano e indicadores.
+      </div>
+      {% elif es_emprendedores %}
+      <p style="font-size:1.05rem;">Vas a analizar un emprendimiento con ayuda de la IA. La idea es ordenar información, pensar costos, evaluar alternativas y decidir qué conviene hacer primero.</p>
+      <div class="alert info" style="margin-top:12px;">
+        <strong>Resultado esperado:</strong> una respuesta breve, clara y propia sobre la viabilidad del emprendimiento y sus próximos pasos.
+      </div>
+      {% elif es_admin %}
+      <p style="font-size:1.05rem;">Vas a analizar un caso organizacional con ayuda de la IA. La idea no es que la IA haga el trabajo por vos, sino usarla para pensar mejor el problema, ordenar ideas y revisar tu propuesta.</p>
+      <div class="alert info" style="margin-top:12px;">
+        <strong>Resultado esperado:</strong> una respuesta breve, clara y propia que aplique conceptos de Administración 1.
+      </div>
+      {% else %}
+      <p style="font-size:1.05rem;">Vas a analizar tu caso asignado con ayuda de la IA. Usala para pensar, comparar alternativas y mejorar tu propuesta.</p>
+      <div class="alert info" style="margin-top:12px;">
+        <strong>Resultado esperado:</strong> una respuesta breve, clara y propia.
+      </div>
+      {% endif %}
+    </section>
+
+    {% if caso_activo and (caso_activo.consigna or caso_activo.preguntas_guia or caso_activo.rubrica) %}
+    <section class="box">
+      <h2 class="section-title">Consigna de tu caso</h2>
+      {% if caso_activo.consigna %}
+      <div class="case-text">{{ caso_activo.consigna }}</div>
+      {% endif %}
+      {% if caso_activo.preguntas_guia %}
+      <details class="case-details" open>
+        <summary>Preguntas guía del caso</summary>
+        <div class="case-text" style="margin-top:10px;">{{ caso_activo.preguntas_guia }}</div>
+      </details>
+      {% endif %}
+      {% if caso_activo.rubrica %}
+      <details class="case-details">
+        <summary>Criterios de evaluación del caso</summary>
+        <div class="case-text" style="margin-top:10px;">{{ caso_activo.rubrica }}</div>
+      </details>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="box">
+      <h2 class="section-title">Cómo usar la aplicación</h2>
+      <ol class="guia-list">
+        <li><strong>Primero leé esta guía.</strong> Te muestra qué se espera de la actividad.</li>
+        <li><strong>Volvé a la aplicación</strong> con el botón “Volver”.</li>
+        <li><strong>Seguí las etapas de izquierda a derecha.</strong> Cada una termina con un botón «Siguiente».</li>
+        <li><strong>Caso:</strong> leé la situación y la consigna que te tocó analizar.</li>
+        <li><strong>Punto de partida:</strong> escribí tu primera idea antes de usar la IA. Después no se puede editar.</li>
+        <li><strong>Diálogo con la IA:</strong> conversá para pensar el problema y mejorar tus ideas. La IA pregunta; las respuestas las ponés vos.</li>
+        <li><strong>Debate grupal:</strong> si tu docente lo propone, intercambiá ideas con la clase.</li>
+        <li><strong>Entrega:</strong> escribí y guardá tu propuesta final con tus palabras.</li>
+      </ol>
+      <div class="alert info">
+        <strong>Consejo:</strong> antes de entregar, pedile a la IA que critique tu propuesta y te diga qué parte está más floja.
+      </div>
+      <p><strong>Coevaluación:</strong> si el docente asigna una revisión entre pares, quien te revisa puede leer tu recorrido en la actividad, incluido tu chat con el docente.</p>
+    </section>
+
+    <section class="box">
+      <h2 class="section-title">{% if es_emprendedores %}Qué tenés que hacer{% else %}Qué tenés que hacer{% endif %}</h2>
+      <div class="pasos-grid">
+        <div class="paso-card">
+          <div class="paso-num">1</div>
+          <h3 style="margin-top:0;">Leé tu caso</h3>
+          <p class="text-muted">{% if es_gestion_publica %}Elegí una situación concreta de gestión pública que quieras mejorar con IA: un trámite, servicio, reclamo, flujo de información, planificación o proceso interno.{% elif es_emprendedores %}Identificá qué emprendimiento aparece, qué problema económico tiene y qué decisión necesita tomar.{% else %}Identificá qué organización aparece, qué problema tiene y qué situación necesita mejorar.{% endif %}</p>
+        </div>
+        <div class="paso-card">
+          <div class="paso-num">2</div>
+          <h3 style="margin-top:0;">Conversá con la IA</h3>
+          <p class="text-muted">{% if es_gestion_publica %}Pedile ayuda para delimitar el caso, identificar datos necesarios, comparar alternativas, detectar riesgos y definir resguardos.{% elif es_emprendedores %}Pedile ayuda para ordenar costos, pensar precios, analizar riesgos y elegir indicadores.{% else %}Pedile ayuda para detectar problemas, ordenar tareas, pensar roles, mejorar la comunicación o elegir indicadores.{% endif %}</p>
+        </div>
+        <div class="paso-card">
+          <div class="paso-num">3</div>
+          <h3 style="margin-top:0;">Aplicá conceptos</h3>
+          <p class="text-muted">{% if es_gestion_publica %}Usá datos, decisión pública, sesgos, privacidad, transparencia, límites de automatización, validación humana e impacto institucional.{% elif es_emprendedores %}Usá costos, toma de decisiones y proyecto emprendedor.{% else %}Usá diseño organizativo, dirección de personas y control administrativo.{% endif %}</p>
+        </div>
+        <div class="paso-card">
+          <div class="paso-num">4</div>
+          <h3 style="margin-top:0;">Proponé una decisión</h3>
+          <p class="text-muted">{% if es_gestion_publica %}No alcanza con nombrar una herramienta. Tenés que justificar qué mejora, con qué datos, bajo qué límites y cómo se evalúa.{% elif es_emprendedores %}No alcanza con describir. Tenés que recomendar qué conviene hacer y justificarlo.{% else %}No alcanza con describir. Tenés que proponer una mejora posible y justificarla.{% endif %}</p>
+        </div>
+        <div class="paso-card">
+          <div class="paso-num">5</div>
+          <h3 style="margin-top:0;">Entregá</h3>
+          <p class="text-muted">Redactá una respuesta breve, concreta y con tus palabras en la etapa Entrega.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="box">
+      {% if es_gestion_publica %}
+      <h2 class="section-title">Tres ejes para diseñar la aplicación responsable</h2>
+      <table class="mini-table">
+        <thead><tr><th>Eje</th><th>Qué mirar en el caso</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Situación y decisión pública</strong></td><td>Qué servicio, trámite, proceso o capacidad estatal se busca mejorar y qué decisión seguirá bajo responsabilidad humana.</td></tr>
+          <tr><td><strong>Datos y resguardos</strong></td><td>Qué datos hacen falta, de dónde saldrían, qué calidad tienen y qué cuidados requiere su uso.</td></tr>
+          <tr><td><strong>Impacto y evaluación</strong></td><td>Qué mejora se espera, qué riesgos pueden aparecer y qué indicadores permitirían evaluar resultados.</td></tr>
+        </tbody>
+      </table>
+      {% elif es_emprendedores %}
+      <h2 class="section-title">Tres ejes para analizar el emprendimiento</h2>
+      <table class="mini-table">
+        <thead><tr><th>Eje</th><th>Qué mirar en el caso</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Costos</strong></td><td>Costos fijos, costos variables, precio mínimo y datos necesarios para saber si conviene vender.</td></tr>
+          <tr><td><strong>Toma de decisiones</strong></td><td>Alternativas posibles, riesgos, incertidumbre e información necesaria antes de invertir o crecer.</td></tr>
+          <tr><td><strong>Proyecto</strong></td><td>Objetivo de tres meses, resultados esperados, indicadores y supuestos que pueden afectar el plan.</td></tr>
+        </tbody>
+      </table>
+      {% else %}
+      <h2 class="section-title">Tres ejes para analizar el caso</h2>
+      <table class="mini-table">
+        <thead><tr><th>Eje</th><th>Qué mirar en el caso</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Diseño organizativo</strong></td><td>Roles, tareas, responsabilidades, procesos y circulación de información.</td></tr>
+          <tr><td><strong>Dirección</strong></td><td>Comunicación, coordinación, liderazgo, motivación, clima y conflictos.</td></tr>
+          <tr><td><strong>Control</strong></td><td>Indicadores, información para decidir, seguimiento y evaluación de resultados.</td></tr>
+        </tbody>
+      </table>
+      {% endif %}
+    </section>
+
+    <section class="box">
+      <h2 class="section-title">Preguntas útiles para hacerle a la IA</h2>
+      {% if es_gestion_publica %}
+      <ul class="guia-list">
+        <li>¿Qué situación concreta de gestión pública puedo mejorar con IA?</li>
+        <li>¿Qué aspecto del curso se vincula mejor con mi caso?</li>
+        <li>¿Qué datos necesitaría y qué resguardos debería tener?</li>
+        <li>¿Qué parte no debería automatizarse?</li>
+        <li>¿Qué alternativa sin IA podría resolver parte de la situación?</li>
+        <li>¿Qué riesgos hay de sesgo, exclusión, privacidad u opacidad?</li>
+        <li>¿Quién valida o corrige los resultados de la IA?</li>
+        <li>¿Qué indicadores mostrarían que la aplicación mejora la gestión?</li>
+      </ul>
+      {% elif es_emprendedores %}
+      <ul class="guia-list">
+        <li>¿Cuál es el problema principal del emprendimiento?</li>
+        <li>¿Qué costos deberían registrarse antes de fijar precios?</li>
+        <li>¿Qué información falta antes de invertir más?</li>
+        <li>¿Conviene seguir igual, ajustar precios o crecer de a poco?</li>
+        <li>¿Qué objetivo sería realista para los próximos tres meses?</li>
+        <li>¿Qué tres indicadores permitirían saber si el proyecto mejora?</li>
+        <li>¿Qué riesgos o supuestos pueden afectar el emprendimiento?</li>
+        <li>¿Qué decisión no debería tomar la IA por sí sola?</li>
+      </ul>
+      {% else %}
+      <ul class="guia-list">
+        <li>¿Cuál parece ser el problema administrativo principal del caso?</li>
+        <li>¿Qué roles o responsabilidades habría que aclarar?</li>
+        <li>¿Qué tareas deberían ordenarse como proceso?</li>
+        <li>¿Dónde puede estar fallando la comunicación?</li>
+        <li>¿Qué debería hacer quien coordina o dirige?</li>
+        <li>¿Qué tres indicadores servirían para controlar si la mejora funciona?</li>
+        <li>¿Qué riesgos tiene la solución propuesta?</li>
+        <li>¿Qué parte debería seguir dependiendo de una persona?</li>
+      </ul>
+      {% endif %}
+      <div class="alert warning">
+        <strong>Importante:</strong> evitá pedir “haceme el trabajo”. Usá la IA para pensar, comparar, ordenar y revisar.
+      </div>
+    </section>
+
+    <section class="box">
+      <h2 class="section-title">Qué debe tener la entrega final</h2>
+      {% if es_gestion_publica %}
+      <ul class="guia-list">
+        <li><strong>Situación elegida:</strong> qué trámite, servicio, proceso o decisión pública querés mejorar.</li>
+        <li><strong>Vinculación con el curso:</strong> qué conceptos usás para analizar el caso.</li>
+        <li><strong>Datos:</strong> qué información haría falta y de qué fuentes podría salir.</li>
+        <li><strong>Aplicación de IA:</strong> qué haría la IA y qué valor agregaría.</li>
+        <li><strong>Alternativas:</strong> al menos dos estrategias posibles, incluyendo sus ventajas y límites.</li>
+        <li><strong>Resguardos:</strong> riesgos, privacidad, sesgos, transparencia y validación humana.</li>
+        <li><strong>Indicadores:</strong> cómo evaluarías si la propuesta mejora la gestión pública.</li>
+        <li><strong>Reflexión:</strong> cómo usaste la IA para pensar y mejorar tu propuesta.</li>
+      </ul>
+      {% elif es_emprendedores %}
+      <ul class="guia-list">
+        <li><strong>Diagnóstico breve:</strong> cuál es el problema principal.</li>
+        <li><strong>Costos:</strong> qué costos debería registrar el emprendimiento.</li>
+        <li><strong>Decisión recomendada:</strong> seguir igual, ajustar precios o crecer de a poco.</li>
+        <li><strong>Objetivo:</strong> una meta concreta para los próximos tres meses.</li>
+        <li><strong>Control:</strong> tres indicadores simples para hacer seguimiento.</li>
+        <li><strong>Riesgos o supuestos:</strong> qué puede afectar el proyecto.</li>
+        <li><strong>Uso de IA:</strong> cómo puede ayudar y qué no debería decidir sola.</li>
+      </ul>
+      {% else %}
+      <ul class="guia-list">
+        <li><strong>Diagnóstico breve:</strong> cuál es el problema principal.</li>
+        <li><strong>Organización:</strong> roles, tareas o proceso que conviene ordenar.</li>
+        <li><strong>Dirección:</strong> una mejora de comunicación, coordinación o liderazgo.</li>
+        <li><strong>Control:</strong> tres indicadores simples para hacer seguimiento.</li>
+        <li><strong>Uso de IA:</strong> cómo puede ayudar como apoyo.</li>
+        <li><strong>Límite de la IA:</strong> qué no debería decidir sola.</li>
+        <li><strong>Conclusión:</strong> cuál sería el primer cambio a implementar y por qué.</li>
+      </ul>
+      {% endif %}
+    </section>
+
+    <section class="box">
+      <h2 class="section-title">Cómo se evaluará</h2>
+      <ul class="guia-list">
+        {% if es_gestion_publica %}
+        <li>Que delimites una situación concreta de gestión pública.</li>
+        <li>Que uses aspectos del curso y no solo opiniones generales.</li>
+        <li>Que expliques qué valor agregaría la IA y qué límites debería tener.</li>
+        <li>Que identifiques datos, riesgos, resguardos y validación humana.</li>
+        <li>Que propongas indicadores claros para evaluar la mejora.</li>
+        <li>Que uses la IA con criterio, sin copiar una respuesta automática.</li>
+        {% else %}
+        <li>Que identifiques un problema concreto del caso.</li>
+        <li>Que uses conceptos de la materia y no solo opiniones generales.</li>
+        <li>Que propongas una decisión o mejora posible.</li>
+        <li>Que incluyas indicadores claros.</li>
+        <li>Que uses la IA con criterio, sin copiar una respuesta automática.</li>
+        {% endif %}
+      </ul>
+    </section>
+
+    <div style="text-align:center; margin: 28px 0;">
+      <a href="{{ url_for('alumno') if session.get('rol') == 'alumno' else url_for('docente') }}" class="button" style="text-decoration:none;">Volver a la aplicación</a>
+    </div>
+  </div>
+</body>
+</html>

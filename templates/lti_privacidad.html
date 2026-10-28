@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desarrollo2 · Aviso de privacidad</title>
+  <style>
+    body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f6f5fb; color: #1f2333; }
+    main { max-width: 620px; margin: 8vh auto; padding: 32px; background: #fff; border: 1px solid #e3e1ee; border-radius: 14px; }
+    h1 { font-size: 1.4rem; margin: 0 0 .6rem; }
+    p { margin: 0 0 1rem; }
+    label { display: flex; gap: 10px; align-items: flex-start; margin: 1rem 0; }
+    button { font: inherit; font-weight: 700; padding: 10px 18px; border: 0; border-radius: 8px; background: #4b3fb5; color: #fff; cursor: pointer; }
+    .error { color: #a3123a; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Antes de empezar</h1>
+    <p>Entraste a Desarrollo2 desde tu aula virtual. Desarrollo2 es una aplicación de OPEN LAB, de la Universidad Nacional de Quilmes. Recibe tu correo para identificarte; no recibe tu nombre ni otros datos del aula virtual.</p>
+    <p>Leé el <a href="{{ url_for('privacidad') }}" target="_blank" rel="noopener">aviso de privacidad</a>: explica qué se registra, quién lo ve y cuánto tiempo se conserva.</p>
+    {% if aviso_error %}<p class="error" role="alert">{{ aviso_error }}</p>{% endif %}
+    <form method="post">
+      <input type="hidden" name="privacy_version" value="{{ privacy_version }}">
+      <input type="hidden" name="privacy_csrf" value="{{ privacy_csrf }}">
+      <label><input type="checkbox" name="privacy_read" value="yes" required> Leí el aviso de privacidad.</label>
+      <button type="submit">Continuar</button>
+    </form>
+  </main>
+</body>
+</html>

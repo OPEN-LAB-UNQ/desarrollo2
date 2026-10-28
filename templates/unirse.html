@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{% if actividad %}Sumarte a una actividad{% else %}Invitación no válida{% endif %} · Desarrollo2</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='privacy.css') }}">
+<style>.pasos{display:grid;gap:1rem;max-width:520px;margin:1.5rem 0}.paso{padding:1rem 1.2rem;border:1px solid #d9cfd2;border-radius:8px;background:#fff}.paso h2{margin:0 0 .4rem;font-size:1.05rem}.paso p{margin:0 0 .8rem}.boton{display:inline-block;padding:.75rem 1.1rem;background:#b01c2e;color:#fff;border-radius:6px;text-decoration:none;font-weight:600}.boton.secundario{background:#fff;color:#b01c2e;border:1px solid #b01c2e}</style>
+</head><body><main class="privacy-page"><article>
+<p class="eyebrow">Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes</p>
+{% if actividad %}
+<h1>Te invitaron a una actividad</h1>
+<p>Actividad: <strong>{{ actividad.titulo }}</strong></p>
+<div class="pasos">
+  <section class="paso">
+    <h2>¿Es tu primera vez en Desarrollo2?</h2>
+    <p>Creá tu cuenta con tu correo. Te llega un enlace para elegir tu contraseña y, cuando ingreses, la actividad ya va a estar asignada.</p>
+    <a class="boton" href="{{ url_for('request_email_access', codigo=actividad.codigo) }}">Crear mi cuenta</a>
+  </section>
+  <section class="paso">
+    <h2>¿Ya tenés cuenta?</h2>
+    <p>Ingresá con tu correo y tu contraseña. Vas a quedar sumado a esta actividad.</p>
+    <a class="boton secundario" href="{{ url_for('login', codigo=actividad.codigo) }}">Ingresar</a>
+  </section>
+</div>
+<p>Usá siempre el mismo correo. Si tenés dudas, consultá al equipo docente de la actividad.</p>
+{% else %}
+<h1>La invitación no es válida</h1>
+<p role="alert">{{ error or "El enlace no corresponde a una actividad habilitada." }}</p>
+<p>Pedile al equipo docente un enlace nuevo.</p>
+{% endif %}
+<p><a href="{{ url_for('login') }}">Ir al ingreso</a> · <a href="{{ url_for('privacidad') }}">Privacidad</a> · <a href="{{ url_for('privacidad_sitio') }}">Privacidad del sitio</a></p>
+</article></main></body></html>

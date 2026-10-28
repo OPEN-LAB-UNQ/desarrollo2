@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Desarrollo2 es una aplicación de evaluación formativa con inteligencia artificial e intervención docente, desarrollada desde OPEN LAB · Universidad Nacional de Quilmes.">
+  <title>Desarrollo2 · Evaluación formativa con IA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    :root { --landing-ink:#2e292a; --landing-muted:#62595b; --landing-soft:#faf7f7; --landing-line:#e5dadd; --landing-accent:#b01c2e; --landing-accent-deep:#831525; }
+    body { background:#fff; color:var(--landing-ink); }
+    .landing-shell { width:min(1180px, calc(100% - 2.75rem)); margin:0 auto; padding:0 0 2.5rem; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; min-height:90px; padding:.7rem 0; border-bottom:1px solid var(--landing-line); }
+    .brand { display:flex; align-items:center; gap:.8rem; text-decoration:none; color:var(--landing-ink); }
+    .brand-mark { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:var(--landing-accent); color:white; font-weight:800; letter-spacing:-.06em; }
+    .brand strong, .brand small { display:block; }
+    .brand small { margin-top:.08rem; color:var(--landing-muted); font-size:.78rem; }
+    .unq-logo { display:flex; align-items:center; justify-content:center; margin-left:auto; padding:.3rem; background:white; }
+    .unq-logo img { display:block; width:155px; height:auto; }
+    .topnav { display:flex; align-items:center; flex-wrap:wrap; gap:.45rem 1rem; font-size:.85rem; }
+    .topnav a { color:var(--landing-muted); text-decoration:none; font-weight:650; }
+    .topnav a:hover, .topnav a:focus { color:var(--landing-accent); }
+    .hero { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(340px, .72fr); gap:1.25rem; align-items:stretch; padding:clamp(2.5rem, 6vw, 5rem) 0; }
+    .hero-copy, .access-card, .section-card { border:1px solid var(--landing-line); box-shadow:0 12px 32px rgba(68,31,37,.07); }
+    .hero-copy { padding:clamp(1.6rem, 4vw, 3rem); background:linear-gradient(135deg, #fbf0f2 0%, #fff 70%, #faf7f7 100%); }
+    .eyebrow { color:var(--landing-accent); text-transform:uppercase; letter-spacing:.09em; font-size:.78rem; font-weight:800; }
+    .hero h1 { margin:.65rem 0 .9rem; max-width:760px; color:var(--landing-ink); font-size:clamp(2.15rem, 5vw, 4.15rem); line-height:1.05; letter-spacing:-.045em; }
+    .hero-lead { max-width:720px; margin:0; color:var(--landing-muted); font-size:1.12rem; line-height:1.65; }
+    .core-statement { display:flex; gap:.85rem; align-items:flex-start; margin:1.35rem 0 0; padding:1rem 1.1rem; border-left:4px solid var(--landing-accent); background:rgba(255,255,255,.72); border-radius:8px; line-height:1.55; }
+    .core-statement span { color:var(--landing-accent); font-weight:800; }
+    .implementation { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1.4rem; }
+    .implementation span { padding:.45rem .68rem; border:1px solid #e2cbd0; border-radius:999px; background:#fff; color:var(--landing-accent-deep); font-size:.84rem; font-weight:700; }
+    .access-card { padding:1.65rem; background:white; }
+    .access-card input[type="text"], .access-card input[type="password"], .access-card input[type="email"], .access-card select { border-color:var(--landing-line); background:#fff; color:var(--landing-ink); }
+    .access-card input[type="email"] { box-sizing:border-box; width:100%; padding:.75rem 1rem; border:1px solid var(--landing-line); border-radius:8px; font:inherit; }
+    .access-card input:focus, .access-card select:focus { border-color:var(--landing-accent); outline:2px solid #f2d0d6; }
+    .access-card a { color:var(--landing-accent-deep); }
+    .access-button { background:var(--landing-accent); border-radius:7px; }
+    .access-button:hover { background:var(--landing-accent-deep); }
+    .access-card h2 { margin:.15rem 0 .35rem; color:var(--landing-ink); }
+    .access-help { margin:0 0 1.25rem; color:var(--landing-muted); font-size:.93rem; line-height:1.5; }
+    .form-group { margin-bottom:1rem; text-align:left; }
+    .form-group label { display:block; margin-bottom:.42rem; color:var(--landing-ink); font-size:.92rem; font-weight:700; }
+    .form-group input, .form-group select { width:100%; }
+    .role-help { margin:.4rem 0 0; color:var(--landing-muted); font-size:.8rem; line-height:1.4; }
+    .privacy-check { display:flex !important; align-items:flex-start; gap:.65rem; font-weight:500 !important; line-height:1.4; }
+    .privacy-check input { width:auto; margin-top:.18rem; }
+    .access-button { margin-top:.2rem; padding:1rem; font-size:1rem; }
+    .access-footnote { margin:.9rem 0 0; color:var(--landing-muted); font-size:.78rem; line-height:1.45; text-align:center; }
+    .section-card { margin-top:1.25rem; padding:clamp(1.4rem, 3vw, 2rem); background:var(--landing-soft); }
+    .section-heading { display:flex; align-items:end; justify-content:space-between; gap:1.5rem; margin-bottom:1.15rem; }
+    .section-heading h2 { margin:.2rem 0 0; color:var(--landing-ink); }
+    .section-heading p { max-width:610px; margin:0; color:var(--landing-muted); line-height:1.55; }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:.8rem; }
+    .step { padding:1.05rem; border:1px solid var(--landing-line); border-radius:9px; background:#fff; }
+    .step-number { display:grid; place-items:center; width:30px; height:30px; margin-bottom:.7rem; border-radius:8px; background:#f8e9ec; color:var(--landing-accent-deep); font-weight:800; }
+    .step strong { display:block; margin-bottom:.32rem; color:var(--landing-ink); }
+    .step p { margin:0; color:var(--landing-muted); font-size:.9rem; line-height:1.48; }
+    .feature-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:.7rem 1.4rem; margin-top:1.2rem; padding-top:1.2rem; border-top:1px solid var(--landing-line); }
+    .feature { display:grid; grid-template-columns:20px 1fr; gap:.55rem; color:var(--landing-muted); line-height:1.48; }
+    .feature b { color:var(--landing-accent); }
+    .resources { display:grid; grid-template-columns:repeat(4,1fr); gap:.65rem; }
+    .resource-link { display:block; padding:.9rem 1rem; border:1px solid var(--landing-line); border-radius:8px; color:var(--landing-ink); text-decoration:none; font-size:.9rem; font-weight:750; background:#fff; }
+    .resource-link:hover, .resource-link:focus { border-color:var(--landing-accent); color:var(--landing-accent); }
+    .privacy-note { margin-top:1rem; padding-top:1rem; border-top:1px solid var(--landing-line); color:var(--landing-muted); font-size:.87rem; line-height:1.55; }
+    .site-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-top:2rem; padding:1.25rem .15rem 0; border-top:1px solid var(--landing-line); color:var(--landing-muted); font-size:.82rem; }
+    .site-footer a { color:var(--landing-accent-deep); }
+    @media (max-width:900px) {
+      .hero { grid-template-columns:1fr; }
+      .section-heading { display:block; }
+      .section-heading p { margin-top:.55rem; }
+      .steps, .resources { grid-template-columns:1fr 1fr; }
+    }
+    @media (max-width:620px) {
+      .topbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.65rem; min-height:0; }
+      .brand { min-width:0; gap:.5rem; }
+      .brand-mark { width:34px; height:34px; flex:none; }
+      .brand small { font-size:.64rem; line-height:1.35; }
+      .unq-logo { margin-left:0; padding:0; }
+      .unq-logo img { width:86px; }
+      .topnav { grid-column:1 / -1; flex-wrap:wrap; gap:.45rem .8rem; font-size:.8rem; }
+      .site-footer { align-items:flex-start; flex-direction:column; }
+      .core-statement { flex-direction:column; gap:.35rem; }
+      .hero-copy, .access-card, .section-card { padding:1.2rem; }
+      .steps, .feature-grid, .resources { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="landing-shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('login') }}" aria-label="Desarrollo2, inicio">
+        <span class="brand-mark">D2</span>
+        <span><strong>Desarrollo2</strong><small>OPEN LAB · Universidad Nacional de Quilmes</small></span>
+      </a>
+      <a class="unq-logo" href="https://www.unq.edu.ar/" target="_blank" rel="noopener noreferrer" aria-label="Universidad Nacional de Quilmes, sitio oficial"><img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Universidad Nacional de Quilmes" width="1949" height="815"></a>
+      <nav class="topnav" aria-label="Información principal">
+        <a href="{{ url_for('presentacion') }}">Presentación</a>
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="{{ url_for('demostracion') }}">Demostración</a>
+        <a href="#recursos">Fundamentos</a>
+        <a href="{{ url_for('bitacora') }}">Bitácora</a>
+      </nav>
+    </header>
+
+    <div class="hero">
+      <section class="box hero-copy">
+        <div class="eyebrow">Evaluación formativa con inteligencia artificial</div>
+        <h1>Hacer visible el proceso de aprendizaje</h1>
+        <p class="hero-lead">Desarrollo2 es una aplicación en la que la inteligencia artificial acompaña con preguntas y el docente conserva la conducción pedagógica. El foco no está solamente en la respuesta final, sino en cómo el estudiante construye, revisa y sostiene su razonamiento.</p>
+        <div class="core-statement"><span>Principio</span><div>La IA no reemplaza el trabajo intelectual del estudiante: ayuda a formular preguntas, solicitar fundamentos y abrir instancias de revisión.</div></div>
+        <div class="implementation" aria-label="Experiencias de aplicación">
+          <span>OPEN LAB · Universidad Nacional de Quilmes · Argentina</span>
+          <span>Universidad Santo Tomás · Bogotá, Colombia</span>
+        </div>
+      </section>
+
+      <aside class="box access-card" aria-labelledby="acceso-titulo">
+        <div class="eyebrow">Acceso</div>
+        <h2 id="acceso-titulo">Ingresar a la aplicación</h2>
+        <p class="access-help">Ingresá con tu correo electrónico y contraseña. {% if email_access_enabled %}Si es tu primer ingreso o no recordás tu contraseña, solicitá un enlace a tu correo.{% else %}En el primer acceso deberás cambiar la contraseña inicial que te indicó el equipo docente.{% endif %}</p>
+        {% if email_access_enabled %}<p><a href="{{ url_for('request_email_access') }}">Primer ingreso / olvidé mi contraseña: enviarme un enlace</a></p>{% endif %}
+        {% if request.args.get('acceso') == 'creado' %}<p role="status">Tu contraseña quedó guardada. Ingresá con tu correo y la nueva contraseña.</p>{% endif %}
+
+        {% if error %}
+          <div class="alert danger" style="text-align:left;">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="/">
+          <div class="form-group">
+            <label for="username">Correo electrónico</label>
+            <input type="email" id="username" name="username" value="{{ username_value or '' }}" placeholder="usuario@institucion.edu" autocomplete="username" maxlength="254" required>
+          </div>
+
+          <div class="form-group" id="div-password">
+            <label for="password">Contraseña</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" maxlength="256" required>
+            <p class="role-help">{% if email_access_enabled %}No compartas tu contraseña. Podés restablecerla con el enlace que recibís en tu correo.{% else %}Si olvidaste tu contraseña, contactá al equipo docente. No envíes contraseñas por el chat de la actividad.{% endif %}</p>
+          </div>
+
+          {# El código de la actividad llega solo desde el enlace de invitación del docente. #}
+          <input type="hidden" name="codigo_acceso" value="{{ codigo_value or '' }}">
+
+          <div class="form-group">
+            <input type="hidden" name="privacy_version" value="{{ privacy_version }}">
+            <input type="hidden" name="privacy_csrf" value="{{ privacy_csrf }}">
+            <label class="privacy-check"><input type="checkbox" name="privacy_read" value="yes" required> <span>Leí el <a href="{{ url_for('privacidad') }}" target="_blank" rel="noopener">aviso sobre el registro pedagógico y la privacidad</a>.</span></label>
+            <p class="role-help">Se registrarán la versión y la fecha de lectura. Esto no autoriza a publicar tus conversaciones o producciones.</p>
+          </div>
+
+          <button type="submit" class="btn-block access-button">Continuar</button>
+          {% if email_access_enabled %}
+          <button type="submit" formaction="{{ url_for('request_email_access') }}" formnovalidate class="btn-block" style="margin-top:.7rem;background:#fff;color:#8f1b2b;border:1px solid #8f1b2b;">Enviarme un enlace a mi correo</button>
+          <p class="role-help">Para solicitarlo solo necesitás completar tu correo y confirmar la lectura del aviso. No hace falta escribir una contraseña.</p>
+          {% endif %}
+          <p class="access-footnote">Si no reconocés tu identificador o actividad, consultá al docente responsable antes de continuar.</p>
+        </form>
+      </aside>
+    </div>
+
+    <section class="box section-card" id="como-funciona">
+      <div class="section-heading">
+        <div><div class="eyebrow">Cómo funciona</div><h2>Un recorrido definido por el docente</h2></div>
+        <p>Cada actividad puede comenzar de una manera diferente. El docente elige el mecanismo y las evidencias necesarias según sus objetivos.</p>
+      </div>
+
+      <div class="steps">
+        <article class="step"><span class="step-number">1</span><strong>Un inicio según la actividad</strong><p>El docente puede proponer una primera interpretación propia, una pregunta orientadora o el diálogo con los actores de un caso.</p></article>
+        <article class="step"><span class="step-number">2</span><strong>Acompañamiento socrático</strong><p>El docente orienta a la IA para que pregunte, pida evidencia y ayude a revisar, en lugar de resolver la actividad.</p></article>
+        <article class="step"><span class="step-number">3</span><strong>Evaluación del proceso</strong><p>El docente observa las interacciones, interviene y contrasta las evidencias con la entrega y otras instancias de evaluación.</p></article>
+      </div>
+
+      <div class="feature-grid" aria-label="Capacidades pedagógicas">
+        <div class="feature"><b>✓</b><span>Trazabilidad de producción inicial, diálogo, entrega y reflexión.</span></div>
+        <div class="feature"><b>✓</b><span>Contrastación de fuentes y declaración del uso de herramientas externas.</span></div>
+        <div class="feature"><b>✓</b><span>Defensas orales, producciones manuscritas y preguntas de comprobación.</span></div>
+        <div class="feature"><b>✓</b><span><a href="{{ url_for('presentacion') }}#coevaluacion">Coevaluación</a> del recorrido de un compañero, por asignación docente.</span></div>
+        <div class="feature"><b>✓</b><span><a href="{{ url_for('presentacion') }}#rebuild">Rebuild opcional</a> para reconstruir y revisar las razones de una decisión.</span></div>
+        <div class="feature"><b>✓</b><span>Registro pedagógico protegido; investigación futura con participación voluntaria.</span></div>
+      </div>
+    </section>
+
+    <section class="box section-card" id="recursos">
+      <div class="section-heading">
+        <div><div class="eyebrow">Marco y antecedentes</div><h2>Recursos para conocer la propuesta</h2></div>
+        <p>El desarrollo se basa en el modelo de Evaluación Dialógica con IA e Intervención Docente (EDID).</p>
+      </div>
+      <div class="resources">
+        <a class="resource-link" href="{{ url_for('presentacion') }}">Presentación institucional →</a>
+        <a class="resource-link" href="{{ url_for('demostracion') }}">Recorrido de demostración →</a>
+        <a class="resource-link" href="{{ url_for('metodologia_piloto') }}">Metodología de pilotaje →</a>
+        <a class="resource-link" href="https://www.youtube.com/watch?v=on5Kw0AFCoE" target="_blank" rel="noopener">Video explicativo ↗</a>
+        <a class="resource-link" href="https://revistadivulgatio.web.unq.edu.ar/entradas-ejemplares/mas-alla-del-algoritmo-el-sentido-pedagogico-de-la-evaluacion-en-tiempos-de-ia/#ficha-autor-6931aec6ebff3" target="_blank" rel="noopener">Artículo académico ↗</a>
+        <a class="resource-link" href="https://www.unq.edu.ar/noticias/distincion-internacional-del-bid-para-proyecto-de-extension-unq/" target="_blank" rel="noopener">Antecedente BID ↗</a>
+        <a class="resource-link" href="https://www.unq.edu.ar/programas-y-proyectos-de-extension/" target="_blank" rel="noopener">OPEN LAB · Universidad Nacional de Quilmes ↗</a>
+      </div>
+
+      <div class="privacy-note" id="privacidad"><strong>Aviso sobre registro pedagógico.</strong> Las conversaciones, producciones y evidencias realizadas dentro de la aplicación quedan registradas para acompañar y evaluar la actividad, y pueden ser consultadas por el equipo docente responsable. El proyecto de investigación todavía no se inició: su exportación está desactivada y no se presume tu autorización para participar. No ingreses datos personales sensibles que no sean necesarios para la consigna.</div>
+    </section>
+
+    <footer class="site-footer">
+      <span>Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes · Modelo EDID</span>
+      <a href="{{ url_for('bitacora') }}">Consultar la Bitácora</a>
+      <a href="{{ url_for('privacidad') }}">Privacidad y uso de datos</a>
+      <a href="{{ url_for('privacidad_sitio') }}">Privacidad del sitio</a>
+    </footer>
+  </main>
+
+{% include '_browser_privacy.html' %}
+</body>
+</html>
