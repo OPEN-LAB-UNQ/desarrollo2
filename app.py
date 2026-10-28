@@ -3280,7 +3280,7 @@ def handle_connect():
                 with _ia_pending_lock:
                     if key not in _ia_pending:
                         _ia_pending.add(key)
-                        socketio.start_background_task(responder_ia_background, user, caso_id, session_id, "", "openai", [])
+                        socketio.start_background_task(responder_ia_background, user, caso_id, session_id, "", proveedor_ia_actividad(session_id), [])
 
 @socketio.on("disconnect")
 def handle_disconnect():
