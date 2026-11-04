@@ -21,6 +21,12 @@ No reemplaza al aula virtual: se usa junto con ella e incluye integración **LTI
 
 Presentación pública: https://desarrollo2.entornodepruebas.com.ar/presentacion
 
+## Estado y alcance
+
+Desarrollo2 está en proceso, en etapa de pilotaje. La instancia que opera OPEN LAB se usa hoy en experiencias universitarias de Argentina y Colombia; por ahora no opera en la Unión Europea ni en Estados Unidos, y su adaptación a la normativa europea está en preparación.
+
+Este repositorio publica el código, no un servicio: quien instale Desarrollo2 en otra institución o en otro país es responsable de su instancia y de cumplir la normativa de protección de datos y de inteligencia artificial que corresponda.
+
 ## Requisitos
 
 - Python 3.9 o superior
