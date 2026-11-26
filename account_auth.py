@@ -10,9 +10,10 @@ from flask_socketio import SocketIO, disconnect, join_room
 from werkzeug.security import generate_password_hash, check_password_hash
 
 HASH_METHOD = 'pbkdf2:sha256:600000'
-PUBLIC = {'login','logout','static','presentacion','contacto_enviar','demostracion','alumno1_legacy',
+PUBLIC = {'login','logout','static','presentacion','resumen','filminas','contacto_enviar','demostracion','alumno1_legacy',
           'privacidad','privacy_session_status','bitacora','metodologia_piloto','robots_txt','favicon',
-          'unirse_actividad','serie_sin_barra','serie_red_conceptos','materiales','privacidad_sitio'}
+          'unirse_actividad','serie_sin_barra','serie_red_conceptos','materiales','privacidad_sitio',
+          'demo','demo_caso_json','demo_ia'}
 
 def normalize_email(value):
     value = str(value or '').strip().lower()

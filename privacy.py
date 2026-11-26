@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from flask import abort, redirect, render_template, request, session, url_for
 
-NOTICE_VERSION = '2026-10-28.1'
+NOTICE_VERSION = '2026-11-21.1'
 NOTICE_PATH = Path(__file__).parent / 'templates' / 'privacidad.html'
 
 

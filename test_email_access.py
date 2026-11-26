@@ -18,6 +18,9 @@ class EmailTests(AccountTests):
         self.flag = patch.dict(os.environ, {'EMAIL_ACCESS_ENABLED': '1'})
         self.flag.start()
         self.addCleanup(self.flag.stop)
+        # Estudiante cargado por el equipo: sin invitación, el enlace solo llega a cuentas existentes.
+        auth.provision(self.c, 'student@example.invalid', 'alumno', self.encoded)
+        self.c.commit()
 
     # Mantener la regresión heredada separada: las pruebas de este modo no
     # pueden activar cuentas con el bootstrap histórico.
@@ -66,8 +69,8 @@ class EmailTests(AccountTests):
         self.assertEqual(self.client.get('/api/private').status_code,401)
 
     def test_teacher_permissions_and_disabled_account(self):
-        with patch.object(mail,'send_link') as send:
-            # Elegir «docente» ya no cuenta: un correo sin cuenta recibe el enlace de estudiante.
+        with patch.object(mail,'send_link') as send, patch.dict(os.environ,{'EMAIL_ACCESS_ALTA_ABIERTA':'1'}):
+            # Elegir «docente» ya no cuenta: con el alta abierta, un correo sin cuenta recibe el enlace de estudiante.
             a=self.request_link('unknown@example.invalid','docente')
             self.assertEqual(send.call_count,1)
             self.assertEqual(send.call_args[0][1],'alumno')
@@ -81,6 +84,40 @@ class EmailTests(AccountTests):
         token=self.token('teacher@example.invalid','docente')
         self.assertEqual(self.redeem_link(token).status_code,302)
         self.assertIsNotNone(self.account('teacher@example.invalid','docente','Mi acceso por correo 2026'))
+
+    def test_unknown_email_without_invitation_is_not_stored_or_mailed(self):
+        # Caso real (06/11/2026): programas automáticos daban de alta correos de terceros desde este formulario
+        # y la casilla del proyecto les mandaba el enlace (181 correos a 159 cuentas que nunca se usaron).
+        with patch.object(mail,'send_link') as send:
+            known=self.request_link()
+            unknown=self.request_link('stranger@example.invalid')
+        self.assertEqual(send.call_count,1)
+        self.assertEqual(send.call_args[0][0],'student@example.invalid')
+        self.assertEqual((known.status_code,known.data),(unknown.status_code,unknown.data))
+        self.assertIsNone(self.c.execute('SELECT 1 FROM auth_accounts WHERE email=?',('stranger@example.invalid',)).fetchone())
+        self.assertEqual(self.c.execute('SELECT count(*) FROM auth_email_tokens').fetchone()[0],1)
+
+    def test_open_signup_only_when_configured_and_capped_per_day(self):
+        with patch.dict(os.environ,{'EMAIL_ACCESS_ALTA_ABIERTA':'1','EMAIL_ACCESS_ALTA_IP_LIMIT':'2'}), patch.object(mail,'send_link') as send:
+            for n in range(3):
+                self.assertEqual(self.request_link(f'new{n}@example.invalid').status_code,200)
+            # Las cuentas existentes siguen recibiendo su enlace aunque se haya llegado al tope de altas.
+            self.request_link()
+        self.assertEqual([c[0][0] for c in send.call_args_list],['new0@example.invalid','new1@example.invalid','student@example.invalid'])
+        self.assertEqual(self.c.execute("SELECT count(*) FROM auth_accounts WHERE email LIKE 'new%'").fetchone()[0],2)
+
+    def test_honeypot_discards_without_writing(self):
+        self.assertIn(b'name="sitio_web"',self.client.get('/cuenta/acceso').data)
+        with patch.object(mail,'send_link') as send:
+            normal=self.request_link()
+            send.reset_mock()
+            self.client.get('/cuenta/acceso')
+            with self.client.session_transaction() as s: csrf=s['privacy_csrf']
+            trap=self.client.post('/cuenta/acceso',data=dict(username='student@example.invalid',sitio_web='https://spam.example',
+                privacy_csrf=csrf,privacy_version=privacy.NOTICE_VERSION,privacy_read='yes'))
+        send.assert_not_called()
+        self.assertEqual((trap.status_code,trap.data),(normal.status_code,normal.data))
+        self.assertEqual(self.c.execute('SELECT count(*) FROM auth_email_tokens').fetchone()[0],1)
 
     def test_csrf_and_limits(self):
         with patch.object(mail,'send_link') as send:

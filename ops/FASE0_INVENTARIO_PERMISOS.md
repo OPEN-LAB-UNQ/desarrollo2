@@ -121,7 +121,7 @@ es solo del lado del cliente, los datos (identificador del alumno, texto) ya via
 
 | Línea | Evento | Lleva `session_id` | Contenido |
 |---|---|---|---|
-| 812 | `notificacion_docente` (alerta moderador, apagado) | sí | identificador, motivo, frase |
+| 812 | `notificacion_docente` (alerta del moderador; función retirada el 21/11/2026) | sí | identificador, motivo, frase |
 | 1104 | `notificacion_docente` nueva entrega | **global, no el real** | identificador |
 | 1142 | `notificacion_docente` evidencia | sí | identificador, etapa |
 | 1164 | `notificacion_docente` retención | sí | identificador |

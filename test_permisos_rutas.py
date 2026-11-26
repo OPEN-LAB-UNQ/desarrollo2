@@ -53,7 +53,7 @@ SUPERFICIES = [
     ("POST", "/api/docente/alumno_visibilidad", "editar"),
     ("POST", "/api/docente/codigo_acceso", "editar"),
     ("POST", "/api/docente/trabajos_contactos/activar", "administrar"),
-    ("POST", "/docente/sesiones/activar", "administrar"),
+    ("POST", "/docente/sesiones/activar", "global"),  # cambia la actividad activa de todos
     ("POST", "/docente/borrar_alumno", "administrar"),
     ("POST", "/docente/borrar", "administrar"),
 ]
@@ -68,7 +68,7 @@ CUERPOS = {
     "/docente/borrar_alumno": {"alumno_id": ALUMNO},
     "/docente/borrar": {"confirmacion": "BORRAR SESION"},
 }
-PERMITE = {"responsable": {"ver", "editar", "administrar"}, "codocente": {"ver", "editar"}, "admin": {"ver", "editar", "administrar"}}
+PERMITE = {"responsable": {"ver", "editar", "administrar"}, "codocente": {"ver", "editar"}, "admin": {"ver", "editar", "administrar", "global"}}
 
 
 class PermisosRutasTests(unittest.TestCase):
@@ -308,6 +308,7 @@ class PermisosRutasTests(unittest.TestCase):
         self.assertNotEqual(admin.post("/docente/modo_caso", data={"modo_caso_activo": "1"}).status_code, 403)
 
     def test_crear_actividad_deja_responsable(self):
+        db.activar_sesion(self.s1)
         b = self.cliente("b@x.edu")
         r = b.post("/docente/sesiones/crear", data={"titulo": "Nueva de B", "caso_id": "2"})
         self.assertIn(r.status_code, (302, 200))
@@ -315,6 +316,20 @@ class PermisosRutasTests(unittest.TestCase):
             nueva = c.execute("SELECT id FROM sesiones_actividad WHERE titulo='Nueva de B'").fetchone()["id"]
             self.assertEqual(permisos.permiso_en(c, self.cuentas["b@x.edu"], nueva), "responsable")
             self.assertFalse(permisos.docente_puede(c, self.cuentas["a@x.edu"], nueva, "ver"))
+        # Hallazgo del 06/11/2026: la actividad nueva de un docente pasaba a ser la activa de todas las personas.
+        self.assertEqual(db.get_sesion_activa_id(), self.s1)
+        # Con un caso que no usa en ninguna de sus actividades, no.
+        ajeno = db.guardar_caso(None, "Caso de otra persona", "Eje", "Descripción", "Consigna", "Guía", "Prompt", "Rúbrica")
+        self.assertEqual(b.post("/docente/sesiones/crear", data={"titulo": "Con caso ajeno", "caso_id": str(ajeno)}).status_code, 403)
+        with A.DBConn() as c:
+            self.assertIsNone(c.execute("SELECT 1 FROM sesiones_actividad WHERE titulo='Con caso ajeno'").fetchone())
+        # La administración la crea y la activa, como hasta ahora.
+        admin = self.cliente("admin@x.edu")
+        self.assertIn(admin.post("/docente/sesiones/crear", data={"titulo": "Nueva de admin", "caso_id": "2"}).status_code, (302, 200))
+        with A.DBConn() as c:
+            de_admin = c.execute("SELECT id FROM sesiones_actividad WHERE titulo='Nueva de admin'").fetchone()["id"]
+        self.assertEqual(db.get_sesion_activa_id(), de_admin)
+        db.activar_sesion(self.s1)
 
     def test_panel_de_docentes_de_la_actividad(self):
         a, c = self.cliente("a@x.edu"), self.cliente("c@x.edu")

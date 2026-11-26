@@ -80,11 +80,11 @@ class EnlaceActividadTests(unittest.TestCase):
         pagina = r.get_data(as_text=True)
         self.assertIn("Actividad de la invitación", pagina)
         self.assertIn(f"/cuenta/acceso?codigo={CODIGO}", pagina)
-        self.assertIn(f"/?codigo={CODIGO}", pagina)
+        self.assertIn(f"/latam?codigo={CODIGO}", pagina)
         self.assertEqual(cliente.get("/unirse/D2-NADA-0000").status_code, 404)
 
     def test_el_ingreso_completa_el_codigo_del_enlace(self):
-        pagina = A.app.test_client().get(f"/?codigo={CODIGO}").get_data(as_text=True)
+        pagina = A.app.test_client().get(f"/latam?codigo={CODIGO}").get_data(as_text=True)
         self.assertIn(f'value="{CODIGO}"', pagina)
 
     def test_cuenta_nueva_queda_en_la_actividad_aunque_ingrese_desde_otro_dispositivo(self):
@@ -102,8 +102,8 @@ class EnlaceActividadTests(unittest.TestCase):
                       (account_auth.password_hash(CLAVE), correo))
         # Ingresa desde otra computadora, sin escribir el código.
         computadora = A.app.test_client()
-        datos = self._privacidad(computadora, "/")
-        r = computadora.post("/", data=dict(datos, username=correo, rol="alumno", password=CLAVE, codigo_acceso=""))
+        datos = self._privacidad(computadora, "/latam")
+        r = computadora.post("/latam", data=dict(datos, username=correo, rol="alumno", password=CLAVE, codigo_acceso=""))
         self.assertEqual(r.status_code, 302, r.get_data(as_text=True)[:200])
         self.assertEqual(self._asignacion(correo), [self.invitada])
         self.assertEqual(public_readiness.codigo_pendiente(correo), "")
@@ -114,9 +114,26 @@ class EnlaceActividadTests(unittest.TestCase):
             account_auth.provision(c, correo, "alumno", account_auth.password_hash(CLAVE))
             c.execute("UPDATE auth_accounts SET must_change=0 WHERE email=?", (correo,))
         cliente = A.app.test_client()
-        datos = self._privacidad(cliente, "/")
-        self.assertEqual(cliente.post("/", data=dict(datos, username=correo, rol="alumno", password=CLAVE)).status_code, 302)
+        datos = self._privacidad(cliente, "/latam")
+        self.assertEqual(cliente.post("/latam", data=dict(datos, username=correo, rol="alumno", password=CLAVE)).status_code, 302)
         self.assertEqual(self._asignacion(correo), [self.por_defecto])
+
+    def test_sin_invitacion_un_correo_desconocido_no_se_guarda_ni_recibe_nada(self):
+        # Caso real (06/11/2026): bots daban de alta correos ajenos y la casilla del proyecto les escribía.
+        correo = "desconocido@ejemplo.edu"
+        cliente = A.app.test_client()
+        pagina = cliente.get("/cuenta/acceso").get_data(as_text=True)
+        self.assertIn('name="sitio_web"', pagina)
+        self.assertIn("enlace de invitación", pagina)
+        datos = self._privacidad(cliente, "/cuenta/acceso")
+        with patch.object(email_access, "send_link") as enviar:
+            r = cliente.post("/cuenta/acceso", data=dict(datos, username=correo, rol="alumno"))
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Revisá tu correo", r.get_data(as_text=True))
+        enviar.assert_not_called()
+        with A.DBConn() as c:
+            self.assertIsNone(c.execute("SELECT 1 FROM auth_accounts WHERE email=?", (correo,)).fetchone())
+        self.assertEqual(public_readiness.codigo_pendiente(correo), "")
 
     def test_codigo_invalido_no_se_guarda(self):
         cliente = A.app.test_client()

@@ -30,7 +30,7 @@ class PrivacyTests(unittest.TestCase):
         self.app.config.update(TESTING=True, SECRET_KEY='only-testing')
         privacy.register_privacy(self.app, DB)
         self.app.add_url_rule('/privacidad', 'privacidad', lambda: render_template('privacidad.html'))
-        for endpoint in ('alumno','docente','presentacion','bitacora','demostracion','metodologia_piloto','privacidad_sitio'):
+        for endpoint in ('alumno','docente','presentacion','resumen','filminas','bitacora','demostracion','metodologia_piloto','privacidad_sitio'):
             self.app.add_url_rule('/'+endpoint, endpoint, lambda: 'OK')
         self.assign = Mock()
         auth=Mock()
@@ -54,7 +54,7 @@ class PrivacyTests(unittest.TestCase):
 
     def tearDown(self): self.conn.close()
 
-    def fields(self, path='/'):
+    def fields(self, path='/latam'):
         response=self.client.get(path)
         self.assertEqual(response.status_code,200)
         return {k:html.unescape(v) for k,v in re.findall(r'name="([^"]+)" value="([^"]*)"',response.get_data(as_text=True))}
@@ -66,18 +66,18 @@ class PrivacyTests(unittest.TestCase):
 
     def test_unchecked_rejected_without_assignment(self):
         p=self.payload();p.pop('privacy_read')
-        self.assertEqual(self.client.post('/',data=p).status_code,400)
+        self.assertEqual(self.client.post('/latam',data=p).status_code,400)
         self.assign.assert_not_called()
         self.assertEqual(self.conn.execute('SELECT COUNT(*) FROM privacy_acknowledgments').fetchone()[0],0)
 
     def test_old_version_and_forged_token_rejected(self):
         for field in ('privacy_version','privacy_csrf'):
             p=self.payload();p[field]='invalid'
-            self.assertEqual(self.client.post('/',data=p).status_code,400)
+            self.assertEqual(self.client.post('/latam',data=p).status_code,400)
 
     def test_success_persists_once_and_does_not_publish_consent(self):
         for _ in range(2):
-            self.assertEqual(self.client.post('/',data=self.payload()).status_code,302)
+            self.assertEqual(self.client.post('/latam',data=self.payload()).status_code,302)
         rows=self.conn.execute('SELECT * FROM privacy_acknowledgments').fetchall()
         self.assertEqual(len(rows),1)
         self.assertEqual(rows[0]['username'],'example@unq.edu.ar')
@@ -86,14 +86,14 @@ class PrivacyTests(unittest.TestCase):
 
     def test_wrong_teacher_password_not_recorded(self):
         p=self.payload();p.update(rol='docente',password='wrong')
-        self.assertEqual(self.client.post('/',data=p).status_code,200)
+        self.assertEqual(self.client.post('/latam',data=p).status_code,200)
         self.assertEqual(self.conn.execute('SELECT COUNT(*) FROM privacy_acknowledgments').fetchone()[0],0)
         self.assign.assert_not_called()
 
     def test_receipt_failure_denies_new_session(self):
         p=self.payload()
         self.conn.execute('DROP TABLE privacy_acknowledgments'); self.conn.commit()
-        self.assertEqual(self.client.post('/',data=p).status_code,503)
+        self.assertEqual(self.client.post('/latam',data=p).status_code,503)
         with self.client.session_transaction() as s: self.assertNotIn('username',s)
 
     def test_existing_session_acknowledgment(self):
@@ -115,7 +115,7 @@ class PrivacyTests(unittest.TestCase):
             with self.assertRaises(RuntimeError): privacy.ensure_schema(self.db)
 
     def test_privacy_and_login_no_cache(self):
-        for path in ('/','/privacidad'):
+        for path in ('/latam','/privacidad'):
             response=self.client.get(path)
             self.assertEqual(response.status_code,200)
             self.assertIn('no-store',response.headers['Cache-Control'])

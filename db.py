@@ -114,7 +114,7 @@ def init_db():
             conn.execute("ALTER TABLE sesiones_actividad ADD COLUMN diseno_actividad TEXT DEFAULT '{}'")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS mensajes (
-                id INTEGER PRIMARY KEY,
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
                 alumno_id TEXT, session_id INTEGER, caso_id INTEGER,
                 remitente TEXT, canal TEXT,
                 espacio TEXT DEFAULT 'General',
@@ -124,7 +124,7 @@ def init_db():
         """)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS entregas_finales (
-                id INTEGER PRIMARY KEY,
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
                 alumno_id TEXT, session_id INTEGER, caso_id INTEGER, t TEXT,
                 contenido_entrega TEXT, conceptos_incorporados TEXT,
                 evidencia_proceso TEXT, calidad_general TEXT
@@ -208,8 +208,8 @@ def init_db():
         """)
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_alumnos_visibilidad_unica ON alumnos_visibilidad(alumno_id, caso_id, session_id)")
 
-        conn.execute("CREATE TABLE IF NOT EXISTS eventos_pedagogicos (id INTEGER PRIMARY KEY, session_id INTEGER, t TEXT, tipo TEXT, actor TEXT, detalle TEXT, caso_id INTEGER)")
-        conn.execute("CREATE TABLE IF NOT EXISTS analisis_grupales (id INTEGER PRIMARY KEY, session_id INTEGER, t TEXT, marco_tiempo TEXT, reporte_json TEXT, caso_id INTEGER)")
+        conn.execute("CREATE TABLE IF NOT EXISTS eventos_pedagogicos (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER, t TEXT, tipo TEXT, actor TEXT, detalle TEXT, caso_id INTEGER)")
+        conn.execute("CREATE TABLE IF NOT EXISTS analisis_grupales (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER, t TEXT, marco_tiempo TEXT, reporte_json TEXT, caso_id INTEGER)")
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS evaluaciones_docentes (
@@ -663,7 +663,7 @@ def get_historial(alumno_id, caso_id=None, session_id=None):
 
     with DBConn() as conn:
         rows = conn.execute(
-            "SELECT id, remitente, canal, espacio, tipo_evento, mensaje, t FROM mensajes WHERE lower(alumno_id)=lower(?) AND caso_id=? AND session_id=? ORDER BY id ASC",
+            "SELECT id, remitente, canal, espacio, tipo_evento, mensaje, metadatos, t FROM mensajes WHERE lower(alumno_id)=lower(?) AND caso_id=? AND session_id=? ORDER BY id ASC",
             (alumno_id, caso_id, session_id)
         ).fetchall()
 
@@ -673,12 +673,27 @@ def get_historial(alumno_id, caso_id=None, session_id=None):
         kind = message_kind(dict(r))
         if kind == 'ia':
             item['canal'], item['espacio'] = ('IA' if r['remitente']=='Alumno' else 'Alumno'), 'IA'
+            # Actor del caso elegido en el selector para ese turno (casos con actores).
+            area = (_safe_json_loads(r["metadatos"], {}) or {}).get("area") if r["metadatos"] else None
+            if area:
+                item['area_interlocutor'] = area
             hist_ia.append(item)
         elif kind in ('docente', 'pares'):
             if kind == 'docente':
                 item['canal'], item['espacio'] = 'Canal', 'Docente'
             hist_doc.append(item)
     return hist_ia, hist_doc
+
+
+def get_ultimo_interlocutor(alumno_id, caso_id, session_id):
+    """Actor al que el estudiante le escribió por última vez en esta actividad, o None."""
+    with DBConn() as conn:
+        row = conn.execute(
+            "SELECT metadatos FROM mensajes WHERE lower(alumno_id)=lower(?) AND caso_id=? AND session_id=? "
+            "AND tipo_evento='consulta_ia' AND metadatos LIKE ? ORDER BY id DESC LIMIT 1",
+            (alumno_id, caso_id, session_id, '%"interlocutor"%')
+        ).fetchone()
+    return (_safe_json_loads(row["metadatos"], {}) or {}).get("interlocutor") if row else None
 
 
 # ==============================================================================

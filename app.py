@@ -42,7 +42,7 @@ from db import (
     get_configuracion_pedagogica_sesion, set_configuracion_pedagogica_sesion,
     get_estado_alumno, set_estado_alumno,
     log_evento, guardar, borrar_mensaje,
-    get_historial,
+    get_historial, get_ultimo_interlocutor,
     guardar_entrega_final, get_entrega_final,
     get_evidencias_aprendizaje, guardar_evidencia_aprendizaje,
     get_comprobaciones_diferidas, guardar_comprobacion_diferida,
@@ -85,6 +85,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
+from security_headers import register_security_headers
+register_security_headers(app)
 
 _flask_secret, SEUDONIMO_SECRETO = seudonimos.resolver_secretos(os.environ, logger)
 app.secret_key = _flask_secret
@@ -296,10 +298,6 @@ FORMA:
 - RESPUESTAS CORTAS DEL ESTUDIANTE: si su último mensaje es muy breve (un «sí», un «no», una palabra o una frase corta), no agregues información, ejemplos ni opciones. Pedile que lo desarrolle con sus palabras, que dé un ejemplo o que explique por qué.
 - No expongas contenido: no expliques conceptos ni enumeres aspectos a considerar. Eso lo tiene que producir el estudiante.
 - Terminá con la única pregunta prioritaria del turno. Revisá antes de responder que tu texto tenga un solo signo de cierre de pregunta (?)."""
-
-PROMPT_MODERADOR = """Sos un moderador automático pedagógico.
-Analizá este mensaje del estudiante. Buscá: 1) Insultos. 2) Frustración. 3) Trampa. 4) PERDIDA DE RUMBO.
-Devolvé UNICAMENTE JSON: {"alerta": true/false, "motivo": "Breve razón", "clasificacion": "Normal, Agresivo, Frustrado, Tramposo o Desviado"}"""
 
 PROMPT_ANALISIS = """Sos un analista pedagógico senior que ayuda al docente a decidir cómo seguir interviniendo con un estudiante.
 Tu salida debe ser útil para la práctica docente: concreta, situada en el caso, con evidencias del historial y preguntas accionables.
@@ -1026,9 +1024,8 @@ def aplicar_headers_seguridad(response):
     )
     return response
 
-# Clasifica el estado del estudiante (frustrado, agresivo, tramposo): es perfilado.
-# Apagado salvo que la institución lo habilite expresamente con MODERADOR_IA=1.
-MODERADOR_IA_ACTIVO = os.getenv("MODERADOR_IA", "0") == "1"
+# No hay moderador automático: la aplicación no clasifica el estado emocional ni la conducta del estudiante
+# (Reglamento (UE) 2024/1689, art. 5.1.f). Lo vigila test_sin_inferencia_emocional.py.
 
 
 def seudonimo_ia(alumno_id, secreto=None):
@@ -1036,36 +1033,15 @@ def seudonimo_ia(alumno_id, secreto=None):
     return seudonimos.seudonimo_ia(alumno_id, SEUDONIMO_SECRETO if secreto is None else secreto)
 
 
-def moderar_mensaje_background(alumno_id, msg, caso_id=None, session_id=None):
-    if not MODERADOR_IA_ACTIVO:
-        return
-    try:
-        r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(alumno_id,),
-            response_format={"type": "json_object"},
-            messages=[
-                {"role": "system", "content": PROMPT_MODERADOR},
-                {"role": "user", "content": msg}
-            ]
-        )
-        data = json_de_respuesta(r.choices[0].message.content)
-        if data.get("alerta"):
-            # El docente ve la frase original junto a la interpretación del moderador.
-            frase = " ".join(str(msg or "").split())
-            frase = frase if len(frase) <= 300 else frase[:297] + "..."
-            motivo = str(data.get("motivo") or "")
-            alerta_html = (f"🚨 <strong>Alerta ({html.escape(str(alumno_id))}):</strong> "
-                           f"{html.escape(str(data.get('clasificacion') or ''))} - {html.escape(motivo)}"
-                           f"<br><small>Mensaje: «{html.escape(frase)}»</small>")
-            _emit_docentes("notificacion_docente", {"html": alerta_html, "caso_id": caso_id, "session_id": session_id})
-            log_evento("ALERTA_IA", alumno_id, f"{motivo} · Mensaje: «{frase}»", caso_id=caso_id, session_id=session_id)
-    except Exception as e:
-        logger.error(f"Error en moderación de background: {e}")
-
 # ==============================================================================
 # RUTAS DE AUTENTICACIÓN
 # ==============================================================================
 @app.route("/", methods=["GET", "POST"])
+@app.route("/latam", methods=["GET", "POST"], strict_slashes=False)
 def login():
+    if request.path == "/":
+        query = ("?" + request.query_string.decode("latin-1")) if request.query_string else ""
+        return redirect(url_for("login") + query, code=307)
     if request.method == "POST":
         username = account_auth.normalize_email(request.form.get("username"))
         # El rol no se elige: sale de la cuenta registrada para ese correo.
@@ -1107,6 +1083,7 @@ def login():
 
 
 @app.route("/unirse/<codigo>")
+@limiter.limit("30 per minute")
 def unirse_actividad(codigo):
     """Enlace de invitación que el docente comparte: lleva el código de su actividad hasta el primer ingreso."""
     actividad, error = validate_access_code(codigo)
@@ -1150,6 +1127,52 @@ def demostracion():
     return render_template("demostracion.html")
 
 
+# Recorrido guiado público: caso ficticio con botones, sin cuenta ni texto libre (ver demo_caso.py).
+import demo_caso  # noqa: E402
+import voz  # noqa: E402
+import analisis_estudiante  # noqa: E402
+import datos_sensibles  # noqa: E402
+import verificacion_citas  # noqa: E402
+
+
+@app.route("/demo")
+@app.route("/latam/demo")
+def demo():
+    return render_template("demo.html", ia_real_disponible=demo_caso.ia_real_configurada())
+
+
+@app.route("/demo/caso.json")
+def demo_caso_json():
+    respuesta = jsonify(demo_caso.CASO)
+    respuesta.headers["Cache-Control"] = "no-cache"
+    return respuesta
+
+
+@app.route("/demo/ia", methods=["POST"])
+@limiter.limit("40 per hour")
+def demo_ia():
+    """Respuesta de un modelo a una frase predefinida. Nunca recibe texto del visitante: solo índices de opciones."""
+    datos = request.get_json(silent=True)
+    datos = datos if isinstance(datos, dict) else {}
+    if not demo_caso.ia_real_configurada():
+        return jsonify(error="La IA real no está disponible por ahora."), 503
+    if not demo_caso.codigo_valido(datos.get("codigo")):
+        return jsonify(error="El código de acceso no es correcto."), 403
+    turno = demo_caso.validar_intercambio(datos.get("partida"), datos.get("ruta"))
+    if turno is None:
+        return jsonify(error="Intercambio no válido."), 400
+    if not demo_caso.reservar_cupo():
+        return jsonify(error="Se agotó el cupo diario de la IA real."), 429
+    try:
+        r = completar_ia(os.getenv("IA_PROVEEDOR", "openai"), messages=demo_caso.mensajes_ia(*turno))
+        texto = demo_caso.limpiar_respuesta(r.choices[0].message.content)
+    except ProveedorIAError:
+        return jsonify(error="La IA no respondió."), 502
+    if not texto:
+        return jsonify(error="La IA no respondió."), 502
+    return jsonify(texto=texto)
+
+
 def _render_presentacion(**extra):
     try:
         uso = public_usage_metrics()
@@ -1160,9 +1183,28 @@ def _render_presentacion(**extra):
 
 
 @app.route("/presentacion")
+@app.route("/latam/presentacion")
 def presentacion():
     """Presentación pública de la propuesta pedagógica de Desarrollo2."""
     return _render_presentacion()
+
+
+@app.route("/resumen")
+@app.route("/resumen/")
+def resumen():
+    """Retired summary: use the canonical LATAM presentation."""
+    return redirect("/latam/presentacion", code=308)
+
+
+@app.route("/filminas")
+def filminas():
+    """Las filminas de Desarrollo2 para explicarlo rápido: se ven en el navegador, sin cuenta."""
+    try:
+        uso = public_usage_metrics()
+    except Exception:
+        logger.exception("No se pudieron calcular las cifras públicas de uso")
+        uso = None
+    return render_template("filminas.html", uso=uso)
 
 
 @app.route("/alumno1")
@@ -1250,8 +1292,12 @@ def alumno():
     entrega = get_entrega_final(session.get("username"), caso_id=caso_id, session_id=session_id) if caso_id and session_id else None
     recorrido = estado_recorrido_edid(session.get("username"), caso_id, session_id) if caso_id and session_id else None
     trabajos_alumno = trabajos_disponibles_alumno(session.get("username")) if session.get("username") else []
+    interlocutores = opciones_interlocutores_caso(caso_alumno)
+    # Al recargar, el selector queda en el último actor al que le escribió, no vuelve al primero de la lista.
+    interlocutor_actual = get_ultimo_interlocutor(session.get("username"), caso_id, session_id) if interlocutores and session_id else None
 
-    return render_template(
+    voz_ok = voz.habilitada(session_id)
+    pagina = render_template(
         "alumno.html", 
         username=session.get("username"), 
         caso_activo=caso_alumno, 
@@ -1264,13 +1310,80 @@ def alumno():
         trabajos_alumno=trabajos_alumno,
         session_id_actual=session_id,
         caso_id_actual=caso_id,
-        es_caso_direccion_general=bool(caso_alumno and caso_alumno.get("titulo") == "¿Acelerar, esperar o aprender a gobernar?"),
-        es_caso_emprendedorismo=bool(caso_alumno and caso_alumno.get("titulo") == "Origen Cercano: ¿crecer, digitalizarse o aprender primero?"),
-        interlocutores_caso=opciones_interlocutores_caso(caso_alumno),
+        # Pantallas propias por caso: se reconocen por el mismo título que sus actores (ver TITULO_*).
+        es_caso_direccion_general=bool(caso_alumno and caso_alumno.get("titulo") == TITULO_TECNOSUR),
+        es_caso_emprendedorismo=bool(caso_alumno and caso_alumno.get("titulo") == TITULO_ORIGEN_CERCANO),
+        es_caso_origen_cercano_2=bool(caso_alumno and caso_alumno.get("titulo") == TITULO_ORIGEN_CERCANO_2),
+        es_caso_galvan=bool(caso_alumno and caso_alumno.get("titulo") == TITULO_FERRARO),
+        interlocutores_caso=interlocutores,
+        interlocutor_actual=interlocutor_actual,
         sin_asignacion=not bool(trabajo),
         ia_opciones=opciones_ia_disponibles(),
-        ia_default=proveedor_ia_actividad(session_id)
+        ia_default=proveedor_ia_actividad(session_id),
+        voz_habilitada=voz_ok
     )
+    respuesta = app.make_response(pagina)
+    if voz_ok:
+        # Solo esta pantalla, y solo con la voz habilitada, puede usar el micrófono.
+        respuesta.headers["Permissions-Policy"] = "camera=(), microphone=(self), geolocation=()"
+    return respuesta
+
+@app.route("/api/voz/transcribir", methods=["POST"])
+@limiter.limit("40 per hour")
+def api_voz_transcribir():
+    """Pasa a texto un dictado del estudiante. El audio vive solo en memoria: no se guarda ni se registra."""
+    if not rol_requerido("alumno"):
+        return jsonify({"error": "No autorizado"}), 403
+    _, _, session_id = get_contexto_alumno_asignado()
+    if not session_id or not voz.habilitada(session_id):
+        return jsonify({"error": "La voz no está habilitada en esta actividad."}), 403
+    if (request.content_length or 0) > voz.MAX_BYTES + 8192:
+        return jsonify({"error": "El audio es demasiado largo. Dictá en partes más cortas."}), 413
+    archivo = request.files.get("audio")
+    if archivo is None:
+        return jsonify({"error": "No llegó el audio."}), 400
+    tipo = voz.tipo_valido(archivo.mimetype)
+    if not tipo:
+        return jsonify({"error": "Formato de audio no admitido."}), 415
+    datos = archivo.read(voz.MAX_BYTES + 1)
+    if not datos:
+        return jsonify({"error": "El audio está vacío."}), 400
+    if len(datos) > voz.MAX_BYTES:
+        return jsonify({"error": "El audio es demasiado largo. Dictá en partes más cortas."}), 413
+    try:
+        cliente, _, _ = cliente_para_ia("openai")
+    except RuntimeError:
+        return jsonify({"error": "La transcripción no está configurada en este servidor."}), 503
+    try:
+        texto = voz.transcribir(cliente, datos, tipo)
+    except Exception:
+        logger.warning("Transcripción de voz fallida")
+        return jsonify({"error": "No se pudo pasar la voz a texto. Escribí el mensaje."}), 502
+    finally:
+        datos = None
+    logger.info("Dictado transcripto (sin guardar audio ni texto)")
+    return jsonify({"texto": texto})
+
+
+@app.route("/api/docente/voz", methods=["GET", "POST"])
+def api_docente_voz():
+    """Interruptor de voz por actividad. Necesita la llave de la instalación (VOZ_ACTIVA=1)."""
+    if not rol_requerido("docente"):
+        return jsonify({"error": "No autorizado"}), 403
+    _, session_id = exigir_actividad("ver", session_id=request.args.get("session_id") or sesion_docente_actual_id())
+    puede_editar = docente_autorizado(session_id, "editar")
+    if request.method == "POST":
+        if not puede_editar:
+            raise _SinPermiso()
+        if not voz.activa_en_la_instalacion():
+            return jsonify({"error": "La voz no está activada en esta instalación."}), 409
+        datos = request.get_json(silent=True)
+        datos = datos if isinstance(datos, dict) else {}
+        voz.fijar(session_id, bool(datos.get("habilitada")))
+        logger.info("Voz %s en la actividad %s", "habilitada" if datos.get("habilitada") else "desactivada", session_id)
+    return jsonify({"instalacion": voz.activa_en_la_instalacion(), "habilitada": voz.habilitada(session_id),
+                    "puede_editar": bool(puede_editar)})
+
 
 @app.route("/docente", methods=["GET", "POST"])
 def docente():
@@ -1418,13 +1531,16 @@ def api_entregar():
     # La entrega del estudiante no depende de la IA: si el análisis falla, se guarda sin él.
     analisis = {}
     aviso_ia = ""
+    # Llave ANALISIS_ENTREGA_IA=0: la entrega se guarda sin enviar nada a la IA (encendida por defecto).
+    analisis_entrega_activo = os.getenv("ANALISIS_ENTREGA_IA", "1").strip() != "0"
     try:
-        prompt = PROMPT_EVALUAR_ENTREGA.format(historial=historial_str, entrega=txt)
-        r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(username,),
-            response_format={"type": "json_object"},
-            messages=[{"role": "user", "content": prompt}]
-        )
-        analisis = json_de_respuesta(r.choices[0].message.content)
+        if analisis_entrega_activo:
+            prompt = PROMPT_EVALUAR_ENTREGA.format(historial=historial_str, entrega=txt)
+            r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(username,),
+                response_format={"type": "json_object"},
+                messages=[{"role": "user", "content": prompt}]
+            )
+            analisis = json_de_respuesta(r.choices[0].message.content)
     except Exception as e:
         logger.error("Análisis de entrega no disponible; se guarda sin análisis: %s", type(e).__name__)
         if isinstance(e, ProveedorIAError):
@@ -2935,7 +3051,7 @@ def api_sugerir_evaluacion_integral(alumno_id):
     criterios = criterios_desde_rubrica(caso.get("rubrica")) or CRITERIOS_EVAL_CLASICOS
     lista = "\n".join(f"- {c['id']}: {c['nombre']} — {c['descripcion']}" for c in criterios)
     ejemplo = ",\n".join(
-        f'    "{c["id"]}": {{"a_favor": ["«cita breve» y qué muestra"], "en_contra": ["«cita breve» o qué falta"], "comprobar": "qué conviene que el docente verifique"}}'
+        f'    "{c["id"]}": {{"a_favor": ["«cita breve» y qué muestra"], "en_contra": ["«cita textual breve» y qué muestra; si lo que falta no está en el registro, decí qué falta sin comillas"], "comprobar": "qué conviene que el docente verifique"}}'
         for c in criterios
     )
     prompt = f"""
@@ -2943,12 +3059,12 @@ Sos un asistente para el juicio docente en Desarrollo2. Una persona docente va a
 
 Reglas:
 - No pongas notas, puntajes, totales, niveles ni calificaciones de ningún tipo, ni juicios sobre la persona.
-- Para cada criterio, dá evidencia a favor y evidencia en contra o faltante. Cada evidencia lleva una cita textual breve del registro, entre comillas latinas «», y qué muestra.
+- Para cada criterio, dá evidencia a favor y evidencia en contra o faltante. Cada evidencia lleva una cita textual breve del registro, entre comillas latinas «», y qué muestra. Usá las comillas solo para copiar palabras exactas del registro, sin corregirlas, completarlas ni resumirlas. Lo que falta, o tu interpretación, va sin comillas.
 - Si no hay evidencia para un lado, decí que no la hay en el registro; no la inventes.
 - Indicá qué conviene que el docente compruebe antes de decidir.
 - No escribas devolución para el estudiante.
 - Recibís una muestra reciente del diálogo con IA, no el recorrido completo. El chat privado docente/pares y las alertas automáticas están excluidos. Recibir una muestra parcial no prueba falta de aprendizaje.
-- No atribuyas emociones, intenciones, personalidad ni fraude.
+- No atribuyas emociones, intenciones, personalidad ni fraude. Tampoco digas que la persona «es capaz» o «incapaz»: describí qué muestra el registro.
 - Escribí en español rioplatense. Devolvé únicamente JSON válido.
 
 CASO:
@@ -2980,6 +3096,7 @@ Formato exacto:
         r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(alumno_id,), response_format={"type": "json_object"}, messages=[{"role": "user", "content": prompt}])
         data = json_de_respuesta(r.choices[0].message.content)
         data = _normalizar_sugerencia_eval(data, criterios)
+        data = verificacion_citas.marcar(data, historial_ia + "\n" + entrega_txt)
         data["sugerencia_id"] = guardar_sugerencia_evaluacion_ia_v8(alumno_id, data, docente=session.get("username", "docente"), caso_id=caso_id, session_id=session_id)
         data["nombres"] = [{"id": c["id"], "nombre": c["nombre"]} for c in criterios]
         data["caso_id"] = caso_id
@@ -3086,8 +3203,13 @@ def docente_sesiones_crear():
     except Exception:
         caso_id = get_caso_activo_id()
 
+    # Hallazgo del 06/11/2026: esta ruta, sin pantalla, dejaba a cualquier docente activar la actividad
+    # nueva para todas las personas. Sin administración: solo con un caso de sus actividades y sin activarla.
+    es_admin = es_docente_administrador()
+    if not es_admin and int(caso_id or 0) not in {int(c["id"]) for c in casos_visibles_docente()}:
+        raise _SinPermiso()
     # Quien crea la actividad queda como responsable, en la misma transacción.
-    crear_sesion(titulo=titulo, caso_id=caso_id, descripcion=descripcion, activar=True,
+    crear_sesion(titulo=titulo, caso_id=caso_id, descripcion=descripcion, activar=es_admin,
                  mecanismo_edid=request.form.get("mecanismo_edid", "pregunta_socratica"),
                  responsable_id=_cuenta_docente_id(), asignado_por=session.get("username", ""))
     return redirect(url_for("docente"))
@@ -3103,6 +3225,9 @@ def docente_sesiones_activar():
         sid = None
 
     if sid:
+        # Activar cambia la actividad activa de todas las personas: solo la administración, igual que
+        # activar un caso. Cada docente elige la suya con /api/docente/actividad_actual.
+        exigir_administrador()
         exigir_actividad("administrar", session_id=sid)
         activar_sesion(sid)
 
@@ -3519,10 +3644,35 @@ DINÁMICA OBLIGATORIA DE SIMULACIÓN — TURNO ACTUAL:
 - {focus}
 - Encabezá literalmente con: INTERLOCUTOR ACTUAL: {area}
 - Luego escribí literalmente: Ahora te habla {area}.
-- El estudiante eligió libremente este interlocutor para el turno actual. No cambies de área por tu cuenta.
-- No hables como tutor neutral, no mezcles otra área y no decidas por la Dirección General.
-- Conservá la regla global de exactamente una pregunta, dirigida al Director/a General.
+- El estudiante eligió este interlocutor en el selector para el turno actual. Cada mensaje suyo del historial empieza con [Para …], que indica a quién se lo dirigió.
+- Aunque en el historial hayan respondido otros actores, en este turno respondés solo como {area}: no continúes la voz ni el encabezado de respuestas anteriores.
+- Si el estudiante le habla por su nombre a otro actor, no lo representes: respondé como {area} y recordale en una oración que, para hablar con ese actor, lo elija en «¿Con quién querés conversar ahora?».
+- No hables como tutor neutral, no mezcles otra área y no decidas por el estudiante.
+- Conservá la regla global de exactamente una pregunta, dirigida al estudiante.
 """ + POSTURA_INTERLOCUTOR + ficha_interlocutor_caso(caso, clave)
+
+
+def _area_normalizada(area):
+    return re.sub(r"\s+", " ", str(area or "").replace("*", "")).strip().rstrip(".").strip().upper()
+
+
+def area_del_encabezado(texto):
+    """Actor que nombra el encabezado «INTERLOCUTOR ACTUAL: …» de una respuesta, o None si no lo tiene."""
+    m = re.match(r"\s*\**\s*INTERLOCUTOR ACTUAL\s*:\s*([^\n]+?)(?:\s*Ahora te habla\b|\n|$)", texto or "")
+    return _area_normalizada(m.group(1)) or None if m else None
+
+
+def con_encabezado_interlocutor(texto, area):
+    """Deja un único encabezado, el del actor elegido en el selector, aunque el modelo haya escrito otro o ninguno."""
+    cuerpo = str(texto or "").strip()
+    while True:
+        previo = cuerpo
+        cuerpo = re.sub(r"^\**\s*INTERLOCUTOR ACTUAL\b[^\n]*?(?=Ahora te habla\b|\n|$)\**", "", cuerpo).strip()
+        cuerpo = re.sub(r"^\**\s*Ahora te habla\b[^\n.]*\.?\**", "", cuerpo).strip()
+        if cuerpo == previo:
+            break
+    return f"INTERLOCUTOR ACTUAL: {area}  \nAhora te habla {area}.\n\n{cuerpo}"
+
 
 def personaje_del_caso(caso):
     """Oración de las instrucciones del caso que asigna un personaje («Actuá como Martín, propietario…»), o vacío."""
@@ -3607,12 +3757,26 @@ CONTRASTACIÓN DE FUENTES ACTIVADA POR EL DOCENTE:
         content = r.choices[0].message.content
         if not content or not content.strip():
             raise ValueError("El proveedor devolvio una respuesta vacia")
+        area_borrador = area_del_encabezado(content)
+        if interlocutor_area and area_borrador and area_borrador != _area_normalizada(interlocutor_area):
+            # El modelo siguió con el actor de respuestas anteriores: se le pide una vez más, con el aviso explícito.
+            logger.warning("La IA respondió como %s y no como %s (caso=%s session=%s); se vuelve a pedir", area_borrador, interlocutor_area, caso_id, session_id)
+            aviso_turno = (f"[Aviso de la aplicación, no del estudiante] Respondiste como {area_borrador}, pero el estudiante le escribió a {interlocutor_area}. "
+                           f"Respondé de nuevo su último mensaje, solo como {interlocutor_area} y con el encabezado de {interlocutor_area}.")
+            r = private_completion(ia_client.with_options(timeout=httpx.Timeout(60.0, connect=10.0), max_retries=1), identifiers=(user,), provider=proveedor_ia, model=ia_model,
+                                   messages=msgs + [{"role": "assistant", "content": content}, {"role": "user", "content": aviso_turno}], max_tokens=320, temperature=0.4)
+            reintento = r.choices[0].message.content
+            if reintento and reintento.strip():
+                content = reintento
+            if area_del_encabezado(content) not in (None, _area_normalizada(interlocutor_area)):
+                logger.warning("La IA volvió a responder como otro actor (caso=%s session=%s); se corrige el encabezado", caso_id, session_id)
         if cierre:
             content = sin_preguntas(content)
         elif content.count("?") != 1 or len(content.split()) > limite_palabras(msg):
             repair_instruction = """Reescribí el borrador conservando su voz: si habla como un personaje del caso, seguí siendo ese personaje en primera persona; si no, como tutor socrático. Conservá sus ideas útiles, no agregues contenido ni resuelvas el caso. Si el borrador enumera opciones, criterios o explicaciones, sacalos y convertí la idea en una pregunta abierta para que el estudiante los produzca. La salida debe tener como máximo LIMITE palabras y contener exactamente UNA pregunta, abierta (nunca «¿cuál de estas…?» ni opciones para elegir), ubicada al final. Aunque el alumno haya pedido varias preguntas, elegí solo la más útil. No uses ninguna otra oración interrogativa ni agregues cierres como '¿qué pensás?'. Devolvé únicamente la respuesta reescrita.""".replace("LIMITE", str(limite_palabras(msg)))
             if interlocutor_clave:
-                repair_instruction += " Si el borrador incluye un encabezado INTERLOCUTOR ACTUAL y un aviso de cambio o continuidad de área, preservalos literalmente al comienzo."
+                repair_instruction += (f"\nACTOR QUE HABLA: {interlocutor_area}. Seguí hablando como {interlocutor_area}, en primera persona, sin pasar a otro actor ni a tutor."
+                                       f" Empezá con el encabezado INTERLOCUTOR ACTUAL: {interlocutor_area} y el aviso «Ahora te habla {interlocutor_area}.»")
             if personaje:
                 repair_instruction += "\nPERSONAJE QUE HABLA: " + personaje + " Hablá como este personaje, del negocio como propio («mi tienda», «mis clientes»), sin explicar contenidos ni dar listas."
             repair = private_completion(ia_client.with_options(timeout=httpx.Timeout(30.0, connect=10.0), max_retries=1), identifiers=(user,), provider=proveedor_ia,
@@ -3634,6 +3798,8 @@ CONTRASTACIÓN DE FUENTES ACTIVADA POR EL DOCENTE:
                 content = content[:content.find("?") + 1].rstrip()
         if not interlocutor_clave:
             content = re.sub(r"^\s*INTERLOCUTOR ACTUAL[^\n]*\n+", "", content).lstrip()
+        else:
+            content = con_encabezado_interlocutor(content, interlocutor_area)
         rep = sanitizar(content)
         guardar(user, "IA", "Alumno", rep, espacio="IA", tipo_evento="respuesta_ia", metadatos={"interlocutor": interlocutor_clave, "area": interlocutor_area} if interlocutor_clave else None, caso_id=caso_id, session_id=session_id)
         saved = True
@@ -3695,6 +3861,12 @@ def handle_ia(data):
         socketio.emit("chat_ia_update", {"from": "Sistema", "msg": f"⚠️ Mensaje demasiado largo (máx {_MAX_MSG_LEN} caracteres).", "alumno_id": user, **contexto}, room=user)
         return {"ok": False, "error": f"Mensaje demasiado largo (máx {_MAX_MSG_LEN} caracteres)."}
 
+    sensible = datos_sensibles.detectar(msg)
+    if sensible:
+        # No se guarda ni llega a la IA: se le avisa a la persona (sin repetir lo que escribió) para que lo reescriba.
+        logger.info("Mensaje al chat de IA no enviado por posible dato sensible (%s)", sensible)
+        return {"ok": False, "error": datos_sensibles.mensaje_para_estudiante(sensible, "ia"), "datos_sensibles": True}
+
     if not _rate_ok(user):
         socketio.emit("chat_ia_update", {"from": "Sistema", "msg": "⚠️ Estás enviando mensajes muy rápido. Esperá un momento.", "alumno_id": user, **contexto}, room=user)
         return {"ok": False, "error": "Estás enviando mensajes muy rápido. Esperá un momento."}
@@ -3717,8 +3889,6 @@ def handle_ia(data):
     socketio.emit("chat_ia_update", payload, room=user)
     _emit_docentes("chat_ia_update", payload)
 
-    if MODERADOR_IA_ACTIVO:
-        threading.Thread(target=moderar_mensaje_background, args=(user, msg, caso_id, session_id), daemon=True).start()
     socketio.start_background_task(responder_ia_background, user, caso_id, session_id, msg, proveedor_ia, history, interlocutor_clave)
     return {"ok": True, "recibido": True, "caso_id": caso_id, "session_id": session_id, "ia_provider": proveedor_ia}
 
@@ -3979,13 +4149,19 @@ def handle_chat_grupal(data):
         _emit_docentes("chat_grupal_update", payload)
         return {"ok": True}
 
+    sensible = datos_sensibles.detectar(msg)
+    if sensible:
+        logger.info("Mensaje al debate grupal no enviado por posible dato sensible (%s)", sensible)
+        return {"ok": False, "error": datos_sensibles.mensaje_para_estudiante(sensible, "grupal"), "datos_sensibles": True}
     msg_id = guardar("Todos", sender, "Grupal", msg, espacio="Grupal", tipo_evento="mensaje_grupal")
     payload = {"id": msg_id, "from": sender, "msg": msg, "rol": rol, **contexto_socket()}
     socketio.emit("chat_grupal_update", payload, room=sala_general_actual())
     _emit_docentes("chat_grupal_update", payload)
+    return {"ok": True}
 
 account_auth.ensure_schema(DBConn)
 account_auth.register(app,DBConn,complete_account_login)
+analisis_estudiante.register(app)
 permisos.ensure_schema(DBConn)
 contacto.ensure_schema(DBConn)
 juicio_docente.ensure_schema(DBConn)

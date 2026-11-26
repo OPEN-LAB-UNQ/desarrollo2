@@ -15,7 +15,7 @@ class BrowserPrivacyTests(test_privacy.PrivacyTests):
         self.assertEqual(response.json,{'active':False})
         self.assertNotIn('Set-Cookie',response.headers)
         self.assertIn('no-store',response.headers['Cache-Control'])
-        self.client.post('/',data=self.payload())
+        self.client.post('/latam',data=self.payload())
         response=self.client.get('/privacidad/sesion')
         self.assertEqual(response.json,{'active':True})
         self.assertNotIn('example',response.get_data(as_text=True))
@@ -27,7 +27,7 @@ class BrowserPrivacyTests(test_privacy.PrivacyTests):
         from unittest.mock import patch
         with patch.dict(os.environ,{},clear=True):
             exec(compile(ast.Module(body=nodes,type_ignores=[]),'cookie-settings','exec'),{'app':self.app,'os':os})
-        response=self.client.get('/',base_url='https://localhost')
+        response=self.client.get('/latam',base_url='https://localhost')
         cookie=response.headers['Set-Cookie']
         for flag in ('HttpOnly','SameSite=Lax','Secure'):self.assertIn(flag,cookie)
         self.assertNotIn('Domain=',cookie)
@@ -36,7 +36,7 @@ class BrowserPrivacyTests(test_privacy.PrivacyTests):
         tree=ast.parse((ROOT/'app.py').read_text())
         node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='aplicar_headers_seguridad')
         exec(compile(ast.Module(body=[node],type_ignores=[]),'security-headers','exec'),{'app':self.app})
-        response=self.client.get('/')
+        response=self.client.get('/latam')
         self.assertEqual(response.headers['Referrer-Policy'],'no-referrer')
         csp=response.headers['Content-Security-Policy']
         self.assertIn("connect-src 'self'",csp)

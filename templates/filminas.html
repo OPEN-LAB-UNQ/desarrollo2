@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Desarrollo2 en ocho filminas: un asistente de metacognición con acompañamiento docente. Para explicarlo fácil y rápido.">
+  <meta name="theme-color" content="#2b0a12">
+  <title>Desarrollo2 · Filminas</title>
+  <link rel="canonical" href="https://desarrollo2.com/filminas">
+  <style>
+    :root { --vino:#2b0a12; --vino2:#3e1220; --carmesi:#b01c2e; --rosa:#f4c3cc; --rosac:#fbe9ec; --tarjeta:#f6eff1; --tinta:#1f1f2b; --gris:#5b5f6b; --grisc:#767b88; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--tinta); background: var(--vino); overflow: hidden; }
+    h1, h2, .cifra b, .logo { font-family: Cambria, Georgia, "Times New Roman", serif; }
+    a { color: inherit; }
+
+    .deck { display: flex; height: 100vh; height: 100dvh; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+    .deck { scrollbar-width: none; }
+    .deck::-webkit-scrollbar { display: none; }
+    .slide { flex: 0 0 100vw; width: 100vw; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; justify-content: flex-start; padding: clamp(28px, 5vw, 64px) clamp(20px, 7vw, 110px) clamp(84px, 11vh, 110px); overflow-y: auto; position: relative; }
+    .slide > * { max-width: 1120px; width: 100%; margin-left: auto; margin-right: auto; }
+    /* centrado vertical que no corta el titulo cuando la filmina es mas alta que la pantalla */
+    .slide > :first-child { margin-top: auto; }
+    .slide > :nth-last-child(2) { margin-bottom: auto; }
+    .clara { background: #fff; }
+    .oscura { background: var(--vino); color: #fff; }
+    h1 { font-size: clamp(2rem, 5.6vw, 3.6rem); line-height: 1.12; margin: 0 0 .5em; }
+    h2 { font-size: clamp(1.7rem, 3.8vw, 2.5rem); line-height: 1.15; margin: 0 0 1em; }
+    p { margin: 0 0 .8em; }
+    .rosa { color: var(--rosa); }
+    .grande { font-size: clamp(1.2rem, 2.4vw, 1.7rem); line-height: 1.4; font-weight: 700; }
+    .chica { font-size: clamp(.85rem, 1.4vw, 1rem); color: var(--gris); }
+    .oscura .chica { color: var(--rosa); }
+    .suave { font-size: clamp(1rem, 1.8vw, 1.25rem); color: var(--gris); }
+
+    .logo { display: grid; place-items: center; width: clamp(96px, 14vw, 170px); aspect-ratio: 1; border-radius: 22%; background: var(--carmesi); color: #fff; font-size: clamp(2.6rem, 6vw, 4.5rem); font-weight: 700; margin-bottom: 1.2rem; }
+    .portada { display: grid; grid-template-columns: 1.6fr 1fr; align-items: center; gap: 2rem; }
+    @media (max-width: 760px) { .portada { grid-template-columns: 1fr; } .logo { margin: 0; } }
+
+    .par { display: grid; grid-template-columns: 1fr auto 1fr; gap: clamp(.6rem, 2vw, 1.6rem); align-items: stretch; margin: 0 auto 1.6rem; }
+    .tarj { background: var(--tarjeta); border-radius: 20px; padding: clamp(1rem, 2.4vw, 1.8rem); }
+    .tarj .etq { font-size: .8rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--grisc); margin-bottom: .6rem; }
+    .tarj.mudo .frase { font-family: Cambria, Georgia, serif; font-size: clamp(1.6rem, 4vw, 2.8rem); font-weight: 700; color: var(--grisc); }
+    .tarj.fuerte { background: var(--carmesi); color: #fff; }
+    .tarj.fuerte .etq { color: var(--rosa); }
+    .tarj.fuerte .frase { font-family: Cambria, Georgia, serif; font-size: clamp(1.25rem, 2.7vw, 1.9rem); font-weight: 700; line-height: 1.25; }
+    .flecha { align-self: center; width: clamp(34px, 5vw, 64px); height: clamp(34px, 5vw, 64px); background: var(--carmesi); clip-path: polygon(0 28%, 55% 28%, 55% 0, 100% 50%, 55% 100%, 55% 72%, 0 72%); }
+    @media (max-width: 760px) { .par { grid-template-columns: 1fr; } .flecha { transform: rotate(90deg); justify-self: center; } }
+
+    .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(.7rem, 2vw, 1.5rem); }
+    @media (max-width: 860px) { .tres { grid-template-columns: 1fr; } }
+    .tres .tarj { padding: clamp(1rem, 2vw, 1.6rem); }
+    .num { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--carmesi); color: #fff; font-family: Cambria, Georgia, serif; font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
+    .tres .rol { font-size: .8rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--carmesi); }
+    .tres h3 { font-family: Cambria, Georgia, serif; font-size: clamp(1.4rem, 2.6vw, 1.9rem); margin: .2rem 0 .6rem; }
+    .tres p { color: var(--gris); font-size: clamp(.95rem, 1.5vw, 1.1rem); margin: 0; }
+
+    .pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin-bottom: 1rem; }
+    @media (max-width: 860px) { .pasos { grid-template-columns: 1fr; } }
+    .chev { background: var(--carmesi); color: #fff; font-family: Cambria, Georgia, serif; font-size: clamp(1.2rem, 2.2vw, 1.6rem); font-weight: 700; text-align: center; padding: .9rem 2rem; clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%, 26px 50%); }
+    .chev:first-child { clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%); }
+    @media (max-width: 860px) { .chev, .chev:first-child { clip-path: none; border-radius: 12px; } }
+    .paso p { font-size: clamp(.95rem, 1.5vw, 1.1rem); padding: 0 .6rem; }
+    .franja { background: var(--rosac); color: #3e1220; border-radius: 16px; padding: 1rem 1.4rem; font-weight: 700; font-size: clamp(1rem, 1.8vw, 1.3rem); text-align: center; margin-top: .8rem; }
+
+    .chat { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
+    .quien { font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--grisc); }
+    .burbuja { border-radius: 22px; padding: 1rem 1.3rem; font-size: clamp(1rem, 1.9vw, 1.35rem); line-height: 1.4; max-width: 640px; }
+    .burbuja.est { background: #e8eaf0; align-self: flex-end; max-width: 520px; }
+    .burbuja.ia { background: var(--carmesi); color: #fff; }
+    .chat .quien.d { align-self: flex-end; }
+
+    .dosc { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 4vw, 3rem); align-items: start; }
+    @media (max-width: 860px) { .dosc { grid-template-columns: 1fr; } }
+    .cifra-grande { font-family: Cambria, Georgia, serif; font-size: clamp(3rem, 9vw, 5.6rem); font-weight: 700; color: var(--carmesi); line-height: 1; margin-bottom: .4rem; }
+    .lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+    .lista li { display: grid; grid-template-columns: 26px 1fr; gap: .9rem; align-items: start; font-size: clamp(1rem, 1.8vw, 1.3rem); }
+    .lista li::before { content: ""; width: 24px; height: 24px; border-radius: 50%; background: var(--carmesi); margin-top: .1rem; }
+
+    .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(.6rem, 1.6vw, 1.2rem); margin-bottom: 1.4rem; }
+    @media (max-width: 860px) { .cifras { grid-template-columns: 1fr 1fr; } }
+    .cifra { background: var(--tarjeta); border-radius: 18px; padding: clamp(.9rem, 2vw, 1.5rem); }
+    .cifra b { display: block; font-size: clamp(2rem, 5vw, 3.4rem); color: var(--carmesi); line-height: 1.05; margin-bottom: .3rem; }
+    .cifra span { font-size: clamp(.9rem, 1.5vw, 1.05rem); }
+
+    .pasos3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(.8rem, 3vw, 2.2rem); margin-bottom: 1.6rem; }
+    @media (max-width: 860px) { .pasos3 { grid-template-columns: 1fr; } }
+    .pasos3 .num { margin-bottom: .6rem; }
+    .pasos3 p { font-size: clamp(1rem, 1.8vw, 1.3rem); }
+    .direccion { font-family: Cambria, Georgia, serif; font-size: clamp(1.4rem, 3.4vw, 2.2rem); font-weight: 700; }
+    .oscura a { color: #fff; }
+    .oscura .chica a { color: var(--rosa); }
+
+    .notas { display: none; margin-top: 1.2rem; padding: .9rem 1.1rem; border-radius: 14px; background: rgba(20,20,30,.9); color: #fff; font-size: .95rem; line-height: 1.5; }
+    .notas b { color: var(--rosa); }
+    body.con-notas .notas { display: block; }
+
+    .control { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: .4rem; padding: .35rem .5rem; border-radius: 999px; background: rgba(20,12,16,.88); color: #fff; z-index: 10; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+    .control button { font: inherit; font-size: .95rem; color: #fff; background: transparent; border: 0; border-radius: 999px; min-width: 44px; min-height: 44px; padding: 0 .8rem; cursor: pointer; }
+    .control button:hover:not(:disabled), .control button:focus-visible { background: rgba(255,255,255,.18); outline: 2px solid #fff; outline-offset: -2px; }
+    .control button:disabled { opacity: .4; cursor: default; }
+    .control .cont { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+    .ayuda { position: fixed; right: 16px; bottom: 22px; z-index: 10; font-size: .78rem; color: var(--grisc); background: rgba(255,255,255,.9); border-radius: 8px; padding: .25rem .5rem; }
+    @media (max-width: 760px) { .ayuda { display: none; } }
+    .saltar { position: absolute; left: -999px; } .saltar:focus { left: 8px; top: 8px; z-index: 20; background: #fff; color: #000; padding: .5rem .8rem; }
+    @media (prefers-reduced-motion: reduce) { .deck { scroll-behavior: auto; } }
+  </style>
+  <noscript><style>.control, .ayuda { display: none; }</style></noscript>
+</head>
+<body>
+  <a class="saltar" href="#f1">Saltar a la primera filmina</a>
+  <main class="deck" id="deck" tabindex="-1" aria-label="Filminas de Desarrollo2">
+
+    <section class="slide oscura" id="f1" aria-label="Filmina 1 de 8: portada">
+      <div class="portada">
+        <div>
+          <h1>Usar IA no es el problema. <span class="rosa">Dejar de pensar, sí.</span></h1>
+          <p class="grande" style="font-weight:400">Desarrollo2 LATAM: actividades con IA y acompañamiento docente</p>
+          <p class="chica">OPEN LAB · Universidad Nacional de Quilmes</p>
+        </div>
+        <div class="logo" aria-hidden="true">D2</div>
+      </div>
+      <aside class="notas"><b>Notas:</b> Desarrollo2 es un asistente de metacognición con acompañamiento docente. En tres minutos: qué cambia, cómo funciona, quién decide y cómo probarlo. La idea de fondo: usar IA no es el problema, dejar de pensar sí.</aside>
+    </section>
+
+    <section class="slide clara" id="f2" aria-label="Filmina 2 de 8: la pregunta cambia">
+      <h2>La pregunta cambia</h2>
+      <div class="par">
+        <div class="tarj mudo"><div class="etq">Antes</div><div class="frase">¿Usó IA?</div></div>
+        <div class="flecha" aria-hidden="true"></div>
+        <div class="tarj fuerte"><div class="etq">Ahora</div><div class="frase">¿Qué hizo intelectualmente mientras la usaba?</div></div>
+      </div>
+      <p class="grande">Si una IA puede resolver sola la tarea, el problema no es la IA: es la consigna.</p>
+      <p class="suave">Por eso los casos traen actores, datos que no cierran y decisiones que hay que fundamentar.</p>
+      <aside class="notas"><b>Notas:</b> Un trabajo terminado no cuenta toda la historia. Cuando una IA puede producir la respuesta, el resultado final deja de ser evidencia suficiente. Por eso la pregunta pasa de si usó IA a qué hizo mientras la usaba. Y si la IA resuelve sola la tarea, hay que rediseñar la consigna.</aside>
+    </section>
+
+    <section class="slide clara" id="f3" aria-label="Filmina 3 de 8: tres responsabilidades">
+      <h2>Tres responsabilidades que no se confunden</h2>
+      <div class="tres">
+        <article class="tarj"><div class="num" aria-hidden="true">1</div><div class="rol">Diseña y acompaña</div><h3>El docente</h3><p>Define el caso, los criterios y cómo debe acompañar la IA. Mira el recorrido, puede intervenir y decide.</p></article>
+        <article class="tarj"><div class="num" aria-hidden="true">2</div><div class="rol">Conduce</div><h3>El estudiante</h3><p>Lee el caso, pregunta, contrasta, toma posición y fundamenta una propuesta propia. Dirige la conversación.</p></article>
+        <article class="tarj"><div class="num" aria-hidden="true">3</div><div class="rol">Acompaña</div><h3>La IA</h3><p>Se orienta a preguntar y pedir evidencias. Esa orientación requiere supervisión docente; no es un bloqueo infalible.</p></article>
+      </div>
+      <aside class="notas"><b>Notas:</b> El docente diseña y acompaña; el estudiante conduce; la IA pregunta y pide fundamentos, sin resolver. Cada uno tiene su responsabilidad y no se mezclan.</aside>
+    </section>
+
+    <section class="slide clara" id="f4" aria-label="Filmina 4 de 8: antes, durante y después">
+      <h2>Antes, durante y después de la IA</h2>
+      <div class="pasos">
+        <div class="paso"><div class="chev">Antes</div><p>Sin IA. El estudiante escribe su primera idea, con sus dudas incluidas. La aplicación la conserva para compararla después.</p></div>
+        <div class="paso"><div class="chev">Durante</div><p>Con la IA, a la vista. La IA pregunta y pide fundamentos. El docente ve el diálogo en vivo y puede sumar una pregunta.</p></div>
+        <div class="paso"><div class="chev">Después</div><p>De nuevo, sin IA. Un caso nuevo para comprobar si el criterio se sostiene. Con Rebuild (opcional) reconstruye su decisión; si hace falta, una defensa oral.</p></div>
+      </div>
+      <div class="franja">Lo que queda visible: decisiones, argumentos, procedimientos y revisiones.</div>
+      <aside class="notas"><b>Notas:</b> Antes: el estudiante escribe su primera idea, con dudas, y se conserva. Durante: dialoga con la IA y el docente ve en vivo y puede intervenir. Después: un caso nuevo sin IA para ver si el criterio se sostiene; Rebuild es un módulo opcional en su primera versión, y el docente puede pedir fuentes o una defensa oral. Así se ve cómo cambia el pensamiento, no solo cómo termina.</aside>
+    </section>
+
+    <section class="slide clara" id="f5" aria-label="Filmina 5 de 8: la IA no hace el trabajo">
+      <h2>La IA no hace el trabajo</h2>
+      <div class="chat">
+        <div class="quien d">Estudiante</div>
+        <div class="burbuja est">Armame el trabajo para entregarlo.</div>
+        <div class="quien">IA · actor del caso</div>
+        <div class="burbuja ia">No te lo voy a armar, pero avancemos paso a paso. ¿Cuáles son los intereses de Andina Cloud en esta negociación?</div>
+      </div>
+      <p class="chica">Ejemplo recreado a partir del caso ficticio «Andina Cloud».</p>
+      <p class="grande">La IA tiene la orden de hacer pensar, no de hacerla fácil. Y el docente ve el intercambio y puede intervenir.</p>
+      <aside class="notas"><b>Notas:</b> Cuando el estudiante le pide que le arme el trabajo, la IA no acepta: propone avanzar paso a paso y devuelve una pregunta concreta. El docente puede ver el diálogo en vivo y sumar una pregunta por el chat del docente; cada intervención queda registrada. El ejemplo es recreado, no una conversación real.</aside>
+    </section>
+
+    <section class="slide clara" id="f6" aria-label="Filmina 6 de 8: quién decide">
+      <h2>Quién decide</h2>
+      <div class="dosc">
+        <div>
+          <div class="cifra-grande">203 de 210</div>
+          <p class="grande" style="font-weight:400">entregas que una etiqueta automática calificaba de «excelente». La retiramos: la IA señala evidencias, la valoración es del docente.</p>
+          <p class="chica">Lo aprendimos usándola con estudiantes reales.</p>
+        </div>
+        <ul class="lista">
+          <li>La nota la pone el docente.</li>
+          <li>La IA no asigna notas, no detecta fraude ni clasifica emociones.</li>
+          <li>Puede equivocarse: el docente revisa y puede descartar.</li>
+          <li>Un registro no prueba por sí solo comprensión ni autoría.</li>
+        </ul>
+      </div>
+      <aside class="notas"><b>Notas:</b> El análisis de entregas, los borradores de devolución y el juicio docente asistido son funciones configurables. El docente revisa las sugerencias y conserva la decisión. La IA no asigna ni modifica calificaciones, no certifica autoría ni detecta fraude, y puede equivocarse. Una anécdota que lo muestra: una etiqueta automática calificaba de excelente a 203 de 210 entregas; la retiramos. Un registro de conversación no demuestra por sí solo comprensión ni autoría: vuelve visible el proceso para que el docente evalúe con más elementos.</aside>
+    </section>
+
+    <section class="slide clara" id="f7" aria-label="Filmina 7 de 8: ya está en uso">
+      <h2>Ya está en uso</h2>
+      {% if uso %}
+      <div class="cifras">
+        <div class="cifra"><b>{{ uso.estudiantes }}</b><span>estudiantes con actividad</span></div>
+        <div class="cifra"><b>{{ "{:,}".format(uso.interacciones).replace(",", ".") }}</b><span>interacciones escritas por estudiantes</span></div>
+        {% if uso.entregas is defined %}<div class="cifra"><b>{{ uso.entregas }}</b><span>entregas finales registradas</span></div>{% endif %}
+        <div class="cifra"><b>{{ uso.casos }}</b><span>casos en el catálogo</span></div>
+      </div>
+      <p class="chica">Cifras al {{ uso.corte }}, desde el {{ uso.desde }}. Cuentan mensajes escritos por estudiantes; los accesos pueden incluir pruebas. Son cifras de uso, no de impacto.</p>
+      {% else %}
+      <p class="suave">Hay pilotos en curso en la Universidad Nacional de Quilmes y en la Universidad Santo Tomás, sede Bogotá.</p>
+      {% endif %}
+      <p class="grande" style="font-weight:400">Se integra con Moodle (LTI 1.3, probado en un entorno de prueba): los estudiantes entran sin otra cuenta y la nota del docente vuelve al libro de calificaciones. Código abierto, licencia MIT.</p>
+      <aside class="notas"><b>Notas:</b> Las cifras se actualizan solas con la actividad registrada. Son cifras de uso, no de impacto, y los accesos pueden incluir pruebas. Funciona junto al aula virtual: Moodle por LTI 1.3, probado en un entorno de prueba. El código es abierto.</aside>
+    </section>
+
+    <section class="slide oscura" id="f8" aria-label="Filmina 8 de 8: probalo con tu materia">
+      <h2>Probalo con tu materia</h2>
+      <div class="pasos3">
+        <div><div class="num" aria-hidden="true">1</div><p>Mirá la <a href="/latam/demo">demostración</a>.</p></div>
+        <div><div class="num" aria-hidden="true">2</div><p>Escribinos con tu materia y lo que querés probar.</p></div>
+        <div><div class="num" aria-hidden="true">3</div><p>Acordamos una actividad acotada, sus criterios y el acompañamiento docente.</p></div>
+      </div>
+      <p class="direccion"><a href="/latam/presentacion">desarrollo2.com/latam/presentacion</a></p>
+      <p class="rosa" style="font-size:1.15rem"><a href="mailto:maximiliano.perez@unq.edu.ar">maximiliano.perez@unq.edu.ar</a></p>
+      <p class="chica">LATAM tiene experiencias en la UNQ y la Universidad Santo Tomás (Bogotá). EURO está en evaluación, con acceso restringido y sin oferta institucional disponible. · <a href="{{ url_for('privacidad_sitio') }}">Privacidad del sitio</a></p>
+      <aside class="notas"><b>Notas:</b> Cierre: probalo con tu materia. Primero la demostración, que usa un caso ficticio; después escribirnos; y acordamos una actividad acotada. Hoy se usa en pilotos en la UNQ y en la Universidad Santo Tomás; no se ofrece en la Unión Europea ni en Estados Unidos.</aside>
+    </section>
+  </main>
+
+  <nav class="control" aria-label="Navegación de las filminas">
+    <button type="button" id="ant" aria-label="Filmina anterior">←</button>
+    <span class="cont" id="cont" aria-live="polite">1 / 8</span>
+    <button type="button" id="sig" aria-label="Filmina siguiente">→</button>
+    <button type="button" id="btn-notas" aria-pressed="false" aria-label="Mostrar u ocultar las notas del orador">Notas</button>
+    <button type="button" id="btn-full">Pantalla completa</button>
+  </nav>
+  <p class="ayuda" aria-hidden="true">← → para avanzar · N notas · F pantalla completa</p>
+
+  <script>
+    (function () {
+      var deck = document.getElementById('deck');
+      var total = deck.querySelectorAll('.slide').length;
+      var cont = document.getElementById('cont'), ant = document.getElementById('ant'), sig = document.getElementById('sig');
+      var botonNotas = document.getElementById('btn-notas'), botonFull = document.getElementById('btn-full');
+      var espera = null, idx = 0;
+      function actual() { return Math.round(deck.scrollLeft / deck.clientWidth); }
+      function reducido() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+      function ir(i) { i = Math.max(0, Math.min(total - 1, i)); idx = i; deck.scrollTo({ left: i * deck.clientWidth, behavior: reducido() ? 'auto' : 'smooth' }); }
+      function actualizar() {
+        var i = actual(); idx = i;
+        cont.textContent = (i + 1) + ' / ' + total;
+        ant.disabled = i === 0; sig.disabled = i === total - 1;
+        try { history.replaceState(null, '', '#f' + (i + 1)); } catch (e) { /* sin historial: sigue funcionando */ }
+      }
+      function notas() { var activo = document.body.classList.toggle('con-notas'); botonNotas.setAttribute('aria-pressed', activo ? 'true' : 'false'); }
+      function pantallaCompleta() {
+        try { if (document.fullscreenElement) { document.exitFullscreen(); } else if (document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen(); } } catch (e) { /* no disponible */ }
+      }
+      deck.addEventListener('scroll', function () { clearTimeout(espera); espera = setTimeout(actualizar, 60); });
+      ant.addEventListener('click', function () { ir(idx - 1); });
+      sig.addEventListener('click', function () { ir(idx + 1); });
+      botonNotas.addEventListener('click', notas);
+      botonFull.addEventListener('click', pantallaCompleta);
+      document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var enBoton = e.target && e.target.closest && e.target.closest('button, a');
+        switch (e.key) {
+          case 'ArrowRight': case 'PageDown': e.preventDefault(); ir(idx + 1); break;
+          case 'ArrowLeft': case 'PageUp': e.preventDefault(); ir(idx - 1); break;
+          case ' ': if (!enBoton) { e.preventDefault(); ir(idx + (e.shiftKey ? -1 : 1)); } break;
+          case 'Home': e.preventDefault(); ir(0); break;
+          case 'End': e.preventDefault(); ir(total - 1); break;
+          case 'n': case 'N': notas(); break;
+          case 'f': case 'F': pantallaCompleta(); break;
+        }
+      });
+      window.addEventListener('resize', function () { deck.scrollTo({ left: idx * deck.clientWidth, behavior: 'auto' }); });
+      var m = /^#f(\d+)$/.exec(location.hash);
+      if (m) { var n = parseInt(m[1], 10); if (n >= 1 && n <= total) { deck.style.scrollBehavior = 'auto'; deck.scrollLeft = (n - 1) * deck.clientWidth; deck.style.scrollBehavior = ''; } }
+      actualizar();
+      deck.focus();
+    })();
+  </script>
+</body>
+</html>

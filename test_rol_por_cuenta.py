@@ -68,7 +68,7 @@ class RolPorCuentaTests(unittest.TestCase):
         self.assertIn('<input type="hidden" name="codigo_acceso" value="{{ codigo_value or \'\' }}">', login)
 
     def test_la_pantalla_de_ingreso_se_muestra(self):
-        r = A.app.test_client().get("/")
+        r = A.app.test_client().get("/latam")
         self.assertEqual(r.status_code, 200)
         html = r.get_data(as_text=True)
         self.assertNotIn("<select", html)

@@ -14,11 +14,11 @@
     "sha256": "3e7e7d7feb3e5d58cb6c804f68ab5c24cc7e5eb6270fd6e5cbb9124739217d0c"
   },
   {
-    "file": "purify-3.0.6.min.js",
-    "url": "https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js",
-    "resolved_url": "https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js",
-    "bytes": 20931,
-    "sha256": "ea4b09082ca4ba0ae71be6431a097678751d0453b9c52a4d2c7c39a2166ed9fc"
+    "file": "purify-3.5.0.min.js",
+    "url": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz",
+    "resolved_url": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz",
+    "bytes": 30839,
+    "sha256": "f69a46022ab1f53e969c8ebbca98172c8995785a9b3be72ea4a12d25b1a1bf67"
   },
   {
     "file": "chart-4.5.1.umd.js",
@@ -50,10 +50,10 @@
   },
   {
     "file": "purify-LICENSE.txt",
-    "url": "https://cdn.jsdelivr.net/npm/dompurify@3.0.6/LICENSE",
-    "resolved_url": "https://cdn.jsdelivr.net/npm/dompurify@3.0.6/LICENSE",
-    "bytes": 27729,
-    "sha256": "14bef111874f8bc9b4aa1d4f9a09251dcbd1eb5944108e982f3ca927072fd618"
+    "url": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz",
+    "resolved_url": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
   },
   {
     "file": "chart-LICENSE.txt",

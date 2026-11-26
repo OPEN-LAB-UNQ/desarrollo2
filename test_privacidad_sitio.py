@@ -1,4 +1,4 @@
-"""Página pública de privacidad del sitio (visitantes, formulario de contacto, California)."""
+"""Página pública de privacidad del sitio (visitantes, formulario de contacto, alcance y otros países)."""
 import os
 import tempfile
 import unittest
@@ -40,12 +40,28 @@ class PrivacidadSitioTests(unittest.TestCase):
     def test_no_toca_el_aviso_versionado(self):
         # El aviso de la aplicación sigue en su versión: esta página va aparte.
         import privacy
-        self.assertEqual(privacy.NOTICE_VERSION, "2026-10-28.1")
+        self.assertEqual(privacy.NOTICE_VERSION, "2026-11-21.1")
 
     def test_enlazada_desde_paginas_publicas(self):
-        for ruta in ("/", "/presentacion", "/demostracion", "/metodologia-piloto"):
+        for ruta in ("/latam", "/latam/presentacion", "/filminas", "/demostracion", "/metodologia-piloto"):
             r = self.c.get(ruta)
+            self.assertEqual(r.status_code, 200, ruta)
             self.assertIn("/privacidad-sitio", r.get_data(as_text=True), ruta)
+
+    def test_alcance_en_proceso_y_fuera_de_ue_y_eeuu(self):
+        # La presentación ya no promete nada futuro («No se ofrece…», 23/11/2026); la página de privacidad del sitio conserva su redacción.
+        frases = {"/privacidad-sitio": "No se ofrece en la Unión Europea ni en Estados Unidos",
+                  "/presentacion": "No se ofrece en la Unión Europea ni en Estados Unidos"}
+        for ruta, frase in frases.items():
+            html = self.c.get(ruta).get_data(as_text=True)
+            self.assertIn(frase, html, ruta)
+            self.assertIn("en proceso", html, ruta)
+        sitio = self.c.get("/privacidad-sitio").get_data(as_text=True)
+        self.assertIn('id="alcance"', sitio)
+        self.assertLess(sitio.index('id="alcance"'), sitio.index('id="california"'))  # el alcance va primero
+        self.assertIn("it is not offered in the European Union or the United States", sitio)
+        self.assertNotIn("normativa europea está en preparación", sitio)
+        self.assertNotIn("Visitantes de California y de otros lugares", sitio)
 
 
 if __name__ == "__main__":

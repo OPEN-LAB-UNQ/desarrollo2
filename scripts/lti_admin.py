@@ -1,6 +1,6 @@
 """Administración de LTI 1.3 desde la terminal del servidor.
 
-Uso (con las variables de entorno de la aplicación cargadas):
+Uso (lee el archivo .env de la aplicación; las variables ya definidas en el entorno tienen prioridad):
   python scripts/lti_admin.py clave                       # crea la clave privada de la herramienta (una sola vez)
   python scripts/lti_admin.py datos                       # direcciones que se cargan en Moodle
   python scripts/lti_admin.py agregar --nombre "Moodle UNQ" --issuer https://moodle.ejemplo \\
@@ -15,7 +15,13 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+APP_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(APP_DIR))
+
+from dotenv import load_dotenv  # noqa: E402
+
+# Antes de importar la base: .env define la conexión y la dirección pública.
+load_dotenv(APP_DIR / ".env", override=False)
 
 import lti  # noqa: E402
 from db import DBConn  # noqa: E402

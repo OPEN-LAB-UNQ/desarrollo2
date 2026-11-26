@@ -460,3 +460,9 @@ a:focus-visible, summary:focus-visible { outline: 3px solid #b01c2e; outline-off
 .resource-list a.resource-destacado { border: 2px solid var(--purple); background: #fbf1f3; padding: 1.1rem 1.25rem; }
 .resource-list a.resource-destacado > span:first-child { color: var(--purple); }
 .resource-list a.resource-destacado strong { font-size: 1.02rem; }
+
+/* Presentacion 23/11/2026: titulo de funciones adicionales y pasos del piloto */
+.fold-group { grid-column: 1 / -1; margin: 1rem 0 0; font-size: 1.05rem; color: var(--ink); }
+.pilot-steps { margin: .3rem 0 0; padding-left: 1.2rem; }
+.pilot-section .pilot-steps li { color: #d1d8e3; }
+.pilot-steps li + li { margin-top: .35rem; }
