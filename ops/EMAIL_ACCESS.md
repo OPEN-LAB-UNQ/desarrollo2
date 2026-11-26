@@ -16,7 +16,18 @@ no envía mensajes. La autenticación SMTP de mantenimiento tampoco envía mensa
   El POST requiere CSRF; el cambio es de un solo uso e invalida otros enlaces y sesiones.
 - Un enlace permite crear/restablecer la contraseña, no abrir automáticamente el aula.
   La asignación y la constancia de privacidad siguen el ingreso ordinario posterior.
-- Solo se provisionan estudiantes automáticamente; docentes requieren alta previa.
+- Desde el 06/11/2026 solo se da de alta a un estudiante nuevo si llega con el enlace de
+  invitación de una actividad (`/unirse/<código>`, código habilitado). Sin cuenta ni
+  invitación: la misma pantalla, pero no se guarda el correo ni se envía nada (queda un aviso
+  sin dirección en el registro del servicio). Motivo: programas automáticos cargaban correos
+  de terceros y la casilla del proyecto les escribía (181 correos a 159 cuentas sin uso entre
+  el 11/10 y el 06/11). `EMAIL_ACCESS_ALTA_ABIERTA=1` vuelve al alta abierta (no recomendado).
+  Docentes y estudiantes cargados por el equipo o por el aula virtual no cambian.
+- Tope de altas nuevas cada 24 h, aunque haya invitación: 40 por red y 150 en total
+  (`EMAIL_ACCESS_ALTA_IP_LIMIT`, `EMAIL_ACCESS_ALTA_GLOBAL_LIMIT`).
+- El formulario tiene un campo trampa oculto (`sitio_web`): si llega completo, se responde
+  igual que siempre y no se hace nada.
+- Docentes requieren alta previa.
   El acceso al buzón no es prueba de identidad civil ni afiliación institucional.
 - Límites por hora: tres solicitudes por correo/rol, treinta por IP, doscientas globales.
   Respuesta genérica para no revelar existencia de cuentas. Fallos SMTP dejan un registro

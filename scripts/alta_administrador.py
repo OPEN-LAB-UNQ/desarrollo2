@@ -16,8 +16,10 @@ sys.path.insert(0, str(APP_DIR))
 def _preparar():
     from dotenv import load_dotenv
     load_dotenv(APP_DIR / ".env", override=False)
+    import account_auth
     import permisos
     from db import DBConn
+    account_auth.ensure_schema(DBConn)
     permisos.ensure_schema(DBConn)
     return permisos, DBConn
 

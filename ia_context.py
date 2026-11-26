@@ -26,6 +26,10 @@ def conversation_messages(history, system_prompt, max_chars=100000):
         if selected and size + len(content) > max_chars:
             omitted = True
             break
+        # En casos con actores, cada mensaje del estudiante dice a quién se lo dirigió; sin esto
+        # el modelo sigue con la voz de la respuesta anterior aunque el selector haya cambiado.
+        if item['from'] == 'Alumno' and item.get('area_interlocutor'):
+            content = f"[Para {item['area_interlocutor']}] {content}"
         selected.append({'role': 'assistant' if item['from'] == 'IA' else 'user',
                          'content': content})
         size += len(content)

@@ -10,9 +10,26 @@ from flask import current_app, request, session, render_template, redirect, url_
 
 PUBLIC_ENDPOINTS = {'request_email_access', 'redeem_email_access'}
 GENERIC = 'Si el correo y el rol pueden acceder, recibirás un enlace en unos minutos. Revisá también spam. El enlace vence en 20 minutos.'
+# Campo trampa del formulario: oculto para las personas; los programas que completan todos los campos lo llenan.
+CAMPO_TRAMPA = 'sitio_web'
+# Avisos para el registro del servicio: sin dirección ni IP, alcanzan para medir cuántos pedidos se descartan.
+AVISOS = {
+    'sin_cuenta': 'Acceso por correo: correo sin cuenta y sin invitación; no se dio de alta ni se envió nada',
+    'tope_altas': 'Acceso por correo: tope diario de altas nuevas alcanzado; no se dio de alta ni se envió nada',
+    'trampa': 'Acceso por correo: solicitud descartada por el campo trampa; no se envió nada',
+}
 
 def enabled():
     return os.getenv('EMAIL_ACCESS_ENABLED', '0') == '1'
+
+def alta_abierta():
+    """Alta de estudiantes sin invitación: apagada salvo EMAIL_ACCESS_ALTA_ABIERTA=1.
+
+    Hasta el 06/11/2026 cualquier correo sin cuenta quedaba dado de alta: programas automáticos cargaron
+    unos 160 correos de terceros y la casilla del proyecto les mandó el enlace. Ahora una cuenta nueva
+    necesita el enlace de invitación de una actividad (/unirse/<código>) o el alta que hace el equipo.
+    """
+    return os.getenv('EMAIL_ACCESS_ALTA_ABIERTA', '0') == '1'
 
 def ensure_schema(db):
     with db() as c:
@@ -47,7 +64,7 @@ def smtp_connection():
 
 def send_link(email, role, token):
     # Origen fijo configurado, nunca Host ni next suministrados por el navegador.
-    origin = os.getenv('PUBLIC_BASE_URL', 'https://desarrollo2.entornodepruebas.com.ar').rstrip('/')
+    origin = os.getenv('PUBLIC_BASE_URL', 'https://desarrollo2.com').rstrip('/')
     if not origin.startswith('https://') or '#' in origin or '?' in origin:
         raise ValueError('Origen público HTTPS requerido')
     link = origin + '/cuenta/enlace#token=' + token
@@ -65,25 +82,42 @@ def send_link(email, role, token):
     with smtp_connection() as client:
         client.send_message(msg)
 
-def allow_request(db, email, role):
+def _client_ip():
     peer = request.remote_addr
-    ip = (request.headers.get('X-Real-IP') or peer) if peer in ('127.0.0.1', '::1') else peer
+    # nginx sobrescribe X-Real-IP; sólo confiar en él desde el proxy local.
+    return (request.headers.get('X-Real-IP') or peer) if peer in ('127.0.0.1', '::1') else peer
+
+def _within_limits(db, entries):
+    """Ventanas persistentes (etiqueta, máximo, segundos); guarda huellas, nunca el correo ni la IP en claro."""
     now = time.time()
     allowed = True
     with db() as c:
         c.execute('DELETE FROM auth_limits WHERE expires_at<?', (now,))
-        for label, maximum in [('mail-account:' + email + ':' + role, 3),
-                               # Un curso entero puede pedir el enlace desde la misma red: ajustable por .env.
-                               ('mail-ip:' + str(ip), int(os.getenv('EMAIL_ACCESS_IP_LIMIT', '30'))),
-                               ('mail-global', int(os.getenv('EMAIL_ACCESS_GLOBAL_LIMIT', '200')))]:
+        for label, maximum, seconds in entries:
             key = hashlib.sha256((str(current_app.secret_key) + '|' + label).encode()).hexdigest()
             c.execute('''INSERT INTO auth_limits(bucket,hits,expires_at) VALUES(?,1,?)
-                ON CONFLICT(bucket) DO UPDATE SET hits=auth_limits.hits+1''', (key, now+3600))
+                ON CONFLICT(bucket) DO UPDATE SET hits=auth_limits.hits+1''', (key, now+seconds))
             row = c.execute('SELECT hits FROM auth_limits WHERE bucket=?', (key,)).fetchone()
             allowed = allowed and row['hits'] <= maximum
     return allowed
 
-def issue_link(db, email, role):
+def allow_request(db, email, role):
+    ip = _client_ip()
+    return _within_limits(db, [('mail-account:' + email + ':' + role, 3, 3600),
+                               # Un curso entero puede pedir el enlace desde la misma red: ajustable por .env.
+                               ('mail-ip:' + str(ip), int(os.getenv('EMAIL_ACCESS_IP_LIMIT', '30')), 3600),
+                               ('mail-global', int(os.getenv('EMAIL_ACCESS_GLOBAL_LIMIT', '200')), 3600)])
+
+def allow_new_account(db):
+    """Tope de altas nuevas cada 24 h, por red y en total, aunque haya invitación: un enlace puede circular."""
+    ip = _client_ip()
+    return _within_limits(db, [('alta-ip:' + str(ip), int(os.getenv('EMAIL_ACCESS_ALTA_IP_LIMIT', '40')), 86400),
+                               ('alta-global', int(os.getenv('EMAIL_ACCESS_ALTA_GLOBAL_LIMIT', '150')), 86400)])
+
+def issue_link(db, email, role, permitir_alta=False):
+    """Envía el enlace a una cuenta habilitada. Sin cuenta, da de alta a un estudiante solo con `permitir_alta`
+    (invitación válida o alta abierta) y dentro del tope diario. Devuelve qué pasó, para el registro:
+    'enviado', 'sin_cuenta', 'tope_altas' o 'deshabilitada'. La pantalla es la misma en todos los casos."""
     import account_auth as auth
     token = secrets.token_urlsafe(32)
     digest = hashlib.sha256(token.encode()).hexdigest()
@@ -91,13 +125,19 @@ def issue_link(db, email, role):
     with db() as c:
         c.execute('DELETE FROM auth_email_tokens WHERE expires_at<?', (now,))
         row = c.execute('SELECT * FROM auth_accounts WHERE email=? AND role=?', (email, role)).fetchone()
-        if not row:
-            if role != 'alumno':
-                return
+        row = dict(row) if row else None
+    if not row:
+        # Sin cuenta no se guarda el correo ni se le escribe, salvo invitación válida (o alta abierta).
+        if role != 'alumno' or not permitir_alta:
+            return 'sin_cuenta'
+        if not allow_new_account(db):
+            return 'tope_altas'
+        with db() as c:
             auth.provision(c, email, role, auth.password_hash(secrets.token_urlsafe(40)))
-            row = c.execute('SELECT * FROM auth_accounts WHERE email=? AND role=?', (email, role)).fetchone()
-        if not row['enabled']:
-            return
+            row = dict(c.execute('SELECT * FROM auth_accounts WHERE email=? AND role=?', (email, role)).fetchone())
+    if not row['enabled']:
+        return 'deshabilitada'
+    with db() as c:
         c.execute('''INSERT INTO auth_email_tokens(token_hash,account_id,password_version,expires_at)
             VALUES(?,?,?,?)''', (digest, row['id'], row['password_hash'], now+1200))
     try:
@@ -108,6 +148,7 @@ def issue_link(db, email, role):
         # Sin direcciones, enlaces, credenciales ni contenido del error SMTP.
         current_app.logger.error('No se pudo entregar un enlace de acceso por SMTP')
         raise
+    return 'enviado'
 
 def redeem(db, token, password):
     import account_auth as auth
@@ -142,6 +183,10 @@ def redeem(db, token, password):
     return True
 
 def register(app, db):
+    @app.context_processor
+    def email_signup_context():
+        return {'email_alta_abierta': alta_abierta()}
+
     @app.after_request
     def protect_email_pages(response):
         if request.endpoint in PUBLIC_ENDPOINTS:
@@ -156,9 +201,13 @@ def register(app, db):
         from privacy import check_ack_form
         if not enabled():
             return render_template('email_access.html', unavailable=True), 503
+        if request.method == 'POST' and request.form.get(CAMPO_TRAMPA, '').strip():
+            # La misma pantalla que un pedido válido: no le avisa al programa que fue detectado.
+            current_app.logger.warning(AVISOS['trampa'])
+            return render_template('email_access.html', sent=True, message=GENERIC)
         error = None
         email = auth.normalize_email(request.form.get('username'))
-        # El rol sale de la cuenta registrada; sin cuenta, el enlace da de alta a un estudiante.
+        # El rol sale de la cuenta registrada; sin cuenta, solo hay alta de estudiante con invitación.
         role = auth.role_for(email)
         # Invitación a una actividad (/unirse/<código>): el código viaja en la dirección o en el formulario.
         codigo = (request.form.get('codigo_acceso') or request.args.get('codigo') or '').strip()[:40]
@@ -176,11 +225,14 @@ def register(app, db):
             else:
                 if allow_request(db, email, role):
                     try:
-                        issue_link(db, email, role)
+                        # Una cuenta nueva solo con la invitación de una actividad (o con el alta abierta).
+                        resultado = issue_link(db, email, role, permitir_alta=bool(actividad) or alta_abierta())
                     except Exception:
                         # Misma respuesta para impedir enumerar cuentas por fallos de envío.
-                        pass
-                    if actividad and role == 'alumno':
+                        resultado = 'error'
+                    if resultado in AVISOS:
+                        current_app.logger.warning(AVISOS[resultado])
+                    if actividad and role == 'alumno' and resultado in ('enviado', 'error'):
                         from public_readiness import guardar_codigo_pendiente
                         guardar_codigo_pendiente(email, actividad['codigo'])
                 return render_template('email_access.html', sent=True, message=GENERIC)

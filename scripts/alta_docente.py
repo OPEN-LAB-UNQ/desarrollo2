@@ -19,6 +19,8 @@ def main():
     load_dotenv(APP_DIR / ".env", override=False)
     import account_auth as auth
     from db import DBConn
+    # En una instalación recién creada este puede ser el primer paso: crea las tablas de cuentas.
+    auth.ensure_schema(DBConn)
 
     correos = [auth.normalize_email(c) for c in args.correos]
     if not all(correos):

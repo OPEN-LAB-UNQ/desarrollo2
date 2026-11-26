@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Recorrido guiado de Desarrollo2: la actividad real, con un caso ficticio y todo por botones. No hay que escribir ni dar datos.">
+  <title>Demostración guiada · Desarrollo2</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=a11y-20261121">
+  <link rel="stylesheet" href="{{ url_for('static', filename='demo.css') }}?v=20261121d">
+</head>
+<body class="ux-aula-v2" data-ia-real="{{ '1' if ia_real_disponible else '0' }}">
+  <div class="page">
+
+    <!-- Pantalla de inicio de la demostración (no existe en la aplicación real) -->
+    <section id="inicio">
+      <div class="header-panel" style="flex-wrap:wrap;gap:12px;">
+        <h1 style="margin:0;font-size:24px;">Desarrollo2 · Demostración guiada</h1>
+        <a href="{{ url_for('presentacion') }}" class="badge docente">Conocer la propuesta</a>
+      </div>
+      <div class="box">
+        <div class="badge ia">Caso ficticio</div>
+        <h2 style="margin:8px 0 6px 0;" id="inicio-titulo">Cargando el caso…</h2>
+        <p class="text-muted" id="inicio-texto"></p>
+        <div class="alert info" role="note"><strong>Es la misma actividad que ve un estudiante</strong>, con los mismos pasos. La diferencia: acá no hay que escribir. En cada paso elegís entre frases ya escritas, y no hace falta cuenta ni datos personales. Todo el caso es inventado y tus intentos quedan solo en tu navegador.</div>
+
+        <fieldset class="modos">
+          <legend>¿Cómo querés que responda la IA?</legend>
+          <label class="modo"><input type="radio" name="modo" value="pre" checked>
+            <span><strong>Respuestas predefinidas</strong><small>Todo ocurre en el servidor de Desarrollo2. No se llama a ningún modelo de IA.</small></span></label>
+          <label class="modo"><input type="radio" name="modo" value="ia" id="modo-ia">
+            <span><strong>IA real</strong><small>Un modelo de IA redacta cada respuesta a partir de la frase que elijas. Requiere un código de acceso.</small></span></label>
+          <div id="bloque-codigo" class="codigo" hidden>
+            <label for="codigo">Código de acceso demo</label>
+            <input id="codigo" type="password" autocomplete="off" maxlength="64" aria-describedby="codigo-ayuda">
+            <p id="codigo-ayuda" class="text-muted">Si no tenés uno, usá las respuestas predefinidas. En este modo, las frases que elijas se envían a un proveedor de IA (OpenAI); no se envía nada más.</p>
+          </div>
+        </fieldset>
+        <button type="button" id="comenzar" disabled>Comenzar la actividad</button>
+      </div>
+      <div id="historial" class="box" hidden>
+        <h3 style="margin-top:0;">Tus intentos</h3>
+        <p class="text-muted">Guardados solo en este navegador. <button type="button" class="ghost" id="borrar-historial" style="padding:.25rem .6rem;">Borrar mis intentos</button></p>
+        <ol id="lista-intentos" style="margin:0;padding-left:20px;"></ol>
+      </div>
+    </section>
+
+    <!-- La actividad: misma estructura que la pantalla del estudiante -->
+    <section id="app" hidden>
+      <div class="header-panel" style="flex-wrap:wrap;gap:12px;">
+        <h1 style="margin:0;font-size:24px;overflow-wrap:anywhere;min-width:0;">Área de Trabajo - Demostración</h1>
+        <span class="badge ia" id="modo-etiqueta"></span>
+        <button type="button" class="ghost" id="salir" style="padding:.4rem .9rem;">Salir de la demostración</button>
+      </div>
+
+      <nav class="quick-nav etapas" aria-label="Etapas de la actividad" id="nav-etapas">
+        <button type="button" class="quick-card tab-btn activo" data-tab="resumen"><span class="etapa-num">1</span> Caso<small>Leé la situación y la consigna</small></button>
+        <button type="button" class="quick-card tab-btn" data-tab="partida"><span class="etapa-num">2</span> Punto de partida<small>Tu idea antes de usar la IA</small></button>
+        <button type="button" class="quick-card tab-btn" data-tab="individual"><span class="etapa-num">3</span> Diálogo con la IA<small>Pensá el problema conversando</small></button>
+        <button type="button" class="quick-card tab-btn" data-tab="debate"><span class="etapa-num">4</span> Debate grupal<small>Intercambiá con la clase</small></button>
+        <button type="button" class="quick-card tab-btn" data-tab="entrega"><span class="etapa-num">5</span> Entrega<small>Tu producción final</small></button>
+        <button type="button" class="quick-card tab-btn etapa-extra" data-tab="pares"><span class="etapa-num">+</span> Revisión de pares<small>Si el docente la asigna</small></button>
+      </nav>
+
+      <!-- 1. CASO -->
+      <div id="pestana-resumen" class="pestana activa">
+        <div class="box" style="border-color: var(--ia); background: linear-gradient(135deg, #eef9ff 0%, #ffffff 70%);">
+          <div class="badge ia">Guía de la actividad</div>
+          <h2 style="margin:8px 0 4px 0;color:var(--ia);">Antes de empezar: cómo trabajar con la IA</h2>
+          <p class="text-muted" style="margin:0;">Seguí las etapas de izquierda a derecha. En cada una elegís entre frases ya escritas: en la aplicación real las escribirías vos.</p>
+        </div>
+
+        <div class="box" style="border-color:#0b7285;">
+          <div class="badge ia">Tu avance en esta sesión</div>
+          <h3 style="margin:8px 0 4px 0;">Resumen de trabajo</h3>
+          <div class="resumen-grid-v3 alumno">
+            <div class="resumen-card-v3"><span>🤖</span><strong id="r-ia">0</strong><small>Mensajes IA</small></div>
+            <div class="resumen-card-v3"><span>🧑‍🏫</span><strong id="r-docente">0</strong><small>Mensajes docente</small></div>
+            <div class="resumen-card-v3"><span>🤝</span><strong id="r-recibidas">0</strong><small>Coeval. recibidas</small></div>
+            <div class="resumen-card-v3"><span>📤</span><strong id="r-enviadas">0</strong><small>Coeval. enviadas</small></div>
+            <div class="resumen-card-v3"><span>📝</span><strong id="r-entrega">—</strong><small>Entrega final</small></div>
+            <div class="resumen-card-v3"><span>🧾</span><strong id="r-evaluacion">—</strong><small>Evaluación docente</small></div>
+          </div>
+          <div id="r-devolucion" class="alert info" style="display:none;margin-top:1rem;">
+            <strong>Devolución docente:</strong>
+            <div id="r-devolucion-texto" style="margin-top:8px;white-space:pre-wrap;"></div>
+          </div>
+        </div>
+
+        <div class="box" id="caso-activo-card" style="border-color: var(--primary);">
+          <div class="badge" style="background: var(--primary-light); color: var(--primary); margin-bottom: 8px;">Tu caso asignado</div>
+          <h2 style="color: var(--primary); margin: 0 0 6px 0;" id="caso-titulo"></h2>
+          <p class="text-muted" style="margin:0;"><strong>Eje:</strong> <span id="caso-eje"></span></p>
+          <details open style="margin-top:16px;"><summary style="cursor:pointer;font-weight:700;">Descripción del caso</summary><div class="caso-contenido" style="margin-top:10px;" id="caso-descripcion"></div></details>
+          <details open style="margin-top:16px;"><summary style="cursor:pointer;font-weight:700;">Consigna</summary><div class="caso-contenido" style="margin-top:10px;" id="caso-consigna"></div></details>
+          <details open style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
+            <summary style="cursor:pointer;font-weight:700;">Acuerdo de trabajo y aprendizaje</summary>
+            <p><strong>Qué vas a aprender:</strong><br><span id="ac-aprender"></span></p>
+            <p><strong>Cómo te acompaña la IA:</strong><br><span id="ac-ia"></span></p>
+            <p><strong>Qué evidencias se observarán:</strong><br><span id="ac-evidencias"></span></p>
+          </details>
+        </div>
+        <div class="etapa-siguiente"><button type="button" class="secondary" data-ir="partida">Siguiente: Punto de partida →</button></div>
+      </div>
+
+      <!-- 2. PUNTO DE PARTIDA -->
+      <div id="pestana-partida" class="pestana">
+        <div class="box etapa-punto-partida" style="border-color: var(--primary);">
+          <h2 class="section-title" style="margin-top:0;">✍️ Punto de partida</h2>
+          <p class="text-muted">Lo que escribas acá lo lee la IA cuando conversás con ella, para retomar tus ideas. También lo ve tu docente.</p>
+          <div class="alert info"><strong>Mecanismo elegido por el docente:</strong> producción autónoma antes de usar IA.</div>
+          <div class="evidencia-etapa" id="partida-bloque">
+            <div class="badge alumno">Punto de partida</div>
+            <h3 id="partida-titulo"></h3>
+            <p class="text-muted" id="partida-ayuda"></p>
+            <textarea aria-label="Tu punto de partida" id="partida-texto" rows="5" readonly placeholder="En la demostración no se escribe: elegí una de las frases de abajo."></textarea>
+            <div class="elegir" id="partida-opciones" role="group" aria-label="Elegí qué escribirías"></div>
+            <button type="button" class="ghost" id="partida-guardar" disabled>Guardar punto de partida</button>
+            <span class="badge" id="partida-ok" style="background:var(--success);color:white;" hidden>Guardada</span>
+          </div>
+        </div>
+        <div class="etapa-siguiente"><button type="button" class="secondary" data-ir="individual">Siguiente: Diálogo con la IA →</button></div>
+      </div>
+
+      <!-- 3. DIÁLOGO CON LA IA -->
+      <div id="pestana-individual" class="pestana">
+        <h2 class="section-title">💬 Diálogo con la IA</h2>
+        <div class="alert info" style="border-left:5px solid #6c5ce7;"><strong>Tu rol: asesor/a de Muebles del Sur.</strong> Tu asistente de IA te pregunta, anota lo que vas encontrando y te ayuda a pensar. Tu responsabilidad es diagnosticar con evidencia de las notas de campo y decidir qué recomendás. Conversá al menos cuatro intercambios.</div>
+        <div class="alert info" id="ia-pausada" style="display:none;"><strong>IA pausada en esta etapa.</strong> Primero guardá tu <a href="#partida" data-ir="partida">punto de partida</a>.</div>
+        <div class="comunicacion-2col">
+          <div class="box panel-ia-principal" style="border-color: var(--ia);">
+            <h3 style="color: var(--ia); margin: 0 0 8px 0;">🤖 Charla con la IA</h3>
+            <div id="chat-ia" class="chat-box" aria-live="polite"></div>
+            <div id="typing-ia" class="typing" style="display:none;"><span>La IA está pensando</span><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+            <div class="elegir" id="ia-opciones" role="group" aria-label="Elegí qué enviar"></div>
+            <p class="text-muted" id="ia-contador" style="margin:8px 0 0;"></p>
+            <p class="text-muted" style="margin:8px 0 0;font-size:.85rem;">Las respuestas de la IA pueden equivocarse: contrastalas con los datos de las notas de campo y pedile fundamentos.</p>
+          </div>
+          <div class="box panel-docente-secundario" style="border-color: var(--docente);">
+            <h3 style="color: var(--docente); margin-top: 0;">🧑‍🏫 Chat con el docente</h3>
+            <div id="chat-docente" class="chat-box" aria-live="polite"></div>
+            <div class="elegir" id="doc-opciones" role="group" aria-label="Elegí qué preguntarle al docente"></div>
+          </div>
+        </div>
+        <div class="etapa-siguiente"><button type="button" class="secondary" data-ir="debate">Siguiente: Debate grupal →</button></div>
+      </div>
+
+      <!-- 4. DEBATE GRUPAL -->
+      <div id="pestana-debate" class="pestana">
+        <h2 class="section-title">🌐 Debate grupal</h2>
+        <div class="box panel-debate" style="border-color: var(--warning);">
+          <div id="chat-grupal" class="chat-box" style="height:400px;background:white;" aria-live="polite"></div>
+          <div class="elegir" id="debate-opciones" role="group" aria-label="Elegí qué enviar a la clase"></div>
+        </div>
+        <div class="etapa-siguiente"><button type="button" class="secondary" data-ir="entrega">Siguiente: Entrega →</button></div>
+      </div>
+
+      <!-- 5. ENTREGA -->
+      <div id="pestana-entrega" class="pestana">
+        <h2 class="section-title" style="color: var(--primary);">📤 Entrega</h2>
+        <div class="box" style="border-color: var(--primary);">
+          <div class="alert info" id="entrega-bloqueada" style="display:none;">Antes de entregar, guardá tu punto de partida y conversá al menos cuatro intercambios con el asistente.</div>
+          <div class="evidencia-etapa" id="entrega-bloque">
+            <div class="badge" style="background:var(--primary);color:white;">Producción final propia</div>
+            <div id="guia-entrega" class="alert info" style="margin:10px 0;">
+              <strong>Antes de entregar, revisá que alguien que no leyó tu chat pueda entender:</strong>
+              <ol id="guia-lista" style="margin:6px 0 0 18px;padding:0;"></ol>
+            </div>
+            <textarea aria-label="Tu entrega final" id="texto-entrega" rows="12" readonly placeholder="En la demostración no se escribe: elegí una de las propuestas de abajo."></textarea>
+            <div class="elegir" id="entrega-opciones" role="group" aria-label="Elegí tu propuesta final"></div>
+            <button type="button" class="btn-block" id="btn-entregar" disabled style="margin-top:1rem;">📤 Enviar Trabajo Final</button>
+            <div class="alert info" id="entrega-ok" style="display:none;margin-top:1rem;"><span class="badge" style="background:var(--success);color:white;">Entrega guardada</span></div>
+          </div>
+
+          <div class="evidencia-etapa" id="reflexion-bloque" style="display:none;">
+            <div class="badge docente">Reflexión metacognitiva</div>
+            <h3>¿Cómo cambió tu razonamiento?</h3>
+            <p class="text-muted">Explicá qué idea modificaste, qué ayuda te resultó útil, cuál rechazaste y por qué. No resumas solamente el tema: describí tu proceso.</p>
+            <textarea aria-label="Reflexión metacognitiva" id="texto-reflexion" rows="6" readonly placeholder="Elegí una de las frases de abajo."></textarea>
+            <div class="elegir" id="reflexion-opciones" role="group" aria-label="Elegí tu reflexión"></div>
+            <button type="button" class="ghost" id="reflexion-guardar" disabled>Guardar reflexión</button>
+            <span class="badge" id="reflexion-ok" style="background:var(--success);color:white;" hidden>Guardada</span>
+          </div>
+
+          <div class="evidencia-etapa" id="comprobacion-bloque" style="display:none;">
+            <div class="badge" style="background:#6c5ce7;color:white;">Comprobación posterior sin IA</div>
+            <h3>Aplicá lo aprendido por tu cuenta</h3>
+            <p class="text-muted">Resolvé nuevamente el núcleo del problema o aplicá el criterio a una situación semejante. Esta respuesta debe escribirse sin consultar el chat.</p>
+            <div class="alert info"><strong>Situación:</strong> <span id="comprobacion-situacion"></span></div>
+            <textarea aria-label="Comprobación posterior sin IA" id="texto-comprobacion" rows="6" readonly placeholder="Sin volver al chat, elegí una de las respuestas de abajo."></textarea>
+            <div class="elegir" id="comprobacion-opciones" role="group" aria-label="Elegí tu respuesta"></div>
+            <button type="button" class="ghost" id="comprobacion-guardar" disabled>Guardar comprobación</button>
+            <span class="badge" id="comprobacion-ok" style="background:var(--success);color:white;" hidden>Recorrido completo</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- + REVISIÓN DE PARES -->
+      <div id="pestana-pares" class="pestana">
+        <h2 class="section-title">🤝 Revisión de Pares</h2>
+        <div class="box" style="border-color: var(--success);">
+          <h3 style="color: var(--success); margin-top: 0;">📥 Sobre tu trabajo: devoluciones recibidas</h3>
+          <p class="text-muted" style="margin-top:0;">Acá vas a ver lo que un compañero/a escribió sobre tu caso. Cuando el docente cierre su corrección, también aparecerá en este mismo espacio.</p>
+          <div id="coevaluaciones-recibidas" aria-live="polite"><em class="text-muted">Todavía no hay devoluciones. Aparecen después de tu entrega.</em></div>
+        </div>
+        <div class="box" style="border-color: var(--primary);">
+          <h3 style="color: var(--primary); margin-top: 0;">📤 Tu tarea: Evaluar a un compañero</h3>
+          <div class="comunicacion-2col">
+            <div>
+              <div style="padding:10px;background:var(--primary-light);border-radius:8px;margin-bottom:10px;">
+                <strong id="nombre-asignado" style="color: var(--primary);"></strong>
+                <button type="button" id="btn-cargar-par" class="ghost" style="float:right;padding:4px 8px;font-size:12px;">Cargar Historial</button>
+              </div>
+              <div id="charla-companero" class="chat-box" style="height:350px;"><em class="text-muted">Acá verás la actividad de tu compañero cuando el profesor te lo asigne.</em></div>
+            </div>
+            <div>
+              <h4 style="margin-top:0;">Rúbrica de Feedback</h4>
+              <label for="rubrica-tono">Respeto y Tono:</label>
+              <select id="rubrica-tono" disabled style="margin-bottom:12px;"><option>Excelente</option><option>Adecuado</option><option>A mejorar</option></select>
+              <label for="rubrica-utilidad">Utilidad del Feedback:</label>
+              <select id="rubrica-utilidad" disabled style="margin-bottom:12px;"><option>Muy útil (Da ideas y ejemplos)</option><option>Poco útil (Muy general)</option></select>
+              <label for="msg-evaluacion">Comentario Constructivo:</label>
+              <textarea id="msg-evaluacion" disabled readonly placeholder="Elegí un comentario de los de abajo." style="height:120px;margin-bottom:.5rem;"></textarea>
+              <div class="elegir" id="pares-opciones" role="group" aria-label="Elegí tu comentario"></div>
+              <button type="button" id="btn-enviar-eval" class="btn-block secondary" disabled>Enviar Evaluación</button>
+              <div id="coevaluaciones-enviadas" style="margin-top:12px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lo que vería el docente (solo en la demostración) -->
+      <div class="box" id="vista-docente" style="border-color: var(--docente);margin-top:2rem;" hidden>
+        <div class="badge docente">Solo en la demostración</div>
+        <h3 style="margin:8px 0 4px 0;color:var(--docente);">🧑‍🏫 Lo que vería tu docente</h3>
+        <p class="text-muted" style="margin-top:0;">Este es el tipo de evidencias que la IA le señala al docente en su panel, a medida que avanzás. No hay nota: el docente interpreta y califica.</p>
+        <ul id="vista-lista" style="margin:0;padding-left:20px;"></ul>
+        <p class="text-muted" id="vista-lectura" style="margin:10px 0 0;"></p>
+        <div class="etapa-siguiente"><button type="button" class="secondary" id="otra-vez" hidden>Probar de nuevo</button></div>
+      </div>
+    </section>
+
+    <footer style="text-align:center;padding:24px 0 8px;" class="text-muted">
+      Demostración con datos ficticios. No evalúa ni registra a nadie. Como cualquier sitio, el servidor guarda la dirección IP en sus registros técnicos.
+      <a href="{{ url_for('privacidad_sitio') }}">Privacidad del sitio</a> · <a href="{{ url_for('presentacion') }}">Presentación</a>
+    </footer>
+    <noscript><p class="alert info">Esta demostración necesita JavaScript para funcionar.</p></noscript>
+  </div>
+  <script src="{{ url_for('static', filename='demo.js') }}?v=20261121d" defer></script>
+</body>
+</html>

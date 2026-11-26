@@ -16,7 +16,7 @@ def _texto(nombre):
 class AvisoCoevaluacionTests(unittest.TestCase):
     def test_version_nueva_del_aviso(self):
         self.assertNotIn(privacy.NOTICE_VERSION, ("2026-09-30.10", "2026-10-12.1"))
-        self.assertIn("28 de octubre de 2026", _texto("privacidad.html"))
+        self.assertIn("21 de noviembre de 2026", _texto("privacidad.html"))
 
     def test_el_aviso_informa_lo_que_lee_el_compañero(self):
         aviso = _texto("privacidad.html")

@@ -14,6 +14,7 @@ import db_backend  # noqa: E402
 
 db_backend.DATABASE_URL = ""
 
+os.environ["ANALISIS_POR_ESTUDIANTE"] = "1"  # estas pruebas usan esas funciones
 _ENTORNO = dict(os.environ)
 import app as A  # noqa: E402
 
@@ -80,6 +81,43 @@ class JuicioDocenteTests(unittest.TestCase):
 
     def url(self):
         return f"/api/docente/juicio/{ALUMNO}?session_id={self.sid}"
+
+    def test_con_la_llave_apagada_no_se_analiza_por_estudiante(self):
+        a = self.cliente("a@x.edu")
+        rutas = [("GET", f"/api/docente/analizar/{ALUMNO}?session_id={self.sid}"),
+                 ("GET", f"/api/docente/sugerir_evaluacion_integral/{ALUMNO}?session_id={self.sid}"),
+                 ("GET", f"/api/docente/sugerir_devolucion/{ALUMNO}?session_id={self.sid}"),
+                 ("GET", self.url()), ("POST", self.url())]
+        with patch.dict(os.environ, {"ANALISIS_POR_ESTUDIANTE": "0"}):
+            with patch.object(A.client.chat.completions, "create", side_effect=AssertionError("no debe llamar a la IA")):
+                for metodo, ruta in rutas:
+                    r = a.open(ruta, method=metodo, json={"mensaje": "hola"} if metodo == "POST" else None)
+                    self.assertEqual(r.status_code, 403, ruta)
+                    self.assertTrue(r.get_json()["desactivado_por_instalacion"], ruta)
+        with patch.dict(os.environ, {"ANALISIS_POR_ESTUDIANTE": "1"}):
+            self.assertEqual(a.get(self.url()).status_code, 200)
+
+    def test_el_panel_docente_oculta_las_funciones_si_la_llave_esta_apagada(self):
+        a = self.cliente("a@x.edu")
+        marcas = ("analizarAlumno()", "sugerirEvaluacionIntegralV8()", "sugerirDevolucionDocenteV2()", 'id="panel-juicio"', "enviarJuicio()")
+        with patch.dict(os.environ, {"ANALISIS_POR_ESTUDIANTE": "0"}):
+            html = a.get("/docente").get_data(as_text=True)
+            for marca in marcas:
+                self.assertNotIn(marca, html, marca)
+            self.assertIn("desactivado en esta instalación", html)
+        with patch.dict(os.environ, {"ANALISIS_POR_ESTUDIANTE": "1"}):
+            html = a.get("/docente").get_data(as_text=True)
+            for marca in marcas:
+                self.assertIn(marca, html, marca)
+            self.assertNotIn("desactivado en esta instalación", html)
+
+    def test_la_llave_viene_apagada_de_fabrica(self):
+        import analisis_estudiante
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("ANALISIS_POR_ESTUDIANTE", None)
+            self.assertFalse(analisis_estudiante.activo())
+            self.assertTrue(analisis_estudiante.bloqueada("/api/docente/juicio/x"))
+            self.assertFalse(analisis_estudiante.bloqueada("/api/docente/analizar_grupal"))
 
     def test_pregunta_guarda_turnos_y_usa_contexto_minimizado(self):
         a = self.cliente("a@x.edu")

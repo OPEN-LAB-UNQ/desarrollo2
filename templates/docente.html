@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <title>Panel Docente</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=clase-vivo-20261028">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=a11y-20261121">
     <script src="{{ url_for('static',filename='vendor/socket.io-4.7.2.min.js') }}"></script>
     <script src="{{ url_for('static',filename='vendor/marked-15.0.12.min.js') }}"></script>
-    <script src="{{ url_for('static',filename='vendor/purify-3.0.6.min.js') }}"></script>
+    <script src="{{ url_for('static',filename='vendor/purify-3.5.0.min.js') }}"></script>
     <script src="{{ url_for('static',filename='vendor/chart-4.5.1.umd.js') }}"></script>
     <script src="{{ url_for('static',filename='vendor/html2pdf-0.10.1.bundle.min.js') }}"></script>
   <style>
@@ -34,7 +34,7 @@
         <ul>
           <li>Alertas y resumen de tu actividad.</li>
           <li>Chat con cada estudiante y su diálogo con la IA.</li>
-          <li>Lectura pedagógica y juicio docente con la IA.</li>
+{% if analisis_estudiante_activo %}          <li>Lectura pedagógica y juicio docente con la IA.</li>{% endif %}
           <li>Entrega final y evaluación.</li>
           <li>Debate grupal.</li>
           <li>Caso de tu actividad, docentes, enlace para invitar estudiantes y bibliografía de marco.</li>
@@ -194,10 +194,10 @@
                     </div>
                 </div>
 
-                <div style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
-                    <input type="text" id="analisis-foco" placeholder="🎯 Foco del análisis (ej: riesgos, actitud...)" style="flex: 1;">
+{% if analisis_estudiante_activo %}                <div style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
+                    <input aria-label="Foco del análisis" type="text" id="analisis-foco" placeholder="🎯 Foco del análisis (ej: riesgos, actitud...)" style="flex: 1;">
                     <button type="button" onclick="analizarAlumno()" class="secondary" id="btn-analizar">✨ Analizar Historial</button>
-                </div>
+                </div>{% else %}<p class="text-muted" style="margin-top:15px;">El análisis con IA del recorrido de cada estudiante está desactivado en esta instalación.</p>{% endif %}
             </div>
 
             <div class="box trabajos-colapsable cerrado" id="trabajos-colapsable" style="border-color: var(--ia); background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 70%);">
@@ -230,7 +230,7 @@
                     <div class="quick-nav ficha-links" style="margin-top:12px;">
                         <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-chats')">💬 Interacción</button>
                         <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-analisis')">🧠 Diagnóstico</button>
-                        <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-juicio')">⚖️ Juicio docente</button>
+{% if analisis_estudiante_activo %}                        <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-juicio')">⚖️ Juicio docente</button>{% endif %}
                         <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-entrega-final')">📤 Entrega</button>
                         <button type="button" class="quick-card" onclick="irASeccionAlumno('chat-pares')">🤝 Pares</button>
                         <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-evaluacion-docente')">🧾 Evaluación</button>
@@ -246,7 +246,7 @@
                         <h3 style="color: var(--docente); margin-top: 0;">🧑‍🏫 Chat Docente</h3>
                         <div id="chat-docente" class="chat-box"></div>
                         <div class="chat-inputs">
-                            <input id="msg-docente" type="text" placeholder="Escribile al estudiante (si hay coevaluación, lo lee también quien lo revisa)...">
+                            <input aria-label="Mensaje al estudiante" id="msg-docente" type="text" placeholder="Escribile al estudiante (si hay coevaluación, lo lee también quien lo revisa)...">
                             <button type="button" class="warning" onclick="sendDocente()">Enviar</button>
                         </div>
                     </div>
@@ -262,7 +262,7 @@
                             <small class="text-muted" id="como-ia-estado" style="flex-basis:100%;">Apagado. Al prenderlo, cada estudiante de la actividad ve un aviso de que podés responder en lugar de la IA, sin saber cuándo.</small>
                         </div>
                         <div class="chat-inputs" id="como-ia-inputs" style="display:none;">
-                            <input id="msg-dios" type="text" placeholder="🎭 Escribí como IA...">
+                            <input aria-label="Escribir como si fueras la IA" id="msg-dios" type="text" placeholder="🎭 Escribí como IA...">
                             <button type="button" class="secondary" onclick="sendModoDios()">Enviar</button>
                         </div>
                     </div>
@@ -280,9 +280,9 @@
                             </div>
                             <div style="font-weight:800; color:var(--success); margin:8px 0;">Nota coevaluación: <span id="coeval-total">0</span> / 10</div>
                             <label style="font-weight:600;">Devolución sobre su coevaluación</label>
-                            <textarea id="coeval-devolucion" rows="3" style="margin:6px 0 10px 0;" placeholder="Qué hizo bien al evaluar y qué podría mejorar al dar feedback."></textarea>
+                            <textarea aria-label="Devolución sobre su coevaluación" id="coeval-devolucion" rows="3" style="margin:6px 0 10px 0;" placeholder="Qué hizo bien al evaluar y qué podría mejorar al dar feedback."></textarea>
                             <label style="font-weight:600;">Notas internas</label>
-                            <textarea id="coeval-observaciones" rows="2" style="margin:6px 0 10px 0;"></textarea>
+                            <textarea aria-label="Notas internas de la coevaluación" id="coeval-observaciones" rows="2" style="margin:6px 0 10px 0;"></textarea>
                             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                                 <button type="button" onclick="guardarEvaluacionCoevalDocente('borrador')" class="ghost">💾 Guardar borrador</button>
                                 <button type="button" onclick="guardarEvaluacionCoevalDocente('cerrada')" style="background:var(--success);">✅ Cerrar evaluación de coevaluación</button>
@@ -298,16 +298,16 @@
                     <div id="analisis-contenido"></div>
                 </div>
 
-<div id="panel-juicio" style="display: none; border: 1px solid #6c5ce7; border-radius: var(--radius-sm, 8px); padding: 12px 14px; margin-bottom: 15px; background: #faf9ff;">
+{% if analisis_estudiante_activo %}<div id="panel-juicio" style="display: none; border: 1px solid #6c5ce7; border-radius: var(--radius-sm, 8px); padding: 12px 14px; margin-bottom: 15px; background: #faf9ff;">
                     <h3 style="color: #4b3fb8; margin: 0 0 4px 0;">⚖️ Juicio docente: conversar con la IA sobre este recorrido</h3>
                     <p class="text-muted" style="font-size:.85rem; margin:0 0 10px 0;">La IA tiene delante el caso, la rúbrica, las evidencias, el diálogo (completo, salvo en recorridos muy largos, y entonces lo avisa), la entrega y, si existe, la reconstrucción de Rebuild. Sirve para examinar evidencias y contrastar tu lectura; no pone nota ni reemplaza tu criterio. Se filtran identificadores y el diálogo queda registrado para el equipo docente de la actividad.</p>
                     <div id="juicio-mensajes" style="display:flex; flex-direction:column; gap:8px; max-height: 420px; overflow:auto;"></div>
                     <div style="display:flex; gap:10px; align-items:flex-start; margin-top:10px;">
-                        <textarea id="juicio-input" rows="2" placeholder="Ej.: ¿Qué evidencia hay de que contrastó fuentes? ¿Mi lectura de la entrega se sostiene con el diálogo?" style="flex:1;"></textarea>
+                        <textarea aria-label="Tu mensaje para la IA sobre este estudiante" id="juicio-input" rows="2" placeholder="Ej.: ¿Qué evidencia hay de que contrastó fuentes? ¿Mi lectura de la entrega se sostiene con el diálogo?" style="flex:1;"></textarea>
                         <button type="button" id="btn-juicio" onclick="enviarJuicio()">Preguntar</button>
                     </div>
                     <div style="margin-top:6px;"><button type="button" class="ghost" onclick="reiniciarJuicio()" style="font-size:.85rem;">Empezar de nuevo</button></div>
-                </div>
+                </div>{% endif %}
 
                 <h3 class="flujo-docente-titulo">3. Evidencias del proceso</h3>
 <div id="panel-grafico" class="solo-avanzado" style="display: none; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px;">
@@ -360,15 +360,15 @@
                         <div style="margin:10px 0; font-weight:800; color:#6c5ce7; font-size: 1.2rem;">Puntaje total: <span id="eval-total">0</span> / <span id="eval-max">10</span><span id="eval-nota10"></span><small id="eval-modo" style="display:block"></small></div>
                         
                         <label style="font-weight:600;">Devolución al estudiante</label>
-                        <textarea id="eval-devolucion" rows="4" style="margin:6px 0 10px 0;"></textarea>
+                        <textarea aria-label="Devolución al estudiante" id="eval-devolucion" rows="4" style="margin:6px 0 10px 0;"></textarea>
                         
                         <label style="font-weight:600;">Notas internas</label>
-                        <textarea id="eval-observaciones" rows="2" style="margin:6px 0 10px 0;"></textarea>
+                        <textarea aria-label="Notas internas de la evaluación" id="eval-observaciones" rows="2" style="margin:6px 0 10px 0;"></textarea>
                         <input type="hidden" id="eval-sugerencia-ia" value="">
 
                         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px;">
-                            <button type="button" onclick="sugerirEvaluacionIntegralV8()" class="ghost" style="color:#7950f2; border-color: #7950f2;">🤖 Evidencias por criterio (IA)</button>
-                            <button type="button" onclick="sugerirDevolucionDocenteV2()" class="ghost" style="color:#6c5ce7; border-color: #6c5ce7;">✨ Sugerir Devolución IA</button>
+{% if analisis_estudiante_activo %}                            <button type="button" onclick="sugerirEvaluacionIntegralV8()" class="ghost" style="color:#7950f2; border-color: #7950f2;">🤖 Evidencias por criterio (IA)</button>{% endif %}
+{% if analisis_estudiante_activo %}                            <button type="button" onclick="sugerirDevolucionDocenteV2()" class="ghost" style="color:#6c5ce7; border-color: #6c5ce7;">✨ Sugerir Devolución IA</button>{% endif %}
                             <button type="button" onclick="guardarEvaluacionDocenteV2('borrador')" class="ghost">💾 Guardar borrador</button>
                             <button type="button" onclick="reabrirEvaluacionDocenteV81()" class="ghost" style="color:var(--docente); border-color: var(--docente);">🔓 Reabrir cerrada</button>
                             <button type="button" onclick="guardarEvaluacionDocenteV2('cerrada')" style="background:#6c5ce7;">✅ Cerrar evaluación</button>
@@ -399,7 +399,7 @@
         <div class="box" style="border-color: var(--warning);">
             <div id="chat-grupal" class="chat-box" style="height: 350px; background: white;" aria-live="polite"></div>
             <div class="chat-inputs">
-              <input id="msg-grupal" type="text" placeholder="Mensaje para toda la clase...">
+              <input aria-label="Mensaje para toda la clase" id="msg-grupal" type="text" placeholder="Mensaje para toda la clase...">
               <button type="button" class="warning" onclick="enviarGrupal()">Enviar a Todos</button>
             </div>
             <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px; text-align: right;">
@@ -415,11 +415,11 @@
                 <button type="button" class="ghost" onclick="cargarCoevaluacionesAsignadas()">🔄 Ver asignaciones hechas</button>
             </div>
             <div style="display:flex; gap:10px; align-items:center; flex-wrap: wrap; margin-top: 10px;">
-                <select id="sel-evaluador" style="flex: 1; min-width: 200px;"></select>
+                <select aria-label="Estudiante que evalúa" id="sel-evaluador" style="flex: 1; min-width: 200px;"></select>
                 <span class="text-muted" style="font-weight: bold;">revisa a ➡️</span>
                 <input type="number" id="minutos-eval" value="30" style="width: 70px; text-align: center;" title="Minutos">
                 <span class="text-muted" style="font-weight: bold;">min</span>
-                <select id="sel-evaluado" style="flex: 1; min-width: 200px;"></select>
+                <select aria-label="Estudiante evaluado" id="sel-evaluado" style="flex: 1; min-width: 200px;"></select>
                 <button type="button" onclick="asignarPar()">Asignar Tarea</button>
             </div>
             <div id="tabla-coevaluaciones-asignadas" style="margin-top:16px;">
@@ -443,7 +443,7 @@
             {% if es_admin %}
             <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:12px; margin-bottom:1.5rem;">
                 <form method="POST" action="{{ url_for('docente_activar_caso') }}" style="display:flex; gap:10px;">
-                    <select name="caso_id" style="flex:1;">
+                    <select aria-label="Caso" name="caso_id" style="flex:1;">
                         {% for caso in casos %}<option value="{{ caso.id }}" {% if caso_activo and caso.id == caso_activo.id %}selected{% endif %}>{{ caso.titulo }}</option>{% endfor %}
                     </select>
                     <button type="submit">Usar como defecto</button>
@@ -479,23 +479,23 @@
                 <div class="comunicacion-2col" style="margin-bottom: 1rem;">
                     <div>
                         <label>Título del caso</label>
-                        <input type="text" name="titulo" id="caso_titulo" value="{{ caso_activo.titulo if caso_activo else '' }}">
+                        <input aria-label="Título del caso" type="text" name="titulo" id="caso_titulo" value="{{ caso_activo.titulo if caso_activo else '' }}">
                     </div>
                     <div>
                         <label>Eje / tema</label>
-                        <input type="text" name="eje" id="caso_eje" value="{{ caso_activo.eje if caso_activo else '' }}">
+                        <input aria-label="Eje o tema" type="text" name="eje" id="caso_eje" value="{{ caso_activo.eje if caso_activo else '' }}">
                     </div>
                 </div>
                 <label>Descripción</label>
-                <textarea name="descripcion" id="caso_descripcion" rows="4" style="margin-bottom:1rem;">{{ caso_activo.descripcion if caso_activo else '' }}</textarea>
+                <textarea aria-label="Descripción del caso" name="descripcion" id="caso_descripcion" rows="4" style="margin-bottom:1rem;">{{ caso_activo.descripcion if caso_activo else '' }}</textarea>
                 <label>Consigna para estudiantes</label>
-                <textarea name="consigna" id="caso_consigna" rows="3" style="margin-bottom:1rem;">{{ caso_activo.consigna if caso_activo else '' }}</textarea>
+                <textarea aria-label="Consigna para estudiantes" name="consigna" id="caso_consigna" rows="3" style="margin-bottom:1rem;">{{ caso_activo.consigna if caso_activo else '' }}</textarea>
                 <label>Preguntas guía</label>
-                <textarea name="preguntas_guia" id="caso_preguntas" rows="3" style="margin-bottom:1rem;">{{ caso_activo.preguntas_guia if caso_activo else '' }}</textarea>
+                <textarea aria-label="Preguntas guía" name="preguntas_guia" id="caso_preguntas" rows="3" style="margin-bottom:1rem;">{{ caso_activo.preguntas_guia if caso_activo else '' }}</textarea>
                 <label>Instrucciones IA</label>
-                <textarea name="prompt_ia" id="caso_prompt_ia" rows="3" style="margin-bottom:1rem;">{{ caso_activo.prompt_ia if caso_activo else '' }}</textarea>
+                <textarea aria-label="Instrucciones para la IA" name="prompt_ia" id="caso_prompt_ia" rows="3" style="margin-bottom:1rem;">{{ caso_activo.prompt_ia if caso_activo else '' }}</textarea>
                 <label>Rúbrica</label>
-                <textarea name="rubrica" id="caso_rubrica" rows="3" style="margin-bottom:1rem;">{{ caso_activo.rubrica if caso_activo else '' }}</textarea>
+                <textarea aria-label="Rúbrica" name="rubrica" id="caso_rubrica" rows="3" style="margin-bottom:1rem;">{{ caso_activo.rubrica if caso_activo else '' }}</textarea>
                 
                 {% if es_admin or caso_editable %}
                 <div style="display:flex; justify-content: space-between; align-items: center;">
@@ -553,7 +553,7 @@
             <p class="text-muted">Quienes figuran acá pueden ver y acompañar esta actividad. El responsable puede sumar o quitar codocentes; la cuenta docente tiene que existir.</p>
             <ul id="lista-docentes-actividad"><li class="text-muted">Cargando…</li></ul>
             <div id="docentes-actividad-admin" style="display:none; gap:10px; flex-wrap:wrap; align-items:center;">
-                <input id="docente-nuevo-correo" type="email" placeholder="correo@institucion.edu" autocomplete="off" style="min-width:260px;">
+                <input aria-label="Correo del docente a sumar" id="docente-nuevo-correo" type="email" placeholder="correo@institucion.edu" autocomplete="off" style="min-width:260px;">
                 <button type="button" onclick="agregarCodocente()">Agregar codocente</button>
             </div>
             <p id="docentes-actividad-estado" class="text-muted"></p>
@@ -578,17 +578,27 @@
             <div style="display:flex;gap:10px;flex-wrap:wrap;"><button type="button" onclick="guardarCodigoAcceso()">Guardar acceso</button><button type="button" class="ghost" onclick="regenerarCodigoAcceso()">Generar otro código</button></div>
         </div>
 
+        <h2 class="section-title">🎙️ Voz</h2>
+        <div class="box" id="voz-docente" style="border-color: var(--ia);">
+            <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;">
+                <input type="checkbox" id="voz-check" disabled style="width:auto;margin-top:5px;">
+                <span>Permitir que los estudiantes de esta actividad <strong>dicten por voz</strong> y <strong>escuchen</strong> las respuestas.</span>
+            </label>
+            <p class="text-muted" id="voz-estado" style="margin:8px 0 0;">Cargando…</p>
+            <p class="text-muted" style="margin:8px 0 0;">El dictado pasa el audio a texto en el servidor con un proveedor de IA (OpenAI). Desarrollo2 no guarda el audio: solo queda el texto que el estudiante decide enviar, y puede revisarlo antes. La lectura en voz alta la hace el navegador, sin enviar el texto a ningún servicio. No se analiza la voz de nadie.</p>
+        </div>
+
         <h2 class="section-title solo-avanzado">🧠 Configuración de IA</h2>
         <div class="box solo-avanzado" style="border-color: var(--ia);">
             <form method="POST" action="/docente">
                 <div class="comunicacion-2col">
                     <div>
                         <label style="color: var(--ia); font-weight: 700;">🤖 IA de Acompañamiento <small style="font-weight:400;">(instrucciones extra, solo para esta actividad)</small>:</label>
-                        <textarea name="prompt_marco" rows="4">{{ prompt_marco }}</textarea>
+                        <textarea aria-label="IA de acompañamiento: instrucciones extra para esta actividad" name="prompt_marco" rows="4">{{ prompt_marco }}</textarea>
                     </div>
                     <div>
                         <label style="color: var(--docente); font-weight: 700;">⚖️ IA Evaluadora de Pares:</label>
-                        <textarea name="prompt_coevaluacion" rows="4">{{ prompt_coevaluacion }}</textarea>
+                        <textarea aria-label="IA evaluadora de pares" name="prompt_coevaluacion" rows="4">{{ prompt_coevaluacion }}</textarea>
                     </div>
                 </div>
                 <button type="submit" class="secondary" style="margin-top: 15px;">💾 Guardar Configuración IA</button>
@@ -630,9 +640,11 @@
 
   </div>
 
-  <script src="{{ url_for('static', filename='js/docente_core.js') }}?v=ia-elegida-20261028"></script>
+  <script src="{{ url_for('static', filename='js/docente_core.js') }}?v=actividad-inicial-20261126"></script>
+  <script src="{{ url_for('static', filename='js/docente_voz.js') }}?v=voz-20261121" defer></script>
   <script src="{{ url_for('static', filename='js/chat_sync.js') }}?v=chat-fix-20260907"></script>
   <p style="text-align:center;padding:16px"><a href="/rebuild">Rebuild · Configurar reconstrucción opcional</a></p>
 {% include '_browser_privacy.html' %}
+<script src="{{ url_for('static', filename='js/security_actions.js') }}"></script>
 </body>
 </html>

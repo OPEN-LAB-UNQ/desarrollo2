@@ -2,15 +2,17 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Alumno – Chat IA</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=etapas2-20261027">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=a11y-20261121">
   <script src="{{ url_for('static',filename='vendor/socket.io-4.7.2.min.js') }}"></script>
   <script src="{{ url_for('static',filename='vendor/marked-15.0.12.min.js') }}"></script>
-  <script src="{{ url_for('static',filename='vendor/purify-3.0.6.min.js') }}"></script>
+  <script src="{{ url_for('static',filename='vendor/purify-3.5.0.min.js') }}"></script>
 </head>
 <body class="ux-aula-v2">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
 {% include '_privacy_notice.html' %}
-  <div class="page">
+  <div class="page" id="contenido" role="main" tabindex="-1">
     <div class="header-panel" style="flex-wrap:wrap;gap:12px;">
         <h1 style="margin: 0; font-size: 24px; overflow-wrap:anywhere; min-width:0;">Área de Trabajo - {{ username }}</h1>
         <a href="/cuenta/clave" class="badge docente">Cambiar contraseña</a>
@@ -47,8 +49,8 @@
             <div style="display:flex; justify-content:space-between; gap:14px; align-items:center; flex-wrap:wrap;">
                 <div>
                     <div class="badge ia">Guía de la actividad</div>
-                    <h2 style="margin:8px 0 4px 0; color:var(--ia);">{% if es_caso_emprendedorismo %}Una actividad en tres pasos{% else %}Antes de empezar: cómo trabajar con la IA{% endif %}</h2>
-                    <p class="text-muted" style="margin:0;">{% if es_caso_emprendedorismo %}Escribí una idea inicial, conversá con al menos tres actores y presentá una propuesta breve.{% else %}Leé los pasos, conversá con la IA desde tu usuario y después entregá una carilla con tus propuestas.{% endif %}</p>
+                    <h2 style="margin:8px 0 4px 0; color:var(--ia);">{% if es_caso_emprendedorismo or es_caso_origen_cercano_2 %}Una actividad en tres pasos{% elif es_caso_galvan %}Una actividad en cuatro pasos{% else %}Antes de empezar: cómo trabajar con la IA{% endif %}</h2>
+                    <p class="text-muted" style="margin:0;">{% if es_caso_emprendedorismo %}Escribí una idea inicial, conversá con al menos tres actores y presentá una propuesta breve.{% elif es_caso_origen_cercano_2 %}Escribí tu punto de partida, conversá con al menos cuatro actores (Camila y el gerente de compras son obligatorios) y presentá una propuesta con números, negociación y plan.{% elif es_caso_galvan %}Escribí tu punto de partida, entrevistá a Aldo, a Lucía y a Rubén, analizá las opciones y entregá la estrategia elegida con un plan para el primer año.{% else %}Leé los pasos, conversá con la IA desde tu usuario y después entregá una carilla con tus propuestas.{% endif %}</p>
                 </div>
                 {% if not es_caso_emprendedorismo %}<a href="{{ url_for('alumno_guia') }}" class="quick-card" style="text-decoration:none; min-width:190px; justify-content:center;">Ver guía paso a paso</a>{% endif %}
             </div>
@@ -134,9 +136,9 @@
 
             <div class="evidencia-etapa {% if recorrido.inicial %}completa{% endif %}">
                 <div class="badge alumno">Punto de partida {% if recorrido.mecanismo != 'produccion_previa' %}(opcional){% endif %}</div>
-                <h3>{% if es_caso_direccion_general %}Tu encuadre inicial como Director/a General{% elif es_caso_emprendedorismo %}Tu diagnóstico emprendedor inicial{% else %}Tu primera interpretación{% endif %}</h3>
-                <p class="text-muted">{% if es_caso_direccion_general %}Antes de escuchar a las áreas, definí qué debe comprender y gobernar la Dirección General, qué decisiones aparecen y qué información necesitás del comité ejecutivo.{% elif es_caso_emprendedorismo %}Antes de consultar a los actores, explicá cuál creés que es el problema prioritario de Origen Cercano, qué supuesto estás haciendo y qué información te falta.{% else %}Escribí qué entendés del problema, una posible explicación y qué dato te falta.{% endif %} {% if recorrido.mecanismo == 'produccion_previa' %}Hacelo antes de abrir la IA: esta versión será tu línea de base y no podrá editarse.{% endif %}</p>
-                <textarea id="evidencia-inicial" rows="6" {% if recorrido.inicial %}readonly{% endif %} placeholder="{% if es_caso_direccion_general %}Como Director/a General, considero que...{% elif es_caso_emprendedorismo %}Nuestro problema prioritario parece ser...{% else %}Mi interpretación inicial es...{% endif %}">{{ evidencias.produccion_inicial or '' }}</textarea>
+                <h3>{% if es_caso_direccion_general %}Tu encuadre inicial como Director/a General{% elif es_caso_emprendedorismo %}Tu diagnóstico emprendedor inicial{% elif es_caso_origen_cercano_2 %}Tu diagnóstico inicial{% elif es_caso_galvan %}Tu encuadre inicial como Director/a General{% else %}Tu primera interpretación{% endif %}</h3>
+                <p class="text-muted">{% if es_caso_direccion_general %}Antes de escuchar a las áreas, definí qué debe comprender y gobernar la Dirección General, qué decisiones aparecen y qué información necesitás del comité ejecutivo.{% elif es_caso_emprendedorismo %}Antes de consultar a los actores, explicá cuál creés que es el problema prioritario de Origen Cercano, qué supuesto estás haciendo y qué información te falta.{% elif es_caso_origen_cercano_2 %}Antes de consultar a los actores, escribí cuál creés que es el problema principal de Origen Cercano seis meses después y qué sesgo ves en la mirada de Lucía y en la de Camila.{% elif es_caso_galvan %}Antes de entrevistar a Aldo, a Lucía y a Rubén, escribí cuál creés que es el problema real (tecnológico, de sucesión o de canal) y qué opción elegirías hoy con lo que sabés.{% else %}Escribí qué entendés del problema, una posible explicación y qué dato te falta.{% endif %} {% if recorrido.mecanismo == 'produccion_previa' %}Hacelo antes de abrir la IA: esta versión será tu línea de base y no podrá editarse.{% endif %}</p>
+                <textarea aria-label="Tu punto de partida" id="evidencia-inicial" rows="6" {% if recorrido.inicial %}readonly{% endif %} placeholder="{% if es_caso_direccion_general %}Como Director/a General, considero que...{% elif es_caso_emprendedorismo %}Nuestro problema prioritario parece ser...{% elif es_caso_origen_cercano_2 %}El problema principal es... En la mirada de Lucía veo... En la de Camila veo...{% elif es_caso_galvan %}El problema real es... Hoy elegiría la opción... porque...{% else %}Mi interpretación inicial es...{% endif %}">{{ evidencias.produccion_inicial or '' }}</textarea>
                 {% if not recorrido.inicial %}<button type="button" class="ghost" onclick="guardarEvidencia('inicial')">Guardar punto de partida</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Guardada</span>{% endif %}
             </div>
         </div>
@@ -149,9 +151,10 @@
         <div class="box panel-debate" style="border-color: var(--warning);">
             <div id="chat-grupal" class="chat-box" style="height: 400px; background: white;" aria-live="polite"></div>
             <div class="chat-inputs">
-              <input id="msg-grupal" type="text" placeholder="Escribí un mensaje para debatir con la clase...">
+              <input aria-label="Mensaje para la clase" id="msg-grupal" type="text" placeholder="Escribí un mensaje para debatir con la clase...">
               <button type="button" class="warning" onclick="enviarGrupal()">Enviar a Todos</button>
             </div>
+            <p class="text-muted aviso-datos-sensibles" style="margin:6px 0 0; font-size:.85rem;">🔒 Lo que escribas lo ve toda la clase y puede analizarse con IA: no incluyas datos sensibles ni de otras personas.</p>
         </div>
         <div class="etapa-siguiente"><button type="button" class="secondary" onclick="abrirPestanaDesdeRecorrido('entrega')">Siguiente: Entrega →</button></div>
     </div>
@@ -162,6 +165,10 @@
         <div class="alert info" style="border-left:5px solid #6c5ce7;"><strong>Tu rol: Director/a General de TecnoSur.</strong> Vos elegís con qué integrante del comité querés hablar en cada momento y podés cambiarlo antes de cualquier mensaje. Tu responsabilidad es conducir las conversaciones, pedir fundamentos y después integrar una decisión propia.</div>
         {% elif es_caso_emprendedorismo %}
         <div class="alert info" style="border-left:5px solid #6c5ce7;"><strong>Tu rol: conducción de Origen Cercano.</strong> Vos elegís con qué actor querés conversar en cada momento y podés cambiarlo antes de cualquier mensaje. Tu responsabilidad es investigar, pedir evidencia, revisar los números y construir una decisión emprendedora propia.</div>
+        {% elif es_caso_origen_cercano_2 %}
+        <div class="alert info" style="border-left:5px solid #6c5ce7;"><strong>Tu rol: conducción de Origen Cercano, seis meses después.</strong> Conversá con al menos cuatro actores; Camila (Finanzas) y el gerente de compras de la empresa cliente son obligatorios. Elegí en «¿Con quién querés conversar ahora?» a quién le escribís: responde solo ese actor. Pedí los datos que necesitás para tus cuentas y para preparar la negociación.</div>
+        {% elif es_caso_galvan %}
+        <div class="alert info" style="border-left:5px solid #6c5ce7;"><strong>Tu rol: Director/a General de Distribuidora Galván.</strong> Entrevistá a Aldo, a Lucía y a Rubén. Elegí en «¿Con quién querés conversar ahora?» a quién le escribís: responde solo ese actor. Los datos que deciden el caso hay que conseguirlos preguntando.</div>
         {% endif %}
         {% if recorrido and not recorrido.ia_habilitada %}
         <div class="alert info"><strong>IA pausada en esta etapa.</strong> {% if recorrido.mecanismo == 'produccion_previa' and not recorrido.inicial %}Primero guardá tu <a href="#partida" onclick="abrirPestanaDesdeRecorrido('partida');return false;">punto de partida</a>.{% elif recorrido.retencion_pendiente %}Completá la comprobación de retención habilitada sin consultar el chat.{% else %}Completá la reflexión y la comprobación posterior sin asistencia; después podrás volver al chat.{% endif %}</div>
@@ -192,27 +199,29 @@
                 <label for="interlocutor-caso" style="display:block;margin:4px 0 12px;color:var(--ia);font-weight:700;">
                     ¿Con quién querés conversar ahora?
                     <select id="interlocutor-caso" style="width:100%;margin-top:6px;">
-                        {% for interlocutor in interlocutores_caso %}<option value="{{ interlocutor.id }}">{{ interlocutor.label }}</option>{% endfor %}
+                        {% for interlocutor in interlocutores_caso %}<option value="{{ interlocutor.id }}"{% if interlocutor.id == interlocutor_actual %} selected{% endif %}>{{ interlocutor.label }}</option>{% endfor %}
                     </select>
-                    <small class="text-muted">La IA mantendrá exclusivamente esa perspectiva durante el turno. Podés cambiar de interlocutor cuando quieras.</small>
+                    <small class="text-muted">Responde solo el actor que elijas acá, aunque en tu mensaje nombres a otro. Podés cambiarlo antes de cada mensaje.</small>
                 </label>
                 {% endif %}
                 <div id="chat-ia" class="chat-box" aria-live="polite"></div>
                 <div id="typing-ia" class="typing" style="display: none;"><span>La IA está pensando</span><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
                 <div class="chat-inputs">
-                    <input id="msg-ia" type="text" placeholder="{% if es_caso_direccion_general %}Respondé como Director/a General...{% elif es_caso_emprendedorismo %}Consultá al actor seleccionado...{% else %}Preguntale a la IA...{% endif %}" {% if recorrido and not recorrido.ia_habilitada %}disabled{% endif %}>
+                    <input aria-label="Tu mensaje para la IA" id="msg-ia" type="text" placeholder="{% if es_caso_direccion_general or es_caso_galvan %}Respondé como Director/a General...{% elif es_caso_emprendedorismo or es_caso_origen_cercano_2 %}Consultá al actor seleccionado...{% else %}Preguntale a la IA...{% endif %}" {% if recorrido and not recorrido.ia_habilitada %}disabled{% endif %}>
                     <button type="button" class="secondary" id="btn-ia" {% if recorrido and not recorrido.ia_habilitada %}disabled{% endif %}>Enviar</button>
                 </div>
                 <p class="text-muted" id="aviso-ia-falible" style="margin:8px 0 0; font-size:.85rem;">Las respuestas de la IA pueden equivocarse{% if interlocutores_caso %}, también cuando representa a un actor del caso{% endif %}: contrastalas con los datos y pedile fundamentos.</p>
+                <p class="text-muted aviso-datos-sensibles" style="margin:6px 0 0; font-size:.85rem;">🔒 No escribas datos sensibles (de salud, documentos, tarjetas, contraseñas ni de otras personas): la IA y tu docente pueden leer lo que escribas. Si lo hacés, el mensaje no se envía.</p>
             </div>
 
             <div class="box panel-docente-secundario" style="border-color: var(--docente);">
                 <h3 style="color: var(--docente); margin-top: 0;">🧑‍🏫 Chat con el docente</h3>
                 <div id="chat-docente" class="chat-box" aria-live="polite"></div>
                 <div class="chat-inputs">
-                    <input id="msg-docente" type="text" placeholder="Consultá al profesor...">
+                    <input aria-label="Tu mensaje para el docente" id="msg-docente" type="text" placeholder="Consultá al profesor...">
                     <button type="button" class="warning" id="btn-docente">Enviar</button>
                 </div>
+                <p class="text-muted aviso-datos-sensibles" style="margin:6px 0 0; font-size:.85rem;">🔒 Este chat lo lee tu docente. Podés contarle lo que necesites para que te ayude, pero no escribas contraseñas, tarjetas ni documentos.</p>
             </div>
         </div>
         {% if es_caso_emprendedorismo %}
@@ -233,7 +242,7 @@
                 <div class="badge" style="background:var(--warning);color:#713f12;">Evidencia · Contrastación de fuentes</div>
                 <h3>Comprobá antes de afirmar</h3>
                 <p class="text-muted">Registrá: 1) una afirmación relevante de tu análisis; 2) la fuente concreta consultada; 3) qué evidencia encontraste; 4) si confirmó, matizó o contradijo tu idea. Una URL sola no alcanza.</p>
-                <textarea id="evidencia-fuentes" rows="7" {% if recorrido.fuentes %}readonly{% endif %} placeholder="Afirmación: ...\nFuente: ...\nEvidencia encontrada: ...\nDecisión: confirma/matiza/contradice porque...">{{ evidencias.fuentes_contrastadas or '' }}</textarea>
+                <textarea aria-label="Contrastación de fuentes" id="evidencia-fuentes" rows="7" {% if recorrido.fuentes %}readonly{% endif %} placeholder="Afirmación: ...\nFuente: ...\nEvidencia encontrada: ...\nDecisión: confirma/matiza/contradice porque...">{{ evidencias.fuentes_contrastadas or '' }}</textarea>
                 {% if not recorrido.fuentes %}<button type="button" class="ghost" onclick="guardarEvidencia('fuentes')">Guardar contrastación</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Guardada</span>{% endif %}
             </div>
             {% endif %}
@@ -245,18 +254,18 @@
                 <p class="text-muted">Incluí cualquier IA utilizada fuera de Desarrollo2. Declarar una ayuda permitida no te perjudica: hace transparente tu proceso.</p>
                 {% set dec = recorrido.declaracion or {} %}
                 <label><strong>Herramientas utilizadas</strong></label>
-                <textarea id="autoria-herramientas" rows="2" {% if recorrido.autoria_confirmada %}readonly{% endif %} placeholder="Desarrollo2, buscador, otra IA o Ninguna...">{{ dec.herramientas or '' }}</textarea>
+                <textarea aria-label="Herramientas utilizadas" id="autoria-herramientas" rows="2" {% if recorrido.autoria_confirmada %}readonly{% endif %} placeholder="Desarrollo2, buscador, otra IA o Ninguna...">{{ dec.herramientas or '' }}</textarea>
                 <label><strong>Para qué las utilizaste</strong></label>
-                <textarea id="autoria-usos" rows="3" {% if recorrido.autoria_confirmada %}readonly{% endif %} placeholder="Buscar ideas, revisar ortografía, contrastar datos...">{{ dec.usos or '' }}</textarea>
+                <textarea aria-label="Para qué las utilizaste" id="autoria-usos" rows="3" {% if recorrido.autoria_confirmada %}readonly{% endif %} placeholder="Buscar ideas, revisar ortografía, contrastar datos...">{{ dec.usos or '' }}</textarea>
                 <label><strong>Qué incorporaste, modificaste o rechazaste</strong></label>
-                <textarea id="autoria-decisiones" rows="4" {% if recorrido.autoria_confirmada %}readonly{% endif %} placeholder="Acepté... Modifiqué... Rechacé... porque...">{{ dec.decisiones or '' }}</textarea>
+                <textarea aria-label="Qué incorporaste, modificaste o rechazaste" id="autoria-decisiones" rows="4" {% if recorrido.autoria_confirmada %}readonly{% endif %} placeholder="Acepté... Modifiqué... Rechacé... porque...">{{ dec.decisiones or '' }}</textarea>
                 <label style="display:flex;align-items:flex-start;gap:9px;margin:8px 0;"><input type="checkbox" id="autoria-confirmacion" {% if recorrido.autoria_confirmada %}checked disabled{% endif %}> Confirmo que la entrega expresa decisiones que puedo explicar y defender personalmente.</label>
                 {% if not recorrido.autoria_confirmada %}<button type="button" class="ghost" onclick="guardarDeclaracionAutoria()">Guardar declaración</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Declaración registrada</span>{% endif %}
             </div>
             {% endif %}
 
             <div class="evidencia-etapa {% if entrega %}completa{% endif %}">
-            <div class="badge" style="background:var(--primary);color:white;">{% if es_caso_emprendedorismo %}Tu propuesta breve{% else %}Producción final propia{% endif %}</div>
+            <div class="badge" style="background:var(--primary);color:white;">{% if es_caso_emprendedorismo %}Tu propuesta breve{% elif es_caso_origen_cercano_2 %}Tu propuesta{% else %}Producción final propia{% endif %}</div>
             {% set entrega_label = '💾 Actualizar entrega final' if entrega else '📤 Enviar Trabajo Final' %}
             {% if entrega %}
             <div class="alert info">
@@ -265,7 +274,29 @@
             </div>
             {% endif %}
             {% if es_caso_emprendedorismo %}<p class="text-muted">Respondé con tus palabras: 1) ¿cuál es el problema principal?; 2) ¿qué harías durante los próximos 90 días?; 3) ¿qué tecnología usarías y para qué?; 4) ¿qué dato mirarías para decidir si continuar o corregir?</p>{% endif %}
-            {% if not es_caso_emprendedorismo and not (recorrido.reflexion or recorrido.transferencia) %}
+            {% if es_caso_origen_cercano_2 and not (recorrido.reflexion or recorrido.transferencia) %}
+            <div id="guia-entrega" class="alert info" style="margin-bottom:10px;">
+                <strong>Tu propuesta tiene que incluir las tres partes de la consigna:</strong>
+                <ol type="a" style="margin:6px 0 0 18px; padding:0;">
+                    <li><strong>Números:</strong> contribución marginal por caja (minorista y empresarial), ganancia del contrato con la estructura que haga falta, punto de equilibrio y flujo de fondos de los tres primeros meses. Mostrá de dónde sale cada número.</li>
+                    <li><strong>Preparación de la negociación:</strong> intereses de cada parte, opciones, criterios objetivos y la mejor alternativa a un acuerdo negociado (MAAN) de cada lado.</li>
+                    <li><strong>Plan con lógica de proyecto:</strong> objetivo, actividades, indicadores, supuestos y plan B.</li>
+                </ol>
+                <p style="margin:8px 0 0;">El problema y los sesgos ya los escribiste en tu punto de partida: si después de conversar cambiaste de idea, contalo al comienzo.</p>
+            </div>
+            {% elif es_caso_galvan and not (recorrido.reflexion or recorrido.transferencia) %}
+            <div id="guia-entrega" class="alert info" style="margin-bottom:10px;">
+                <strong>Tu entrega tiene que incluir:</strong>
+                <ol style="margin:6px 0 0 18px; padding:0;">
+                    <li>La estrategia elegida y qué se deja de hacer.</li>
+                    <li>El mapa de posiciones e intereses de Aldo, Lucía y Rubén, la mejor alternativa a un acuerdo negociado (MAAN) de cada uno y el sesgo que ves en cada postura.</li>
+                    <li>El análisis: las cinco fuerzas de Porter (al menos la amenaza del nuevo competidor y el poder de los compradores), qué tipo de estrategia es cada opción, con qué criterios elegís y en qué opción la IA crea valor real y en cuál es moda.</li>
+                    <li>Un plan mínimo para el primer año: objetivo, recursos, qué pasa con el rol de los vendedores y cómo se gestiona el cambio con el equipo de ventas.</li>
+                    <li>Las condiciones que disponés para que la decisión se sostenga (potencial de situación).</li>
+                </ol>
+                <p style="margin:8px 0 0;">Si el docente cambió una condición del caso, explicá qué mantenés y qué cambiás.</p>
+            </div>
+            {% elif not es_caso_emprendedorismo and not (recorrido.reflexion or recorrido.transferencia) %}
             <div id="guia-entrega" class="alert info" style="margin-bottom:10px;">
                 <strong>Antes de entregar, revisá que alguien que no leyó tu chat pueda entender:</strong>
                 <ol style="margin:6px 0 0 18px; padding:0;">
@@ -277,7 +308,7 @@
                 </ol>
             </div>
             {% endif %}
-            <textarea id="texto-entrega" rows="{% if es_caso_emprendedorismo %}8{% else %}12{% endif %}" {% if recorrido.reflexion or recorrido.transferencia %}readonly{% endif %} placeholder="{% if es_caso_emprendedorismo %}1. El problema principal es...&#10;2. Durante los próximos 90 días...&#10;3. Usaría... para...&#10;4. Revisaría...{% else %}Redactá tu resolución completa del caso con tus propias palabras...{% endif %}">{{ entrega.contenido_entrega if entrega else '' }}</textarea>
+            <textarea aria-label="Tu entrega final" id="texto-entrega" rows="{% if es_caso_emprendedorismo %}8{% else %}12{% endif %}" {% if recorrido.reflexion or recorrido.transferencia %}readonly{% endif %} placeholder="{% if es_caso_emprendedorismo %}1. El problema principal es...&#10;2. Durante los próximos 90 días...&#10;3. Usaría... para...&#10;4. Revisaría...{% elif es_caso_origen_cercano_2 %}a) Números: ...&#10;b) Negociación: ...&#10;c) Plan: ...{% else %}Redactá tu resolución completa del caso con tus propias palabras...{% endif %}">{{ entrega.contenido_entrega if entrega else '' }}</textarea>
             <button id="btn-entregar" onclick="enviarEntrega()" class="btn-block" data-default-label="{{ entrega_label }}" style="margin-top: 1rem;" {% if recorrido.reflexion or recorrido.transferencia %}disabled{% endif %}>{{ entrega_label }}</button>
             {% if entrega %}
             <details class="entrega-preview-actual" style="margin-top: 1rem;">
@@ -291,7 +322,7 @@
                 <div class="badge docente">Reflexión metacognitiva</div>
                 <h3>¿Cómo cambió tu razonamiento?</h3>
                 <p class="text-muted">Explicá qué idea modificaste, qué ayuda te resultó útil, cuál rechazaste y por qué. No resumas solamente el tema: describí tu proceso.</p>
-                <textarea id="evidencia-reflexion" rows="6" {% if recorrido.reflexion %}readonly{% endif %} placeholder="Al comienzo pensaba... Después revisé...">{{ evidencias.reflexion_metacognitiva or '' }}</textarea>
+                <textarea aria-label="Reflexión metacognitiva: cómo cambió tu razonamiento" id="evidencia-reflexion" rows="6" {% if recorrido.reflexion %}readonly{% endif %} placeholder="Al comienzo pensaba... Después revisé...">{{ evidencias.reflexion_metacognitiva or '' }}</textarea>
                 {% if not recorrido.reflexion %}<button type="button" class="ghost" onclick="guardarEvidencia('reflexion')">Guardar reflexión</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Guardada</span>{% endif %}
             </div>
 
@@ -299,7 +330,7 @@
                 <div class="badge" style="background:#6c5ce7;color:white;">Comprobación posterior sin IA</div>
                 <h3>Aplicá lo aprendido por tu cuenta</h3>
                 <p class="text-muted">Resolvé nuevamente el núcleo del problema o aplicá el criterio a una situación semejante. Esta respuesta debe escribirse sin consultar el chat.</p>
-                <textarea id="evidencia-transferencia" rows="7" {% if recorrido.transferencia %}readonly{% endif %} placeholder="Sin volver al chat, mi respuesta es...">{{ evidencias.comprobacion_posterior or '' }}</textarea>
+                <textarea aria-label="Comprobación posterior sin IA" id="evidencia-transferencia" rows="7" {% if recorrido.transferencia %}readonly{% endif %} placeholder="Sin volver al chat, mi respuesta es...">{{ evidencias.comprobacion_posterior or '' }}</textarea>
                 {% if not recorrido.transferencia %}<button type="button" class="ghost" onclick="guardarEvidencia('transferencia')">Guardar comprobación</button>{% else %}<span class="badge" style="background:var(--success);color:white;">Recorrido completo</span>{% endif %}
             </div>
             {% endif %}
@@ -317,8 +348,8 @@
                     <div style="white-space:pre-wrap;margin-top:8px;">{{ control.contenido }}</div>
                     {% elif control.disponible %}
                     <p class="text-muted">Sin consultar materiales previos, reconstruí la idea central, justificá tu decisión y aplicá el criterio a una situación semejante.</p>
-                    <textarea id="retencion-{{ control.dias }}" rows="6" placeholder="Lo que puedo reconstruir y aplicar por mi cuenta es..."></textarea>
-                    <button type="button" class="ghost" onclick="guardarRetencion({{ control.dias }})">Guardar comprobación</button>
+                    <textarea aria-label="Comprobación diferida sin consultar materiales" id="retencion-{{ control.dias }}" rows="6" placeholder="Lo que puedo reconstruir y aplicar por mi cuenta es..."></textarea>
+                    <button type="button" class="ghost" data-security-action="retencion" data-security-value="{{ control.dias }}">Guardar comprobación</button>
                     {% else %}
                     <span class="text-muted">Se habilita el {{ control.vence_en[:10] if control.vence_en else '—' }}.</span>
                     {% endif %}
@@ -371,18 +402,18 @@
                 <div>
                     <h4 style="margin-top:0;">Rúbrica de Feedback</h4>
                     <label>Respeto y Tono:</label>
-                    <select id="rubrica-tono" disabled style="margin-bottom: 12px;">
+                    <select aria-label="Respeto y tono" id="rubrica-tono" disabled style="margin-bottom: 12px;">
                         <option value="Excelente">Excelente</option>
                         <option value="Adecuado">Adecuado</option>
                         <option value="A mejorar">A mejorar</option>
                     </select>
                     <label>Utilidad del Feedback:</label>
-                    <select id="rubrica-utilidad" disabled style="margin-bottom: 12px;">
+                    <select aria-label="Utilidad del feedback" id="rubrica-utilidad" disabled style="margin-bottom: 12px;">
                         <option value="Muy útil">Muy útil (Da ideas y ejemplos)</option>
                         <option value="Poco útil">Poco útil (Muy general)</option>
                     </select>
                     <label>Comentario Constructivo:</label>
-                    <textarea id="msg-evaluacion" disabled placeholder="Dejale una sugerencia de mejora a su análisis." style="height: 120px; margin-bottom: 1rem;"></textarea>
+                    <textarea aria-label="Comentario constructivo para tu compañero" id="msg-evaluacion" disabled placeholder="Dejale una sugerencia de mejora a su análisis." style="height: 120px; margin-bottom: 1rem;"></textarea>
                     <button type="button" id="btn-enviar-eval" onclick="enviarEvaluacion()" class="btn-block secondary" disabled>Enviar Evaluación</button>
                     <div id="coevaluaciones-enviadas" style="margin-top: 12px;"></div>
                 </div>
@@ -394,9 +425,11 @@
   </div> 
 
   <script>window.chatStudentContext = {user: {{ username|tojson }}, caso_id: {{ caso_id_actual|tojson }}, session_id: {{ session_id_actual|tojson }}};</script>
-  <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=ia-elegida-20261028"></script>
+  {% if voz_habilitada %}<script>window.vozConfig = {max: 60};</script><script src="{{ url_for('static', filename='js/voz.js') }}?v=voz-20261121" defer></script>{% endif %}
+  <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=sensibles-20261121"></script>
   <script src="{{ url_for('static', filename='js/chat_sync.js') }}?v=chat-fix-20260907"></script>
   {% if rebuild_enabled %}<p style="text-align:center;padding:16px"><a href="/rebuild">Rebuild · Reconstrucción (actividad complementaria)</a></p>{% endif %}
 {% include '_browser_privacy.html' %}
+<script src="{{ url_for('static', filename='js/security_actions.js') }}"></script>
 </body>
 </html>

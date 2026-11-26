@@ -104,7 +104,7 @@ class RouteTests(unittest.TestCase):
         recorrido={'mecanismo':'exploracion_flexible','requiere_fuentes':False,'requiere_declaracion':False,'evidencias':{'produccion_inicial':'PUNTO_PARTIDA'},'declaracion':{}}
         self.scope={'app':self.app,'request':request,'session':session,'jsonify':jsonify,'Response':Response,
             'json':json,'hashlib':hashlib,'html':__import__('html'),'client':self.client,'logger':logging.getLogger('test'),
-            'seudonimos':__import__('seudonimos'),'SEUDONIMO_SECRETO':'testing-only',
+            'seudonimos':__import__('seudonimos'),'verificacion_citas':__import__('verificacion_citas'),'SEUDONIMO_SECRETO':'testing-only',
             'private_completion':private_completion,'educational_history':educational_history,'public_event':public_event,
             'rol_requerido':lambda role:session.get('rol')==role,'sanitizar':lambda s:s,
             '_docente_contexto_from_request':lambda _: (1,10),
@@ -118,7 +118,7 @@ class RouteTests(unittest.TestCase):
                 'payload':{'comprension_problema':5,'puntaje_total':35,'nivel_global':'Alto'}},
             'resolver_sugerencia_evaluacion_ia_v8':Mock(side_effect=lambda i,d,o='':{'id':i,'decision':d}),
             'guardar_evaluacion_docente':Mock(),'DECISIONES_SUGERENCIA_EVAL':('revisada','descartada'),
-            '_json_error':lambda e:(jsonify(error=str(e)),500),'MODERADOR_IA_ACTIVO':False,
+            '_json_error':lambda e:(jsonify(error=str(e)),500),
             'get_contexto_alumno_asignado':lambda:({'id':1},1,10),'estado_recorrido_edid':lambda *a:recorrido,
             'limiter':SimpleNamespace(limit=lambda _:lambda f:f),'guardar_entrega_final':self.save,
             'socketio':Mock(),'contexto_socket':lambda:{},'get_validacion_docente':lambda *a,**k:{'observaciones':'SECRETO_VALIDACION'},
@@ -127,7 +127,7 @@ class RouteTests(unittest.TestCase):
             'get_config':lambda *a,**k:'','os':__import__('os'),'json_de_respuesta':json_de_respuesta,'ProveedorIAError':ProveedorIAError,
             'AI_PROVIDERS':{'openai':{'label':'IA principal','model':'gpt-4o-mini','base_url':None}}}
         tree=ast.parse((ROOT/'app.py').read_text())
-        names={'api_sugerir_devolucion_docente','api_sugerir_evaluacion_integral','seudonimo_ia','moderar_mensaje_background','api_entregar','api_analizar_alumno','api_analizar_grupal',
+        names={'api_sugerir_devolucion_docente','api_sugerir_evaluacion_integral','seudonimo_ia','api_entregar','api_analizar_alumno','api_analizar_grupal',
             'api_resolver_sugerencia_evaluacion','_normalizar_sugerencia_eval','_texto_evidencia',
             'resolver_proveedor_ia','cliente_para_ia','clave_proveedor_ia','proveedor_ia_actividad','completar_ia'}
         constantes=('PROMPT_ANALISIS','PROMPT_EVALUAR_ENTREGA','CRITERIOS_EVAL_CLASICOS','MAX_EVIDENCIAS_POR_LISTA','MAX_TEXTO_EVIDENCIA')
@@ -159,7 +159,7 @@ class RouteTests(unittest.TestCase):
         data=response.get_json()
         for prohibida in ('puntaje_total','nivel_global','devolucion','criterios_rubrica','comprension_problema','justificacion_ia'):
             self.assertNotIn(prohibida,data)
-        self.assertEqual(data['criterios']['claridad'],{'a_favor':['«ordena en tres pasos» muestra estructura'],'en_contra':[],'comprobar':'si la conclusión sigue a los datos'})
+        self.assertEqual(data['criterios']['claridad'],{'a_favor':['«ordena en tres pasos» muestra estructura'+__import__('verificacion_citas').AVISO],'en_contra':[],'comprobar':'si la conclusión sigue a los datos'})
         self.assertEqual(data['criterios']['uso_datos']['comprobar'],'')
         self.assertEqual(data['limites'],'Muestra parcial.')
         self.assertEqual(len(data['criterios']),7)
@@ -202,10 +202,6 @@ class RouteTests(unittest.TestCase):
     def test_unauthorized_cannot_trigger_ai(self):
         with self.http.session_transaction() as s:s.clear()
         self.assertEqual(self.http.get('/api/docente/sugerir_devolucion/a').status_code,403)
-        self.client.chat.completions.create.assert_not_called()
-
-    def test_moderator_direct_call_is_guarded(self):
-        self.scope['moderar_mensaje_background']('ficticio','No enviar')
         self.client.chat.completions.create.assert_not_called()
 
 

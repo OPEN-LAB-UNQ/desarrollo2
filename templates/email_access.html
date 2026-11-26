@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Acceso por correo · Desarrollo2</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='privacy.css') }}">
-<style>.mail-form{display:grid;gap:1rem;max-width:480px}.mail-form label{display:grid;gap:.4rem}.mail-form input:not([type=checkbox]),.mail-form select{box-sizing:border-box;width:100%;padding:.8rem;border:1px solid #a39b9d;border-radius:6px;font:inherit}.mail-form button{padding:.8rem;background:#b01c2e;color:white;border:0;border-radius:6px;font:inherit;cursor:pointer}.mail-form .check{display:flex;align-items:flex-start;gap:.6rem}.mail-form .check input{margin-top:.3rem}</style>
+<style>.mail-form{display:grid;gap:1rem;max-width:480px}.mail-form label{display:grid;gap:.4rem}.mail-form input:not([type=checkbox]),.mail-form select{box-sizing:border-box;width:100%;padding:.8rem;border:1px solid #a39b9d;border-radius:6px;font:inherit}.mail-form button{padding:.8rem;background:#b01c2e;color:white;border:0;border-radius:6px;font:inherit;cursor:pointer}.mail-form .check{display:flex;align-items:flex-start;gap:.6rem}.mail-form .check input{margin-top:.3rem}.campo-trampa{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}</style>
 </head><body><main class="privacy-page"><article>
 <p class="eyebrow">Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes</p>
 {% if unavailable %}
@@ -10,6 +10,7 @@
 {% elif sent %}
 <h1>Revisá tu correo</h1><p role="status">{{ message }}</p>
 <p>No enviamos contraseñas. Si no recibís el mensaje, verificá la dirección. Podés solicitar hasta tres enlaces por hora; si el problema continúa, contactá al equipo docente.</p>
+{% if not email_alta_abierta %}<p>Si todavía no tenés cuenta, el enlace llega solo si entraste con la invitación de tu actividad: pedísela a tu docente.</p>{% endif %}
 {% elif redeem %}
 <h1>Elegí tu contraseña</h1>
 <p>El enlace verifica el acceso a tu correo. Elegí una contraseña personal de al menos 12 caracteres. Se cerrarán las sesiones anteriores de esta cuenta.</p>
@@ -33,11 +34,12 @@ if (window.location.hash) history.replaceState(null, '', window.location.pathnam
 {% if actividad %}
 <p>Te vas a sumar a la actividad <strong>{{ actividad.titulo }}</strong>. Escribí tu correo: te enviamos un enlace para crear tu contraseña. Después ingresás con ese correo y esa contraseña, y la actividad ya va a estar asignada, aunque abras el correo en otro dispositivo.</p>
 {% else %}
-<p>Usá el correo registrado en tu cursada. Recibirás un enlace para crear o restablecer tu contraseña. Solo enviamos este correo cuando lo solicitás.</p>
+<p>Usá el correo registrado en tu cursada. Recibirás un enlace para crear o restablecer tu contraseña. Solo enviamos este correo cuando lo solicitás.{% if not email_alta_abierta %} Si todavía no tenés cuenta, entrá con el enlace de invitación que te dio tu docente.{% endif %}</p>
 {% endif %}
 {% if error %}<p class="privacy-error" role="alert">{{ error }}</p>{% endif %}
 <form method="post" class="mail-form">
 <label>Correo electrónico<input type="email" name="username" value="{{ username_value or '' }}" maxlength="254" autocomplete="email" required></label>
+<div class="campo-trampa" aria-hidden="true"><label>Sitio web (dejalo vacío)<input type="text" name="sitio_web" value="" tabindex="-1" autocomplete="off"></label></div>
 {% if actividad %}
 <input type="hidden" name="codigo_acceso" value="{{ codigo_value }}">
 {% else %}

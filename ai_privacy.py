@@ -64,7 +64,7 @@ def json_de_respuesta(texto):
 
 
 def educational_history(history, limit):
-    """Roles genéricos: sólo intercambio IA, sin avisos del sistema ni etiquetas del moderador."""
+    """Roles genéricos: sólo intercambio IA, sin avisos del sistema ni etiquetas automáticas."""
     selected = [m for m in history if m.get('from') in ('Alumno', 'IA')][-limit:]
 
     def rol(m):
@@ -75,10 +75,15 @@ def educational_history(history, limit):
     return '\n'.join(rol(m) + ': ' + str(m.get('msg') or '') for m in selected)
 
 
+# Tipos de evento de versiones anteriores que clasificaban al estudiante de forma automática. Ya no se generan;
+# si quedan registros, se muestran neutros y no como evidencia de conducta.
+CLASIFICACIONES_AUTOMATICAS_HEREDADAS = ('ALERTA_IA', 'ALERTA_IA_AUTOMATICA')
+
+
 def public_event(event):
     """Conservar el original en base, sin presentar una etiqueta automática como evidencia."""
     result = dict(event)
-    if result.get('tipo') == 'ALERTA_IA':
+    if result.get('tipo') in CLASIFICACIONES_AUTOMATICAS_HEREDADAS:
         result.update(tipo='REGISTRO_AUTOMATICO_NO_VALIDADO',
             detalle='Clasificación automática no validada. No constituye evidencia de conducta ni debe fundamentar una calificación.',
             clasificacion_automatica=True)

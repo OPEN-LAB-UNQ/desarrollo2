@@ -138,5 +138,38 @@ class SinCalidadGeneralTests(unittest.TestCase):
         self.assertEqual(guardar.call_args.args[4], "")
 
 
+    def test_llave_analisis_entrega_apagada_guarda_sin_llamar_a_la_ia(self):
+        guardar = Mock()
+        modelo = json.dumps({"conceptos_incorporados": ["c"], "evidencia_proceso": "p", "calidad_general": "Excelente"})
+        cliente = Mock()
+        cliente.chat.completions.create.return_value = SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=modelo))])
+        from flask import request
+        import logging
+        from ai_privacy import private_completion, educational_history, json_de_respuesta, ProveedorIAError
+        recorrido = {"mecanismo": "exploracion_flexible", "requiere_fuentes": False, "requiere_declaracion": False,
+                     "evidencias": {}, "declaracion": {}, "reflexion": "", "transferencia": ""}
+        self.scope.update({
+            "request": request, "json": json, "html": __import__("html"), "logger": logging.getLogger("test"),
+            "client": cliente, "private_completion": private_completion, "educational_history": educational_history,
+            "limiter": SimpleNamespace(limit=lambda _: lambda f: f), "guardar_entrega_final": guardar,
+            "estado_recorrido_edid": lambda *a: recorrido, "_emit_docentes": lambda *a: None, "contexto_socket": lambda: {},
+            "PROMPT_EVALUAR_ENTREGA": _consigna_entrega(),
+            "get_config": lambda *a, **k: "", "os": __import__("os"),
+            "AI_PROVIDERS": {"openai": {"label": "IA principal", "model": "gpt-4o-mini", "base_url": None}},
+            "json_de_respuesta": json_de_respuesta, "ProveedorIAError": ProveedorIAError,
+        })
+        _rutas({"api_entregar", "resolver_proveedor_ia", "cliente_para_ia", "clave_proveedor_ia", "proveedor_ia_actividad", "completar_ia"}, self.scope)
+        from unittest.mock import patch
+        with patch.dict(os.environ, {"ANALISIS_ENTREGA_IA": "0"}):
+            r = self.http.post("/api/alumno/entregar", json={"texto": "Entrega sin IA"})
+        self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
+        cliente.chat.completions.create.assert_not_called()
+        self.assertEqual(guardar.call_args.args[1], "Entrega sin IA")
+        self.assertEqual(guardar.call_args.args[2], [])
+        self.assertEqual(guardar.call_args.args[3], "")
+        self.assertEqual(r.get_json().get("aviso_ia"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

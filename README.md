@@ -13,13 +13,27 @@ El estudiante trabaja sobre un caso y conversa con una IA orientada a preguntar 
 - el estudiante conduce la conversación y la IA está orientada a hacerlo pensar;
 - el docente ve el diálogo y puede intervenir;
 - el recorrido queda registrado;
-- **la nota la pone siempre el docente**: la IA señala evidencias por criterio, pero no califica.
+- **la nota la pone siempre el docente**: la IA no califica.
 
-**Módulos optativos**, que cada docente activa según su actividad: punto de partida sin IA, declaración de autoría, reflexión metacognitiva, coevaluación entre pares, debate grupal, bibliografía de la actividad, actores del caso representados por la IA, juicio docente asistido, «docente como IA» y Rebuild (reconstrucción del razonamiento). Los módulos «docente como IA» y Rebuild fueron ideados por Maximiliano Pérez.
+**Módulos optativos**, que cada docente activa según su actividad: punto de partida sin IA, declaración de autoría, reflexión metacognitiva, coevaluación entre pares, debate grupal, bibliografía de la actividad, actores del caso representados por la IA, «docente como IA» y Rebuild (reconstrucción del razonamiento). Los módulos «docente como IA» y Rebuild fueron ideados por Maximiliano Pérez.
+
+**Funciones que decide quien instala** (con una variable de entorno): el análisis por estudiante con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) y la voz (dictado y lectura) vienen **apagados**.
 
 No reemplaza al aula virtual: se usa junto con ella e incluye integración **LTI 1.3** con Moodle (ingreso y devolución de la nota al libro de calificaciones).
 
-Presentación pública: https://desarrollo2.entornodepruebas.com.ar/presentacion
+- Presentación pública: https://desarrollo2.com/latam/presentacion
+- Demostración sin cuenta, con un caso ficticio: https://desarrollo2.com/latam/demo
+
+## Documentación
+
+| Documento | Para qué |
+| --- | --- |
+| [Guía de usuario](docs/GUIA_DE_USO.md) | Recorrido del docente y del estudiante, con capturas |
+| [Guía de instalación](docs/INSTALACION.md) | Servidor, PostgreSQL, variables de entorno, correo, primer docente y LTI 1.3 con Moodle |
+| [Cómo contribuir](CONTRIBUTING.md) | Informar fallas y proponer cambios |
+| [Código de conducta](CODE_OF_CONDUCT.md) | Pautas de participación |
+| [Seguridad](SECURITY.md) | Cómo reportar una vulnerabilidad en privado |
+| [`ops/`](ops/) | Unidades de systemd y procedimientos de privacidad, respaldo e incidentes que usa OPEN LAB, para adaptar |
 
 ## Estado y alcance
 
@@ -29,24 +43,27 @@ Este repositorio publica el código, no un servicio: quien instale Desarrollo2 e
 
 ## Requisitos
 
-- Python 3.9 o superior
-- PostgreSQL (o SQLite para pruebas locales)
-- Redis (límites de uso; opcional en desarrollo)
-- Una clave de un proveedor de IA compatible con la API de OpenAI, o un servidor de IA local con esa misma API
+- Linux y **Python 3.11** (versión probada)
+- PostgreSQL 13 o posterior (SQLite solo para pruebas locales)
+- Redis para los límites de uso (opcional en desarrollo)
+- Un servicio de correo SMTP con STARTTLS, para los enlaces de acceso
+- Una clave de un proveedor de IA compatible con la API de OpenAI, o un servidor de IA con esa misma API
 
-## Instalación
+## Instalación rápida
 
 ```bash
 git clone https://github.com/OPEN-LAB-UNQ/desarrollo2.git
 cd desarrollo2
-python3 -m venv .venv
+python3.11 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env    # completar las variables
-gunicorn -c gunicorn.conf.py app:app
+cp .env.example .env    # completar las variables obligatorias
+python scripts/alta_docente.py docente@su-institucion.edu --confirm
+python scripts/crear_actividad.py docente@su-institucion.edu --titulo "Mi primera actividad" --confirm
+gunicorn -c gunicorn.conf.py --worker-class gthread --threads 100 --workers 1 --bind 127.0.0.1:5102 app:app
 ```
 
-En `ops/` hay una unidad de systemd de referencia y los procedimientos de privacidad, respaldo y gestión de incidentes que usa OPEN LAB, pensados para que otra institución pueda adaptarlos.
+Las tablas se crean solas en una base vacía. Para ingresar desde el navegador hacen falta HTTPS y el correo configurado: el detalle está en la [guía de instalación](docs/INSTALACION.md).
 
 ## Pruebas
 
@@ -54,14 +71,28 @@ En `ops/` hay una unidad de systemd de referencia y los procedimientos de privac
 python -m unittest discover -p "test_*.py"
 ```
 
+Correr las pruebas en una copia sin archivo `.env`, para que no usen la configuración ni la base de una instalación en uso.
+
 ## Privacidad
 
 La aplicación minimiza los datos que envía a la IA: retira correos e identificadores y usa seudónimos. Las conversaciones se depuran a los doce meses del cierre de la cursada. Antes de usarla con estudiantes, cada institución debe adaptar el aviso de privacidad (`templates/privacidad.html`) a su normativa y designar a su responsable del tratamiento.
 
+## Autores y mantenimiento
+
+El código lo desarrolla el equipo de **OPEN LAB** (Universidad Nacional de Quilmes):
+
+- **Maximiliano Pérez**, director de OPEN LAB, responsable del proyecto y de su mantenimiento.
+- **Sebastián Torre**, codirector de OPEN LAB.
+- **Ana Belén Gómez Reyes**, coordinación académica.
+
+El modelo pedagógico EDID es de Maximiliano Pérez y Ana Belén Gómez Reyes (cita arriba).
+
+**Contacto de mantenimiento:** <maximiliano.perez@unq.edu.ar>. Las fallas de seguridad se informan en privado, según [SECURITY.md](SECURITY.md).
+
 ## Qué no incluye este repositorio
 
 - Datos de estudiantes ni de cuentas, claves o configuraciones de producción.
-- El logo de la UNQ y otras imágenes institucionales: cada institución usa las suyas.
+- El logo de la UNQ y otras imágenes institucionales: en su lugar hay una imagen genérica para reemplazar.
 - Los materiales didácticos y la serie «Pensar con la máquina sin dejar de pensar», de Maximiliano Pérez, que se publican aparte con licencia CC BY 4.0.
 
 ## Licencia

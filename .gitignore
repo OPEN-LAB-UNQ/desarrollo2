@@ -32,3 +32,4 @@ proyecto_limpio_dump.txt
 # Scripts con datos personales de estudiantes: viven fuera del repo
 scripts/operativos/
 .venv/
+.venv311/

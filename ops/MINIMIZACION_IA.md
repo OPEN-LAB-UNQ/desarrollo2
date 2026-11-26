@@ -2,14 +2,14 @@
 
 ## Implementado
 
-- Punto único `ai_privacy.private_completion` para todas las solicitudes textuales actuales a OpenAI/Renderix, incluso reparación de respuestas y moderador opcional.
+- Punto único `ai_privacy.private_completion` para todas las solicitudes textuales actuales a OpenAI/Renderix, incluso reparación de respuestas.
 - Filtrado local de correos, identificadores conocidos, DNI/CUIT/CUIL/pasaporte numéricos rotulados y teléfonos rotulados. Conserva importes, porcentajes y cifras sin esos rótulos. No detecta todas las firmas, datos sensibles ni identificadores indirectos: NO es anonimización irreversible.
 - Se construye un nuevo payload, sin mutar los originales. No se incluyen campos `name`, `user`, `metadata`, `safety_identifier` o `prompt_cache_key`. Contenido no textual falla antes del envío, sin fallback sin filtrar.
 - OpenAI recibe `store=false` explícito. No equivale a Zero Data Retention ni suprime registros de abuso. No se envía ese parámetro a Renderix sin confirmar compatibilidad.
 - Chats privados docente/pares excluidos de evaluación preliminar de entrega, análisis individual, sugerencia de devolución y rúbrica. Observaciones libres de validación docente excluidas del análisis individual. La devolución de coevaluación que el propio estudiante solicita validar sigue formando parte de esa función específica.
 - Resumen grupal limitado a 200 mensajes recientes del caso Y de la sesión activa; alias locales a la solicitud. No se mezclan cursadas que comparten caso.
 - Prompts explicitan que recibir una muestra parcial no prueba falta de aprendizaje; no piden inferir emociones, personalidad, intenciones o fraude.
-- Moderador apagado salvo configuración institucional explícita, con guardia también dentro de su función. Sus registros anteriores permanecen en base pero se muestran neutrales y no como evidencia de conducta/nota. No se borraron ni modificaron evaluaciones.
+- Moderador automático retirado del código el 21/11/2026: la aplicación no clasifica el estado emocional ni la conducta del estudiante (Reglamento (UE) 2024/1689, art. 5.1.f). Los registros anteriores que pudieran quedar en base (tipos ALERTA_IA y ALERTA_IA_AUTOMATICA) se muestran neutrales y no como evidencia de conducta/nota. No se borraron ni modificaron evaluaciones.
 - Los errores del proveedor no se devuelven literalmente al cliente ni se registran con el contenido del pedido.
 - Aviso versionado 2026-09-30.2; se preserva la versión anterior y las constancias ya existentes.
 
@@ -58,3 +58,4 @@ texto extraído en fragmentos de unos 1.200 caracteres. En cada respuesta de la 
 hasta 3 fragmentos (máx. 3.600 caracteres) elegidos por coincidencia de palabras con el mensaje del estudiante, con la
 instrucción de usarlos para orientar y citar, no para resolver la actividad. Pasan por `private_completion` como el resto.
 Los estudiantes ven título y autor; no descargan ni leen el texto. El docente es responsable de tener derecho a usar el material.
+- Aviso y detección de datos sensibles (21/11/2026): en el chat con la IA y en el debate grupal, un mensaje con una tarjeta o cuenta bancaria, una contraseña o clave, un número de documento o una declaración de salud en primera persona no se envía a la IA ni se guarda; se le avisa a la persona sin repetir lo escrito. En el chat con el docente no se bloquea (lo lee una persona y no va a la IA), solo se avisa. Es una detección por reglas (`datos_sensibles.py`, con pruebas): reduce el riesgo, no lo elimina, y tiene falsos positivos y negativos. No clasifica identidad, orientación, discapacidad ni emociones.

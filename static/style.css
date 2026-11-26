@@ -16,19 +16,19 @@
     
     /* Texto */
     --text-main: #0f172a;
-    --text-muted: #64748b;
+    --text-muted: #5b6b82;
     
     /* Colores Principales / Botones */
-    --primary: #3b82f6;
-    --primary-hover: #2563eb;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
     --primary-light: #eff6ff;
     
     /* Acentos por Rol */
-    --ia: #0d9488;         /* Teal */
+    --ia: #0f766e;         /* Teal */
     --ia-light: #f0fdfa;
     --ia-border: #ccfbf1;
     
-    --docente: #ea580c;    /* Orange */
+    --docente: #c2410c;    /* Orange */
     --docente-light: #fff7ed;
     --docente-border: #ffedd5;
     
@@ -37,11 +37,11 @@
     --alumno-border: #dbeafe;
     
     /* Utilidades */
-    --success: #16a34a;
+    --success: #15803d;
     --success-light: #f0fdf4;
     --warning: #eab308;
     --warning-light: #fefce8;
-    --danger: #ef4444;
+    --danger: #dc2626;
     --danger-light: #fef2f2;
     
     /* Bordes y Sombras */
@@ -366,9 +366,9 @@ button:active { transform: translateY(0); }
 button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 button.secondary { background: var(--ia); }
-button.secondary:hover { background: #0f766e; }
+button.secondary:hover { background: #115e59; }
 button.warning { background: var(--docente); }
-button.warning:hover { background: #c2410c; }
+button.warning:hover { background: #9a3412; }
 button.ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
 button.ghost:hover { background: var(--bg-chat); color: var(--text-main); }
 .btn-block { width: 100%; display: block; }
@@ -628,3 +628,18 @@ button.ghost:hover { background: var(--bg-chat); color: var(--text-main); }
 .tarjeta-senales span { background: var(--bg-chat); border-radius: 999px; padding: .1rem .5rem; }
 .tarjeta-senales .aviso { background: #fff7ed; color: #9a3412; }
 .punto-partida-docente { margin-bottom: 1rem; }
+
+
+/* ==========================================================================
+   ACCESIBILIDAD: saltar al contenido, foco visible y menos movimiento
+   ========================================================================== */
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--text-main); color: #fff; padding: .6rem 1rem; z-index: 1000; border-radius: 0 0 var(--radius-sm) 0; }
+.skip-link:focus { left: 0; }
+button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible, .quick-card:focus-visible, [tabindex]:focus-visible {
+    outline: 3px solid #1d4ed8; outline-offset: 2px;
+}
+[id="contenido"]:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    button:hover, .button:hover, .quick-card:hover { transform: none; }
+}

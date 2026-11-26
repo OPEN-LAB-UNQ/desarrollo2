@@ -6,7 +6,7 @@ After=network.target
 User=root
 WorkingDirectory=/home/desarrollo2
 EnvironmentFile=/home/desarrollo2/.env
-ExecStart=/home/desarrollo2/.venv/bin/gunicorn -c /home/desarrollo2/gunicorn.conf.py --worker-class gthread --threads 100 --workers 1 --bind 127.0.0.1:5102 --timeout 180 --graceful-timeout 15 --access-logfile - --error-logfile - app:app
+ExecStart=/home/desarrollo2/.venv311/bin/gunicorn -c /home/desarrollo2/gunicorn.conf.py --no-control-socket --worker-class gthread --threads 100 --workers 1 --bind 127.0.0.1:5102 --timeout 180 --graceful-timeout 15 --access-logfile - --error-logfile - app:app
 Restart=always
 TimeoutStopSec=30
 

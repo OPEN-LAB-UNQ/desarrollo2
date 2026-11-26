@@ -55,7 +55,12 @@ def _now():
 
 
 def base_url():
-    return os.getenv("PUBLIC_BASE_URL", "https://desarrollo2.entornodepruebas.com.ar").rstrip("/")
+    """Origen público para el LTI.
+
+    LTI_BASE_URL permite conservar el origen ya registrado en el aula virtual (el redirect_uri se compara
+    exacto) aunque el sitio pase a otro dominio; si no está definido se usa PUBLIC_BASE_URL.
+    """
+    return (os.getenv("LTI_BASE_URL") or os.getenv("PUBLIC_BASE_URL", "https://desarrollo2.com")).rstrip("/")
 
 
 # ---------------------------------------------------------------------------

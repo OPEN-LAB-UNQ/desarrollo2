@@ -5,7 +5,7 @@
 const socket = io();
 const alumnoId = window.location.pathname.split("/").pop();
 
-const cleanConfig = { 
+const cleanConfig = { ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, 
     ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'a', 'p', 'br', 'ul', 'li', 'ol', 'code', 'pre', 'blockquote', 'span', 'div', 'h1', 'h2', 'h3'], 
     ALLOWED_ATTR: ['href', 'style', 'class'] 
 };
@@ -93,6 +93,25 @@ function pintar(el, de, texto) {
 // ==========================================
 // ENVÍO DE MENSAJES Y ENTREGAS
 // ==========================================
+// El aviso de datos sensibles va en un recuadro propio (no en el chat): el chat se redibuja cada 5 s desde lo guardado
+// y borraría un mensaje que no se guarda. role="alert" lo anuncia a quien usa lector de pantalla; queda hasta que la persona edita.
+function mostrarAvisoSensible(idCampo, texto) {
+    const campo = document.getElementById(idCampo);
+    if(!campo) return;
+    let aviso = document.getElementById("alerta-" + idCampo);
+    if(!aviso) {
+        aviso = document.createElement("div");
+        aviso.id = "alerta-" + idCampo;
+        aviso.className = "alert alerta-datos-sensibles";
+        aviso.setAttribute("role", "alert");
+        aviso.style.cssText = "margin-top:.5rem;background:var(--warning-light);border:1px solid #fde68a;color:#854d0e;";
+        (campo.closest(".chat-inputs") || campo.parentNode).insertAdjacentElement("afterend", aviso);
+        campo.addEventListener("input", () => { aviso.hidden = true; });
+    }
+    aviso.textContent = "🔒 " + texto;
+    aviso.hidden = false;
+}
+
 function enviarADocente() { 
     const inputDoc = document.getElementById("msg-docente");
     const msg = inputDoc.value.trim(); 
@@ -129,7 +148,11 @@ function enviarAIA() {
         }
         if(ack && ack.error) {
             if(inputIA && !inputIA.value) inputIA.value = msg;
-            pintar(document.getElementById("chat-ia"), "Sistema", ack.error);
+            if(ack.datos_sensibles) {
+                mostrarAvisoSensible("msg-ia", ack.error);
+                const ty = document.getElementById("typing-ia"); if(ty) ty.style.display = "none";  // no se envió: la IA no está pensando
+            }
+            else pintar(document.getElementById("chat-ia"), "Sistema", ack.error);
         }
     });
     inputIA.value = ""; inputIA.focus();
@@ -137,11 +160,18 @@ function enviarAIA() {
     autoscroll(document.getElementById("chat-ia")); 
 }
 
-function enviarGrupal() { 
+function enviarGrupal() {
     const inputGrupal = document.getElementById("msg-grupal");
-    if(!inputGrupal.value.trim()) return;
-    socket.emit("chat_grupal", {message: inputGrupal.value.trim()}); 
-    inputGrupal.value = ""; inputGrupal.focus(); 
+    const msg = inputGrupal.value.trim();
+    if(!msg) return;
+    socket.timeout(12000).emit("chat_grupal", {message: msg}, (err, ack) => {
+        if(!err && ack && ack.error) {
+            if(!inputGrupal.value) inputGrupal.value = msg;
+            if(ack.datos_sensibles) mostrarAvisoSensible("msg-grupal", ack.error);
+            else pintar(document.getElementById("chat-grupal"), "Sistema", ack.error);
+        }
+    });
+    inputGrupal.value = ""; inputGrupal.focus();
 }
 
 window.enviarEntrega = async function() {

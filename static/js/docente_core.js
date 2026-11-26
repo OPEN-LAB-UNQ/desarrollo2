@@ -17,7 +17,7 @@ window.sesionDocenteActivaId = null;
 window.casoAlumnoActual = null;
 window.alumnosDocenteCache = [];
 
-const cleanConfig = { 
+const cleanConfig = { ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false, 
     ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'a', 'p', 'br', 'ul', 'li', 'ol', 'code', 'pre', 'blockquote', 'span', 'div', 'h1', 'h2', 'h3'], 
     ALLOWED_ATTR: ['href', 'style', 'class'] 
 };
@@ -250,7 +250,7 @@ function pintar(element, de, texto) {
     const rol = de === "IA" ? "ia" : (de.includes("Docente") || de.includes("Compañero") || de.includes("Eval de") ? "docente" : "alumno");
     const div = document.createElement("div"); div.className = `msg ${rol}`;
     const parser = window.marked?.parse ? window.marked.parse(texto) : esc(texto);
-    const htmlLimpio = window.DOMPurify?.sanitize ? DOMPurify.sanitize(parser, cleanConfig) : parser;
+    const htmlLimpio = window.DOMPurify?.sanitize ? DOMPurify.sanitize(parser, cleanConfig) : esc(texto);
     const emisorLimpio = de.replace("📢 ", "").replace("🧑‍🎓 ", "");
     div.innerHTML = `<div style="margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de)}:</strong></div> <div class="markdown-body">${htmlLimpio}</div>`;
     element.appendChild(div); autoscroll(element);
@@ -261,7 +261,7 @@ window.pintarGrupal = function(element, msgId, de, texto) {
     const div = document.createElement("div"); div.className = "msg"; div.id = "msg-grupal-" + msgId;
     const htmlLimpio = DOMPurify.sanitize(marked.parse(texto), cleanConfig);
     const emisorLimpio = de.replace("📢 ", "").replace("🧑‍🎓 ", "");
-    div.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de)}:</strong><button type="button" class="ghost" style="padding: 2px 6px; font-size: 14px; border: none; color: var(--danger);" onclick="borrarMensajeGrupal(${msgId})" title="Eliminar">🗑️</button></div><div class="markdown-body">${htmlLimpio}</div>`;
+    div.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de)}:</strong><button type="button" class="ghost" style="padding: 2px 6px; font-size: 14px; border: none; color: var(--danger);" data-security-action="borrar-grupal" data-security-value="${Number(msgId)}" title="Eliminar">🗑️</button></div><div class="markdown-body">${htmlLimpio}</div>`;
     element.appendChild(div); autoscroll(element);
 }
 
@@ -305,8 +305,10 @@ function renderRadar() {
 window.cargarAlumnos = async function() {
     try {
         const res = await fetch('/api/docente/alumnos' + qsSesionActiva());
-        const alumnos = await res.json();
-        window.alumnosDocenteCache = Array.isArray(alumnos) ? alumnos : [];
+        const respuesta = await res.json();
+        // Sin actividad asignada la ruta responde un objeto de error, no una lista.
+        const alumnos = Array.isArray(respuesta) ? respuesta : [];
+        window.alumnosDocenteCache = alumnos;
         actualizarDatalistAlumnosCorreo();
         ['alumno-select', 'sel-evaluador', 'sel-evaluado'].forEach(id => {
             const sel = el(id); if(!sel) return;
@@ -412,7 +414,7 @@ window.cargarTrabajosContactos = async function() {
                                 <td><strong>${esc(t.caso_titulo)}</strong><br><small class="text-muted">${esc(t.session_titulo || '')}</small> ${activo}</td>
                                 <td>${contactos}</td>
                                 <td><small>Mensajes: <strong>${t.mensajes || 0}</strong><br>Entregas: <strong>${t.entregas || 0}</strong></small></td>
-                                <td><button type="button" class="ghost" onclick="activarTrabajoContacto(${Number(t.session_id || 0)})" ${t.activo ? 'disabled' : ''}>${t.activo ? 'Viendo' : 'Supervisar'}</button></td>
+                                <td><button type="button" class="ghost" data-security-action="activar-trabajo" data-security-value="${Number(t.session_id || 0)}" ${t.activo ? 'disabled' : ''}>${t.activo ? 'Viendo' : 'Supervisar'}</button></td>
                             </tr>
                         `;
                     }).join("")}
@@ -756,7 +758,7 @@ window.analizarAlumno = async function() {
             let out = `<div class="diagnostico-bloque"><strong>${titulo}</strong>`;
             items.forEach(sug => {
                 const seguro = String(sug || "").replace(/'/g, "&#39;");
-                out += `<button type="button" class="ghost diagnostico-accion" onclick="usarSugerencia('${seguro}')">${esc(sug)}</button>`;
+                out += `<button type="button" class="ghost diagnostico-accion" data-security-action="sugerencia" data-security-value="${esc(sug).replaceAll(String.fromCharCode(34), '&quot;')}">${esc(sug)}</button>`;
             });
             return out + "</div>";
         };
@@ -1013,7 +1015,7 @@ function pintarBibliografia(documentos, maximo) {
     if (!documentos.length) { cont.innerHTML = '<p class="text-muted" style="margin:0;">Todavía no hay textos en esta actividad.</p>'; return; }
     const filas = documentos.map(d => `<li style="margin-bottom:6px;"><strong>${esc(d.titulo)}</strong>${d.autor ? ` — ${esc(d.autor)}` : ""}
         <small class="text-muted">· ${esc(d.nombre_archivo)} · ${Math.round((d.caracteres || 0) / 1000)} mil caracteres · ${d.fragmentos} fragmentos</small>
-        <button type="button" class="ghost" style="padding:2px 8px;font-size:12px;color:var(--danger);border-color:var(--danger);" onclick="borrarBibliografia(${Number(d.id)})">Quitar</button></li>`).join("");
+        <button type="button" class="ghost" style="padding:2px 8px;font-size:12px;color:var(--danger);border-color:var(--danger);" data-security-action="borrar-bibliografia" data-security-value="${Number(d.id)}">Quitar</button></li>`).join("");
     cont.innerHTML = `<ul style="margin:0;padding-left:18px;">${filas}</ul><small class="text-muted">${documentos.length} de ${maximo} textos.</small>`;
 }
 
@@ -1130,7 +1132,7 @@ window.cargarDocentesActividad = async function() {
         if (!res.ok) throw new Error(data.error || "No se pudo cargar");
         const etiqueta = {responsable: "Responsable", codocente: "Codocente"};
         lista.innerHTML = (data.docentes || []).map(d => `<li>${esc(d.email)} <span class="badge">${etiqueta[d.permiso] || esc(d.permiso)}</span>` +
-            (data.puede_administrar && d.permiso === "codocente" ? ` <button type="button" class="ghost" onclick="quitarCodocente(${Number(d.docente_id)})">Quitar</button>` : "") + `</li>`).join("")
+            (data.puede_administrar && d.permiso === "codocente" ? ` <button type="button" class="ghost" data-security-action="quitar-codocente" data-security-value="${Number(d.docente_id)}">Quitar</button>` : "") + `</li>`).join("")
             || '<li class="text-muted">Sin docentes asignados. Solo un administrador puede ver esta actividad.</li>';
         if (admin) admin.style.display = data.puede_administrar ? "flex" : "none";
         if (estado) estado.textContent = "";
@@ -1469,7 +1471,7 @@ window.cargarLimpiezaVisualV5 = async function() {
         ['total','visibles','ocultos','sugeridos'].forEach(k => { if(el(`limpieza-${k}`)) el(`limpieza-${k}`).textContent = data[k]; });
         if(!limpiezaAlumnosV5.length) { cont.innerHTML = "Sin alumnos."; return; }
         const filas = limpiezaAlumnosV5.sort((a,b)=> (a.oculto?2:a.sugerido_prueba?0:1) - (b.oculto?2:b.sugerido_prueba?0:1)).map(al => {
-            return `<div style="display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid var(--border); ${al.oculto ? 'opacity:0.5' : (al.sugerido_prueba ? 'background:var(--warning-light)' : '')}"><span><strong>${al.id}</strong> (${al.oculto?'Oculto':'Visible'}) - ${al.motivo_oculto||al.motivo_sugerido||''}</span><button class="ghost" onclick="setVisibilidadAlumnoV5('${encodeURIComponent(al.id)}', ${!al.oculto})">${al.oculto?'Mostrar':'Ocultar'}</button></div>`;
+            return `<div style="display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid var(--border); ${al.oculto ? 'opacity:0.5' : (al.sugerido_prueba ? 'background:var(--warning-light)' : '')}"><span><strong>${al.id}</strong> (${al.oculto?'Oculto':'Visible'}) - ${al.motivo_oculto||al.motivo_sugerido||''}</span><button class="ghost" data-security-action="visibilidad" data-security-value="${encodeURIComponent(al.id)}" data-security-hidden="${!al.oculto}">${al.oculto?'Mostrar':'Ocultar'}</button></div>`;
         }).join("");
         cont.innerHTML = filas; aplicarFiltroVisualAlumnosV5();
     } catch (e) { cont.innerHTML = `Error: ${e.message}`; }

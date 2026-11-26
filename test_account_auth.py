@@ -65,7 +65,8 @@ class AccountTests(unittest.TestCase):
         self.assertIsNotNone(self.account(password='Una frase diferente 2026'))
     def test_no_initial_password_in_public_form(self):
         text=(Path(__file__).parent/'templates/login.html').read_text()
-        self.assertNotIn('argentina222',text)
+        # El formulario publico no trae ninguna clave precargada.
+        self.assertNotRegex(text,r'type="password"[^>]*\svalue="[^"]')
         self.assertIn('type="email"',text)
     def test_csrf_and_weak_password(self):
         self.start(self.client,self.account())

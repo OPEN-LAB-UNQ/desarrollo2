@@ -1,0 +1,12 @@
+/* Voz opcional (dictado y lectura en voz alta). Se carga solo si el docente la habilitó. */
+.voz-mic { padding: 0.65rem 0.9rem; flex: 0 0 auto; font-size: 1.15rem; line-height: 1; color: var(--ia); background: var(--ia-light); border: 1px solid var(--ia); }
+.voz-mic:hover:not(:disabled) { background: var(--ia-border); color: var(--ia); }
+.voz-mic.grabando { background: #dc2626; color: #fff; border-color: #dc2626; animation: voz-pulso 1.4s infinite; }
+.voz-mic.grabando:hover { background: #b91c1c; }
+.voz-estado { font-size: 0.85rem; color: var(--text-muted); min-height: 1.2em; margin: 0.25rem 0 0; }
+.voz-barra { display: flex; gap: 0.75rem; align-items: center; margin: 0.25rem 0 0.75rem; flex-wrap: wrap; }
+.voz-barra .voz-estado { margin: 0; }
+.voz-leer { margin-top: 8px; padding: 0.2rem 0.65rem; font-size: 0.8rem; }
+@keyframes voz-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); } 50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); } }
+@media (prefers-reduced-motion: reduce) { .voz-mic.grabando { animation: none; } }
+.voz-mic:focus-visible, .voz-leer:focus-visible { outline: 3px solid #1a4fb4; outline-offset: 2px; }

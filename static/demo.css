@@ -1,0 +1,22 @@
+/* Complemento de style.css para la demostración guiada: solo lo que la aplicación real no tiene. */
+.modos { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; margin: 16px 0; background: var(--bg-card); }
+.modos legend { padding: 0 6px; font-weight: 600; }
+.modo { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+.modo input { width: auto; margin-top: 6px; }
+.modo small { display: block; color: var(--text-muted); font-size: .86rem; }
+.codigo { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.codigo label { display: block; font-weight: 600; margin-bottom: 4px; }
+.codigo input { max-width: 320px; }
+
+/* Donde la aplicación real tiene un campo para escribir, la demostración ofrece frases para elegir. */
+.elegir { display: grid; gap: .6rem; margin: .75rem 0; }
+.elegir:empty { display: none; }
+.elegir .opcion-demo { text-align: left; background: var(--bg-card); color: var(--text-main); border: 2px dashed var(--border); font-weight: 500; line-height: 1.45; }
+.elegir .opcion-demo:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); transform: none; }
+.elegir .opcion-demo:disabled { opacity: .5; }
+.elegir-titulo { font-size: .85rem; color: var(--text-muted); margin: .25rem 0 0; }
+.msg .quien { display: block; margin-bottom: 6px; font-weight: 700; }
+.msg.nota { align-self: center; background: transparent; border: 1px dashed var(--border); color: var(--text-muted); font-size: .88rem; }
+.pestana textarea[readonly] { background: #f8fafc; }
+.quick-card:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #1a4fb4; outline-offset: 2px; }
+@media (max-width: 720px) { .page { padding: 0 .75rem; margin: 1rem auto; } }
