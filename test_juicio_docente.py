@@ -1,4 +1,5 @@
 """Juicio docente: diálogo docente-IA sobre la ficha de un estudiante, con permisos por actividad y minimización."""
+from testing_utils import same_origin_client
 import os
 import tempfile
 import unittest
@@ -68,7 +69,7 @@ class JuicioDocenteTests(unittest.TestCase):
         juicio_docente.borrar(A.DBConn, ALUMNO, self.caso, self.sid)
 
     def cliente(self, email):
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         with A.app.test_request_context("/"):
             with A.DBConn() as c:
                 cuenta = dict(c.execute("SELECT * FROM auth_accounts WHERE email=?", (email,)).fetchone())
@@ -138,9 +139,25 @@ class JuicioDocenteTests(unittest.TestCase):
         self.assertNotIn(ALUMNO, msgs[0]["content"])  # correo del estudiante filtrado
         self.assertEqual(msgs[-1], {"role": "user", "content": "¿Fundamentó la opción de deuda?"})
         self.assertIs(kwargs.get("store"), False)
+        self.assertEqual((kwargs["model"], kwargs["reasoning_effort"], kwargs["max_completion_tokens"]), ("gpt-5.4-mini", "low", 1500))
+        self.assertNotIn("max_tokens", kwargs)
+        self.assertNotIn("temperature", kwargs)
+        self.assertIn("RÚBRICA (criterios de la actividad):\nRúbrica: claridad y fundamentos", msgs[0]["content"])
+        self.assertNotIn("exploracion_flexible", msgs[0]["content"])
         historial = a.get(self.url()).get_json()["mensajes"]
         self.assertEqual([m["rol"] for m in historial], ["docente", "ia"])
         self.assertEqual(historial[0]["docente"], "a@x.edu")
+
+    def test_la_rubrica_va_sin_pesos_y_la_respuesta_sin_marcas(self):
+        rubrica = "- Datos (peso 50): usa datos\n- Alternativas (peso 30): compara\n- Riesgos (peso 20): reconoce riesgos"
+        self.assertEqual(A._rubrica_para_juicio({"rubrica": rubrica}), "- Datos: usa datos\n- Alternativas: compara\n- Riesgos: reconoce riesgos")
+        self.assertEqual(A._rubrica_para_juicio(None), "Sin rúbrica registrada.")
+        a = self.cliente("a@x.edu")
+        with patch.object(A.client.chat.completions, "create", return_value=Respuesta("## Datos\nDice **«deuda»**, claramente, sin cifras.")):
+            r = a.post(self.url(), json={"mensaje": "¿Qué datos usa?"})
+        self.assertEqual(r.get_json()["respuesta"], "Datos\nDice «deuda», sin cifras.")
+        with patch.object(A.client.chat.completions, "create", return_value=Respuesta("")):
+            self.assertEqual(a.post(self.url(), json={"mensaje": "¿Y ahora?"}).status_code, 502)
 
     def test_turnos_previos_se_incluyen_en_el_siguiente_pedido(self):
         a = self.cliente("a@x.edu")
@@ -160,7 +177,7 @@ class JuicioDocenteTests(unittest.TestCase):
         self.assertEqual(c.get(self.url()).status_code, 200)  # codocente ve y edita
         with patch.object(A.client.chat.completions, "create", return_value=Respuesta("ok")):
             self.assertEqual(c.post(self.url(), json={"mensaje": "¿Y la rúbrica?"}).status_code, 200)
-        self.assertIn(A.app.test_client().get(self.url()).status_code, (401, 403, 302))  # anónimo
+        self.assertIn(same_origin_client(A.app).get(self.url()).status_code, (401, 403, 302))  # anónimo
 
     def test_contextos_del_alumno_filtrados_por_permiso(self):
         # Regresión: el filtro de permisos trataba la lista de contextos como diccionario (500 para no administradores).

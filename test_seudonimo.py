@@ -45,7 +45,7 @@ class SeudonimosTests(unittest.TestCase):
     def test_app_no_calcula_seudonimos_por_su_cuenta(self):
         fuente = (Path(__file__).parent / "app.py").read_text(encoding="utf-8")
         self.assertNotIn("ALUMNO: {alumno_id}", fuente)
-        self.assertEqual(fuente.count("ALUMNO: {seudonimo_ia(alumno_id)}"), 2)
+        self.assertEqual(fuente.count("ALUMNO: {seudonimo_ia(alumno_id)}"), 3)  # evaluación, devolución y puntaje sugerido
         self.assertNotIn("hashlib.sha256((str(app.secret_key)", fuente)
         self.assertIn("seudonimos.seudonimo_exportacion(", fuente)
 

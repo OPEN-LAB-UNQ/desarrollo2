@@ -36,14 +36,14 @@ from db import (
     get_prompt_marco, set_prompt_marco,
     get_prompt_coevaluacion, set_prompt_coevaluacion,
     get_caso_activo_id, get_caso_activo, get_caso, get_casos, get_puntaje_max_evaluacion,
-    set_caso_activo, guardar_caso, duplicar_caso, archivar_caso,
+    guardar_caso, duplicar_caso, archivar_caso,
     get_sesion_activa_id, get_sesion_activa, get_sesiones,
     crear_sesion, activar_sesion, get_mecanismo_edid, set_mecanismo_edid,
     get_configuracion_pedagogica_sesion, set_configuracion_pedagogica_sesion,
     get_estado_alumno, set_estado_alumno,
     log_evento, guardar, borrar_mensaje,
     get_historial, get_ultimo_interlocutor,
-    guardar_entrega_final, get_entrega_final,
+    guardar_entrega_final, get_entrega_final, actualizar_analisis_entrega,
     get_evidencias_aprendizaje, guardar_evidencia_aprendizaje,
     get_comprobaciones_diferidas, guardar_comprobacion_diferida,
     get_declaracion_autoria, guardar_declaracion_autoria,
@@ -57,7 +57,7 @@ from db import (
     get_resumen_limpieza_visual_v5,
     get_evaluacion_docente, guardar_evaluacion_docente,
     get_evaluacion_coevaluacion_docente, guardar_evaluacion_coevaluacion_docente,
-    guardar_sugerencia_evaluacion_ia_v8, get_sugerencia_evaluacion_ia_v8,
+    comparar_puntajes_propuestos, guardar_sugerencia_evaluacion_ia_v8, get_sugerencia_evaluacion_ia_v8,
     resolver_sugerencia_evaluacion_ia_v8, DECISIONES_SUGERENCIA_EVAL,
 )
 from public_readiness import (
@@ -66,7 +66,7 @@ from public_readiness import (
     codigo_pendiente, borrar_codigo_pendiente,
 )
 from public_usage import public_usage_metrics
-from evaluation_contract import validar_payload_evaluacion, modo_evaluacion, criterios_desde_rubrica, calcular_puntaje_rubrica, ESCALA_NOTA
+from evaluation_contract import validar_payload_evaluacion, modo_evaluacion, criterios_desde_rubrica, calcular_puntaje_rubrica, ESCALA_NOTA, nivel_maximo_rubrica, EVALUACION_DOCENTE_CAMPOS
 from message_channels import MESSAGE_KIND_SQL
 from ai_privacy import private_completion, educational_history, public_event, ProveedorIAError, json_de_respuesta
 import account_auth
@@ -76,6 +76,8 @@ import contacto
 import juicio_docente
 import docente_como_ia
 import bibliografia
+import hitos
+import lista_curso
 
 # ==============================================================================
 # CONFIGURACIÓN INICIAL
@@ -87,6 +89,8 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__)
 from security_headers import register_security_headers
 register_security_headers(app)
+from csrf_protection import register_csrf
+register_csrf(app)
 
 _flask_secret, SEUDONIMO_SECRETO = seudonimos.resolver_secretos(os.environ, logger)
 app.secret_key = _flask_secret
@@ -95,7 +99,13 @@ app.secret_key = _flask_secret
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.getenv("SESSION_COOKIE_SECURE", "1") == "1"
-app.config.setdefault("MAX_CONTENT_LENGTH", 8 * 1024 * 1024)
+# Archivo de hasta 8 MiB más el envoltorio multipart y campos del formulario.
+app.config["MAX_CONTENT_LENGTH"] = 9 * 1024 * 1024
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    return jsonify(error="La solicitud es demasiado grande. Los archivos admiten hasta 8 MB."), 413
 
 _cors_raw = os.getenv("ALLOWED_ORIGINS", "").strip()
 _cors_origins = [o.strip() for o in _cors_raw.split(",") if o.strip()] if _cors_raw else "*"
@@ -107,12 +117,22 @@ if not _OPENAI_API_KEY:
     # La aplicación arranca igual (pruebas, instalación nueva, solo modelo local);
     # las llamadas a la IA principal fallan con error de autenticación y se informan.
     logger.warning("OPENAI_API_KEY no está definida: la IA principal no va a responder.")
-client = OpenAI(api_key=_OPENAI_API_KEY or "sin-configurar")
+client = OpenAI(api_key=_OPENAI_API_KEY or "sin-configurar",
+                timeout=httpx.Timeout(60.0, connect=10.0), max_retries=1)
+
+_MODELO_PUNTAJE = os.getenv("OPENAI_MODEL_PUNTAJE", "gpt-5.4-mini")
+_MODELO_JUICIO = os.getenv("OPENAI_MODEL_JUICIO", "gpt-5.4-mini")
 
 AI_PROVIDERS = {
     "openai": {
         "label": "IA principal",
         "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        # La propuesta de puntaje y el juicio docente: en las pruebas del 30/11/2026 respondieron mejor con este modelo.
+        "modelo_puntaje": _MODELO_PUNTAJE,
+        # Con razonamiento bajo acertó más. Solo por defecto en el modelo probado: otros pueden no admitirlo.
+        "razonamiento_puntaje": os.getenv("OPENAI_RAZONAMIENTO_PUNTAJE", "low" if _MODELO_PUNTAJE == "gpt-5.4-mini" else ""),
+        "modelo_juicio": _MODELO_JUICIO,
+        "razonamiento_juicio": os.getenv("OPENAI_RAZONAMIENTO_JUICIO", "low" if _MODELO_JUICIO == "gpt-5.4-mini" else ""),
         "base_url": None,
     },
     "renderix": {
@@ -177,7 +197,7 @@ def proveedor_ia_actividad(session_id=None):
 SOLO_JSON = "Respondé únicamente con un objeto JSON válido, con las claves pedidas, sin texto antes ni después y sin bloques de código."
 
 
-def completar_ia(proveedor, *, messages, identifiers=(), **kwargs):
+def completar_ia(proveedor, *, messages, identifiers=(), uso=None, **kwargs):
     """Llamada con el proveedor elegido, con la misma minimización para todos.
 
     Si ese proveedor falla, se informa cuál fue; nunca se reintenta con otra IA.
@@ -188,6 +208,16 @@ def completar_ia(proveedor, *, messages, identifiers=(), **kwargs):
         ia_client, ia_model, label = cliente_para_ia(proveedor)
     except RuntimeError:
         raise ProveedorIAError(f"{label} no está configurada en este servidor. No se usó otra IA en su lugar.") from None
+    if uso:
+        # Quien no define un modelo propio para ese uso (la IA local) sigue con el suyo.
+        ia_model = AI_PROVIDERS[proveedor].get(f"modelo_{uso}") or ia_model
+        razonamiento = AI_PROVIDERS[proveedor].get(f"razonamiento_{uso}")
+        if razonamiento:
+            kwargs["reasoning_effort"] = razonamiento
+            kwargs.pop("temperature", None)  # con razonamiento no se admite temperatura
+            if "max_tokens" in kwargs:
+                # El límite incluye lo que el modelo razona: se le deja lugar para que la respuesta no llegue vacía.
+                kwargs["max_completion_tokens"] = kwargs.pop("max_tokens") + 900
     if proveedor != "openai":
         ia_client = ia_client.with_options(timeout=httpx.Timeout(120.0, connect=10.0), max_retries=1)
         if (kwargs.get("response_format") or {}).get("type") == "json_object":
@@ -303,6 +333,9 @@ PROMPT_ANALISIS = """Sos un analista pedagógico senior que ayuda al docente a d
 Tu salida debe ser útil para la práctica docente: concreta, situada en el caso, con evidencias del historial y preguntas accionables.
 
 No califiques definitivamente. No inventes datos. Si falta evidencia, decilo explícitamente.
+No elogies ni emitas veredictos (nada de «buen trabajo», «correctamente» o «buen entendimiento»): describí lo que muestra el registro y qué conviene comprobar.
+La entrega final NO forma parte de este análisis: no afirmes que algo falta en el trabajo; si no aparece en la charla, decí «no aparece en la charla».
+No saques conclusiones sobre actitud, compromiso o interés. No menciones etapas que no figuren abajo.
 Describí únicamente acciones observables en el trabajo. No atribuyas emociones, rasgos de personalidad, intenciones ni fraude.
 El chat privado docente y las alertas automáticas no forman parte del envío. No confundas información excluida con ausencia de aprendizaje.
 Evitá frases genéricas como "profundizar" sin explicar en qué, cómo y para qué.
@@ -320,7 +353,7 @@ Devolvé UNICAMENTE JSON válido con estas claves:
 {{
   "actitud": "acciones observables de revisión, fundamentación y contraste; no estados emocionales",
   "evidencia_elaboracion": "síntesis de 2 a 4 líneas con evidencia concreta del historial",
-  "diagnostico": "análisis pedagógico de 6 a 10 líneas: qué entiende, qué omite, cómo razona, qué riesgos aparecen y qué falta para mejorar",
+  "diagnostico": "lectura de 6 a 10 líneas: qué aparece en el registro, qué no aparece, cómo se fundamenta y qué conviene comprobar, sin veredictos",
   "evidencias_concretas": [
     "evidencia observable 1 tomada del proceso, sin inventar cita literal si no está",
     "evidencia observable 2",
@@ -393,11 +426,36 @@ def docente_autorizado(session_id, accion):
         return permisos.docente_puede(conn, cuenta_id, int(session_id), accion)
 
 
+def inicio_panel_docente(cuenta_id):
+    """(alumno, session_id) con que esta cuenta abre su panel; ("", 0) si no tiene uno fijado."""
+    try:
+        dato = json.loads(get_config(f"inicio_panel:{cuenta_id}", "") or "{}")
+        return str(dato.get("alumno") or "").strip().lower(), int(dato.get("session_id") or 0)
+    except (AttributeError, TypeError, ValueError):
+        return "", 0
+
+
+def alumno_inicial_panel(actual):
+    """Estudiante que el panel abre ya elegido: solo en su actividad fijada y mientras siga inscripto."""
+    cuenta_id = _cuenta_docente_id()
+    if not cuenta_id or not actual:
+        return ""
+    alumno, session_id = inicio_panel_docente(cuenta_id)
+    caso_id, actual_sid = actual
+    if not alumno or actual_sid != session_id:
+        return ""
+    with DBConn() as conn:
+        inscripto = conn.execute(
+            "SELECT 1 FROM estado_alumnos WHERE lower(alumno_id) = ? AND caso_id = ? AND session_id = ? LIMIT 1",
+            (alumno, caso_id, actual_sid)).fetchone()
+    return alumno if inscripto else ""
+
+
 def actividad_docente_actual():
     """(caso_id, session_id) con que trabaja el panel de este docente, sin tocar la actividad activa global.
 
-    En orden: la que eligió en su sesión (si sigue teniendo permiso), la activa global si puede verla,
-    o la más reciente de las suyas. None si no tiene ninguna.
+    En orden: la que eligió en su sesión (si sigue teniendo permiso), la que tiene fijada para abrir el
+    panel, la activa global si puede verla, o la más reciente de las suyas. None si no tiene ninguna.
     """
     cuenta_id = _cuenta_docente_id()
     if not cuenta_id:
@@ -409,7 +467,7 @@ def actividad_docente_actual():
         elegida = 0
     with DBConn() as conn:
         permitidas = permisos.actividades_de(conn, cuenta_id)
-        candidatas = [sid for sid in (elegida, global_sid) if sid]
+        candidatas = [sid for sid in (elegida, inicio_panel_docente(cuenta_id)[1], global_sid) if sid]
         if permitidas:
             candidatas.append(max(permitidas))
         for sid in candidatas:
@@ -501,6 +559,23 @@ def _actividad_propia_para_caso():
     return actual[1]
 
 
+def _usar_caso_en_actividad_actual(caso_id):
+    """Pone el caso en la actividad que este docente tiene abierta; nunca en otra ni en una con estudiantes.
+
+    Devuelve True si la actividad quedó (o ya estaba) con ese caso.
+    """
+    actual = actividad_docente_actual()
+    if not actual or not get_caso(caso_id) or not docente_autorizado(actual[1], "administrar"):
+        return False
+    if actual[0] == int(caso_id):
+        return True
+    if not _asignar_caso_a_actividad_propia(caso_id):
+        return False
+    if actual[1] == get_sesion_activa_id():
+        set_config("caso_activo_id", int(caso_id))  # el caso por defecto acompaña a la actividad activa global
+    return True
+
+
 def _asignar_caso_a_actividad_propia(caso_id):
     """Pone el caso en la actividad actual del docente, si se puede (ver _actividad_propia_para_caso)."""
     sid = _actividad_propia_para_caso()
@@ -579,6 +654,7 @@ def estado_recorrido_edid(alumno_id, caso_id, session_id):
     mecanismo = config["mecanismo"]
     retenciones = get_comprobaciones_diferidas(alumno_id, caso_id=caso_id, session_id=session_id)
     retencion_pendiente = any(r["disponible"] for r in retenciones)
+    hitos_activos = bool((config.get("diseno_actividad") or {}).get("hitos"))
     if mecanismo == "produccion_previa":
         ia_habilitada = legado or (inicial and (not entrega or transferencia))
     elif mecanismo == "pregunta_socratica":
@@ -610,6 +686,8 @@ def estado_recorrido_edid(alumno_id, caso_id, session_id):
         "criterios_aprendizaje": config["criterios_aprendizaje"],
         "diseno_actividad": config["diseno_actividad"],
         "recorrido_simple": recorrido_simple,
+        "hitos_activos": hitos_activos,
+        "hitos_marcados": hitos_activos and hitos.marcados(DBConn, alumno_id, caso_id, session_id),
         "retencion_dias": config["retencion_dias"],
         "retenciones": retenciones,
         "retencion_pendiente": retencion_pendiente,
@@ -1091,30 +1169,30 @@ def unirse_actividad(codigo):
 
 
 def complete_account_login():
-    username=session['username']
-    rol=session['rol']
+    username = session['username']
+    rol = session['rol']
+    codigo = (session.get('pending_activity_code', '') or codigo_pendiente(username)) if rol == 'alumno' else ''
+    if codigo:
+        from public_readiness import join_activity_by_code
+        acceso, error = join_activity_by_code(username, codigo)
+        if error:
+            account_auth.revoke()
+            return render_template('login.html', error=error, username_value=username, rol_value=rol, codigo_value=codigo)
+        _aplicar_trabajo_en_sesion({'caso_id': acceso['caso_id'], 'session_id': acceso['id'],
+                                  'caso_titulo': acceso['caso_titulo'], 'session_titulo': acceso['titulo']})
     asignar_trabajo_alumno_si_corresponde()
-    if rol=='alumno' and not trabajos_disponibles_alumno(username):
+    if rol == 'alumno' and not trabajos_disponibles_alumno(username):
         from default_case import assign_new_student
-        # El código puede venir del formulario de ingreso o de una invitación (/unirse) guardada con su correo.
-        codigo=session.get('pending_activity_code','') or codigo_pendiente(username)
-        acceso=None
-        if codigo:
-            acceso,error=validate_access_code(codigo)
-            if error:
-                account_auth.revoke()
-                return render_template('login.html',error=error,username_value=username,rol_value=rol,codigo_value=codigo)
         with DBConn() as conn:
-            created=assign_new_student(conn,username,session_id=acceso['id'] if acceso else None)
+            created = assign_new_student(conn, username)
         if not created:
             account_auth.revoke()
-            return render_template('login.html',error='No fue posible asignar la actividad. Consultá al equipo docente.',username_value=username,rol_value=rol)
-        if acceso: register_code_access(username,acceso['id'],acceso['codigo'])
+            return render_template('login.html', error='No fue posible asignar la actividad. Consultá al equipo docente.', username_value=username, rol_value=rol)
         asignar_trabajo_alumno_si_corresponde()
-    if rol=='alumno':
+    if rol == 'alumno':
         borrar_codigo_pendiente(username)
-    session.pop('pending_activity_code',None)
-    return redirect(url_for('docente' if rol=='docente' else 'alumno'))
+    session.pop('pending_activity_code', None)
+    return redirect(url_for('docente' if rol == 'docente' else 'alumno'))
 
 
 @app.route("/bitacora")
@@ -1131,6 +1209,7 @@ def demostracion():
 import demo_caso  # noqa: E402
 import voz  # noqa: E402
 import analisis_estudiante  # noqa: E402
+import modulos  # noqa: E402
 import datos_sensibles  # noqa: E402
 import verificacion_citas  # noqa: E402
 
@@ -1191,9 +1270,16 @@ def presentacion():
 
 @app.route("/resumen")
 @app.route("/resumen/")
+@app.route("/latam/resumen")
+@app.route("/latam/resumen/")
 def resumen():
-    """Retired summary: use the canonical LATAM presentation."""
-    return redirect("/latam/presentacion", code=308)
+    """Resumen de una carilla A4 de la edición para Latinoamérica."""
+    try:
+        uso = public_usage_metrics()
+    except Exception:
+        logger.exception("No se pudieron calcular las cifras públicas de uso")
+        uso = None
+    return render_template("resumen.html", uso=uso)
 
 
 @app.route("/filminas")
@@ -1215,7 +1301,8 @@ def alumno1_legacy():
 
 @app.route("/privacidad")
 def privacidad():
-    return render_template("privacidad.html")
+    from privacy import con_modulos
+    return con_modulos(render_template("privacidad.html"))
 
 
 @app.route("/privacidad-sitio")
@@ -1424,7 +1511,9 @@ def docente():
         vista_panel=vista_panel, vista_elegida=vista_elegida,
         es_admin=es_admin,
         sesion_activa=sesion_activa,
-        modo_caso_activo=modo_caso_activo()
+        alumno_inicial=alumno_inicial_panel(actual),
+        modo_caso_activo=modo_caso_activo(),
+        puede_vaciar=bool(actual) and docente_autorizado(actual[1], "administrar")
     )
 
 @app.route("/docente/guia")
@@ -1465,6 +1554,10 @@ def api_validar_feedback():
     if not rol_requerido("alumno"):
         return jsonify({"error": "No autorizado"}), 403
     
+    from modulos import activo as modulo_activo
+    if not modulo_activo("coevaluacion_ia"):
+        # Sin observación de la IA, la devolución se guarda igual.
+        return jsonify({"observacion": "", "aviso": ""})
     fb_text = request.json.get("feedback", "")
     prompt = PROMPT_COEVALUACION.replace("{criterio_docente}", get_prompt_coevaluacion()).replace("{feedback_text}", fb_text)
    
@@ -1525,43 +1618,47 @@ def api_entregar():
     txt = request.json.get("texto", "").strip()
     if not txt:
         return jsonify({"error": "El texto de la entrega no puede estar vacío"}), 400
-    hia, hdoc = get_historial(username, caso_id=caso_id, session_id=session_id)
-    historial_str = educational_history(hia, 15)
-    
+    submission_id = request.json.get('submission_id') or None
+    if submission_id is not None and (not isinstance(submission_id,str) or not re.fullmatch(r'[A-Za-z0-9_-]{16,64}',submission_id)):
+        return jsonify(error='Identificador de entrega inválido.'), 400
+    # El texto queda confirmado en la base ANTES de consultar al proveedor.
+    try:
+        entrega_id = guardar_entrega_final(username, txt, [], '', '',
+            session_id=session_id, caso_id=caso_id, submission_id=submission_id)
+    except ValueError as e:
+        return jsonify(error=str(e)), 409
+    except Exception as e:
+        logger.error('No se pudo guardar la entrega: %s', type(e).__name__)
+        return jsonify(error='No se pudo guardar la entrega. Copiá tu texto e intentá de nuevo.'), 500
     # La entrega del estudiante no depende de la IA: si el análisis falla, se guarda sin él.
     analisis = {}
     aviso_ia = ""
     # Llave ANALISIS_ENTREGA_IA=0: la entrega se guarda sin enviar nada a la IA (encendida por defecto).
-    analisis_entrega_activo = os.getenv("ANALISIS_ENTREGA_IA", "1").strip() != "0"
+    from modulos import activo as modulo_activo
+    analisis_entrega_activo = modulo_activo("analisis_entrega")
     try:
         if analisis_entrega_activo:
+            hia, hdoc = get_historial(username, caso_id=caso_id, session_id=session_id)
+            historial_str = educational_history(hia, 15)
             prompt = PROMPT_EVALUAR_ENTREGA.format(historial=historial_str, entrega=txt)
             r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(username,),
+                timeout=60.0,
                 response_format={"type": "json_object"},
                 messages=[{"role": "user", "content": prompt}]
             )
             analisis = json_de_respuesta(r.choices[0].message.content)
+            actualizar_analisis_entrega(entrega_id, analisis.get('conceptos_incorporados', []),
+                                       analisis.get('evidencia_proceso', ''))
     except Exception as e:
         logger.error("Análisis de entrega no disponible; se guarda sin análisis: %s", type(e).__name__)
         if isinstance(e, ProveedorIAError):
             aviso_ia = str(e)
 
     try:
-        guardar_entrega_final(
-            username, 
-            txt, 
-            analisis.get("conceptos_incorporados", []), 
-            analisis.get("evidencia_proceso", ""),
-            "",  # calidad_general: ya no se pide ni se guarda etiqueta automática de calidad
-            session_id=session_id,
-            caso_id=caso_id
-        )
-        
         _emit_docentes("notificacion_docente", {"html": f"📦 <strong>Nueva Entrega:</strong> {html.escape(username)}", **contexto_socket()})
-        return jsonify({"ok": True, "aviso_ia": aviso_ia})
     except Exception as e:
-        logger.error("No se pudo guardar la entrega: %s", type(e).__name__)
-        return jsonify({"error": "No se pudo guardar la entrega. Copiá tu texto e intentá de nuevo."}), 500
+        logger.error('Entrega guardada; notificación no disponible: %s',type(e).__name__)
+    return jsonify({"ok": True, "aviso_ia": aviso_ia, 'entrega_id': entrega_id})
 
 
 @app.route("/api/alumno/evidencias", methods=["GET", "POST"])
@@ -1598,6 +1695,42 @@ def api_alumno_evidencias():
     log_evento(f"evidencia_{etapa}", alumno_id, f"Guardó su {etiquetas[etapa]}.", caso_id=caso_id, session_id=session_id)
     _emit_docentes("notificacion_docente", {"html": f"🧭 <strong>{alumno_id}</strong> completó {etiquetas[etapa]}", "caso_id": caso_id, "session_id": session_id})
     return jsonify({"ok": True, **estado_recorrido_edid(alumno_id, caso_id, session_id)})
+
+
+@app.route("/api/alumno/hitos", methods=["GET", "POST"])
+@limiter.limit("200 per hour", methods=["GET"])
+@limiter.limit("20 per hour", methods=["POST"])
+def api_alumno_hitos():
+    if not rol_requerido("alumno"):
+        return jsonify({"error": "No autorizado"}), 403
+    trabajo, caso_id, session_id = get_contexto_alumno_asignado()
+    if not trabajo:
+        return jsonify({"error": "No tenés un caso asignado."}), 400
+    alumno_id = session.get("username")
+    if not estado_recorrido_edid(alumno_id, caso_id, session_id)["hitos_activos"]:
+        return jsonify({"error": "Esta actividad no usa hitos."}), 404
+    historial_ia, _ = get_historial(alumno_id, caso_id=caso_id, session_id=session_id)
+    base = {"elegir": hitos.ELEGIDOS, "motivo_minimo": hitos.MOTIVO_MINIMO, "motivo_maximo": hitos.MOTIVO_MAXIMO,
+            "preguntas": [{"clave": clave, "texto": texto} for clave, texto in hitos.PREGUNTAS]}
+    revelado = docente_como_ia.config(DBConn, session_id)["revelado"]
+
+    def visibles(confirmados):
+        if not confirmados:
+            return confirmados
+        return {**confirmados, "lista": hitos.para_estudiante(confirmados["lista"], revelado)}
+    if request.method == "GET":
+        confirmados = hitos.leer(DBConn, alumno_id, caso_id, session_id, historial_ia)
+        return jsonify({**base, "confirmados": visibles(confirmados),
+                        "intercambios": [] if confirmados else hitos.para_estudiante(hitos.intercambios(historial_ia), revelado)})
+    data = request.get_json(silent=True) or {}
+    try:
+        confirmados = hitos.confirmar(DBConn, alumno_id, caso_id, session_id, historial_ia, data.get("elegidos"),
+                                      data.get("aprendizaje"))
+    except hitos.HitosError as e:
+        return jsonify({"error": str(e)}), e.codigo
+    log_evento("hitos_dialogo", alumno_id, "Confirmó los hitos de su diálogo.", caso_id=caso_id, session_id=session_id)
+    _emit_docentes("notificacion_docente", {"html": f"📍 <strong>{html.escape(alumno_id)}</strong> marcó sus hitos", "caso_id": caso_id, "session_id": session_id})
+    return jsonify({**base, "confirmados": visibles(confirmados), "intercambios": []})
 
 
 @app.route("/api/alumno/retencion", methods=["POST"])
@@ -1781,6 +1914,18 @@ def api_mi_asignacion():
         })
     return jsonify({"asignado": None})
 
+def trabajo_coevaluado(alumno_id, caso_id, session_id):
+    """Una asignación de pares solo habilita el recorrido de esa misma actividad."""
+    with DBConn() as conn:
+        row = conn.execute(
+            "SELECT e.caso_id, e.session_id, c.titulo AS caso_titulo, s.titulo AS session_titulo "
+            "FROM estado_alumnos e JOIN casos c ON c.id=e.caso_id "
+            "JOIN sesiones_actividad s ON s.id=e.session_id "
+            "WHERE lower(e.alumno_id)=lower(?) AND e.caso_id=? AND e.session_id=?",
+            (alumno_id, caso_id, session_id)).fetchone()
+    return dict(row) if row else None
+
+
 @app.route("/api/alumno/charla_asignada")
 def api_charla_asignada():
     if not rol_requerido("alumno"):
@@ -1801,7 +1946,7 @@ def api_charla_asignada():
 
     asignado = row["evaluando_a"]
     alias = row["alias_asignado"] or "Caso de compañero/a"
-    trabajo_asignado = buscar_trabajo_por_contacto(asignado)
+    trabajo_asignado = trabajo_coevaluado(asignado, caso_id, session_id)
     if not trabajo_asignado:
         return jsonify({"error": "No se encontró el caso del compañero asignado"}), 400
 
@@ -2104,6 +2249,8 @@ def api_docente_tablero():
                               (a, session_id)).fetchone()
             entrega = conn.execute("SELECT 1 FROM entregas_finales WHERE lower(alumno_id)=? AND session_id=? LIMIT 1",
                                    (a, session_id)).fetchone()
+            marco_hitos = conn.execute("SELECT 1 FROM hitos_dialogo WHERE lower(alumno_id)=? AND session_id=? LIMIT 1",
+                                       (a, session_id)).fetchone()
             car_est, car_ia = int(st["car_est"] or 0), int(st["car_ia"] or 0)
             filas.append({
                 "alumno": a,
@@ -2113,6 +2260,7 @@ def api_docente_tablero():
                 "ultimo_mensaje": ((ultimo["mensaje"] if ultimo else "") or "")[:180],
                 "punto_partida": bool(ev and (ev["produccion_inicial"] or "").strip()),
                 "entrego": bool(entrega),
+                "hitos": bool(marco_hitos),
                 "te_escribio": bool(st["t_al_docente"] and (not st["t_del_docente"] or st["t_al_docente"] > st["t_del_docente"])),
             })
     filas.sort(key=lambda f: f["ultimo_t"] or "", reverse=True)
@@ -2222,7 +2370,7 @@ def api_docente_trabajos_contactos():
     if not rol_requerido("docente"):
         return jsonify({"error": "No autorizado"}), 403
 
-    sesion_activa_id = get_sesion_activa_id()
+    sesion_activa_id = sesion_docente_actual_id()
     with DBConn() as conn:
         filtro, params = permisos.filtro_actividades(conn, _cuenta_docente_id(), "s.id")
         rows = conn.execute("""
@@ -2236,8 +2384,8 @@ def api_docente_trabajos_contactos():
                 (SELECT COUNT(*) FROM mensajes m WHERE m.session_id = s.id) AS mensajes,
                 (SELECT COUNT(*) FROM entregas_finales e WHERE e.session_id = s.id) AS entregas
             FROM casos c
-            LEFT JOIN sesiones_actividad s ON s.caso_id = c.id
-            WHERE c.id >= 2 AND """ + filtro + """
+            JOIN sesiones_actividad s ON s.caso_id = c.id
+            WHERE """ + filtro + """
             ORDER BY c.id ASC, s.id ASC
         """, params).fetchall()
 
@@ -2274,17 +2422,8 @@ def api_docente_activar_trabajo():
         row = conn.execute("SELECT id, caso_id FROM sesiones_actividad WHERE id = ?", (session_id,)).fetchone()
         if not row:
             return jsonify({"error": "Sesión inexistente"}), 404
-        conn.execute("UPDATE sesiones_actividad SET actualizada_en = ? WHERE id = ?", (ahora(), session_id))
-        conn.execute(
-            "INSERT INTO configuracion (clave, valor) VALUES (?, ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
-            ("sesion_activa_id", str(int(row["id"])))
-        )
-        if row["caso_id"]:
-            conn.execute(
-                "INSERT INTO configuracion (clave, valor) VALUES (?, ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
-                ("caso_activo_id", str(int(row["caso_id"])))
-            )
-    return jsonify({"ok": True, "activa": get_sesion_activa()})
+    session["actividad_docente"] = int(row["id"])
+    return jsonify({"ok": True, "activa": _sesion_con_caso(int(row["id"]))})
 
 @app.route("/api/docente/sesiones")
 def api_docente_sesiones():
@@ -2390,6 +2529,7 @@ def api_docente_actividad_docentes():
 
 
 @app.route("/api/docente/actividad_docentes", methods=["POST"])
+@socketio.synchronized_permissions
 def api_docente_actividad_docentes_guardar():
     """Solo el responsable (o un administrador) suma o quita codocentes. JSON obligatorio, como el resto del panel."""
     if not rol_requerido("docente"):
@@ -2399,6 +2539,7 @@ def api_docente_actividad_docentes_guardar():
         return jsonify({"error": "Se esperaba JSON"}), 400
     _, session_id = exigir_actividad("administrar", session_id=data.get("session_id"))
     accion = data.get("accion")
+    tokens_a_desconectar = []
     with DBConn() as conn:
         if accion == "agregar":
             cuenta = permisos.cuenta_docente_por_correo(conn, data.get("correo"))
@@ -2418,10 +2559,15 @@ def api_docente_actividad_docentes_guardar():
             if permisos.permiso_en(conn, docente_id, session_id) != "codocente":
                 return jsonify({"error": "Desde el panel solo se quitan codocentes."}), 400
             permisos.quitar(conn, docente_id, session_id)
+            tokens_a_desconectar = [r['token_hash'] for r in conn.execute(
+                'SELECT token_hash FROM auth_sessions WHERE account_id=?', (docente_id,)).fetchall()]
             detalle = f"Quitó codocente (cuenta {docente_id}) de la actividad {session_id}."
         else:
             return jsonify({"error": "Acción desconocida"}), 400
         docentes = permisos.docentes_de(conn, session_id)
+    # Después del commit: las conexiones nuevas ya consultan los permisos nuevos.
+    # Las existentes salen de todas las salas; la cuenta puede volver a conectarse.
+    account_auth.disconnect_tokens(tokens_a_desconectar)
     log_evento("DOCENTES_ACTIVIDAD", session.get("username", "docente"), detalle, session_id=session_id)
     return jsonify({"ok": True, "docentes": docentes})
 
@@ -2448,6 +2594,9 @@ def api_docente_mecanismo_edid():
     except Exception:
         return jsonify({"error": "Sesión inválida"}), 400
     exigir_actividad("editar", session_id=session_id)
+    enviado = data.get("diseno_actividad")
+    diseno = {**(get_configuracion_pedagogica_sesion(session_id).get("diseno_actividad") or {}),
+              **(enviado if isinstance(enviado, dict) else {})}
     config = set_configuracion_pedagogica_sesion(
         session_id,
         mecanismo=data.get("mecanismo"),
@@ -2458,7 +2607,7 @@ def api_docente_mecanismo_edid():
         objetivos_aprendizaje=str(data.get("objetivos_aprendizaje") or "").strip(),
         reglas_ia=str(data.get("reglas_ia") or "").strip(),
         criterios_aprendizaje=str(data.get("criterios_aprendizaje") or "").strip(),
-        diseno_actividad=data.get("diseno_actividad") or {},
+        diseno_actividad=diseno,
     )
     socketio.emit("recorrido_actualizado", {"session_id": session_id, **config})
     return jsonify({"ok": True, "session_id": session_id, **config})
@@ -2471,6 +2620,8 @@ def api_docente_evidencias(alumno_id):
     caso_id, session_id = exigir_actividad("ver", alumno_id)
     estado = estado_recorrido_edid(alumno_id, caso_id, session_id)
     estado["validacion_docente"] = get_validacion_docente(alumno_id, caso_id=caso_id, session_id=session_id)
+    historial_ia, _ = get_historial(alumno_id, caso_id=caso_id, session_id=session_id)
+    estado["hitos"] = hitos.leer(DBConn, alumno_id, caso_id, session_id, historial_ia)
     return jsonify(estado)
 
 
@@ -2594,13 +2745,12 @@ def api_analizar_alumno(alumno_id):
     ev = recorrido["evidencias"]
     dec = recorrido.get("declaracion") or {}
     val = get_validacion_docente(alumno_id, caso_id=caso_id, session_id=session_id) or {}
+    if not _hay_trabajo_del_estudiante(hia, get_entrega_final(alumno_id, caso_id=caso_id, session_id=session_id),
+                                       [ev.get(k) for k in ("produccion_inicial", "fuentes_contrastadas", "reflexion_metacognitiva", "comprobacion_posterior")]):
+        return jsonify({"error": SIN_REGISTRO, "sin_registro": True}), 409
     evidencias_texto = (
         f"\n--- EVIDENCIAS EDID ({recorrido['mecanismo']}) ---\n"
-        f"Punto de partida: {ev.get('produccion_inicial') or 'No registrado'}\n"
-        f"Contrastación de fuentes: {ev.get('fuentes_contrastadas') or 'No registrada'}\n"
-        f"Reflexión metacognitiva: {ev.get('reflexion_metacognitiva') or 'No registrada'}\n"
-        f"Comprobación posterior sin IA: {ev.get('comprobacion_posterior') or 'No registrada'}\n"
-        f"Declaración de autoría: {dec.get('decisiones') or 'No registrada'}\n"
+        f"{_etapas_para_ia(recorrido, dec)}"
         f"Validación docente autónoma: correspondencia={val.get('correspondencia') or 'sin evaluar'}\n"
         + "\n".join(f"Retención a {r['dias']} días: {r.get('contenido') or 'Pendiente'}" for r in recorrido.get("retenciones", []))
     )
@@ -2617,7 +2767,7 @@ def api_analizar_alumno(alumno_id):
             response_format={"type": "json_object"},
             messages=[{"role": "user", "content": prompt}]
         )
-        return jsonify(json_de_respuesta(r.choices[0].message.content))
+        return jsonify(_neutral_en(json_de_respuesta(r.choices[0].message.content)))
     except Exception as e:
         return jsonify({"error": str(e)}), 502
 
@@ -2626,6 +2776,9 @@ def api_analizar_grupal():
     if not rol_requerido("docente"): 
         return jsonify({"error": "No autorizado"}), 403
         
+    from modulos import APAGADO, activo as modulo_activo
+    if not modulo_activo("debate_grupal_ia"):
+        return jsonify({"error": APAGADO, "desactivado_por_instalacion": True}), 403
     caso_id, session_id = exigir_actividad("ver", session_id=request.args.get("session_id") or sesion_docente_actual_id())
     try:
         with DBConn() as conn: 
@@ -2657,6 +2810,7 @@ def api_docente_coevaluaciones_asignadas():
     if not rol_requerido("docente"):
         return jsonify({"error": "No autorizado"}), 403
 
+    # La revisión de pares ocurre dentro de la misma actividad (ver trabajo_coevaluado): el destino se busca ahí.
     with DBConn() as conn:
         filtro, params = permisos.filtro_actividades(conn, _cuenta_docente_id(), "e.session_id")
         rows = conn.execute("""
@@ -2668,13 +2822,9 @@ def api_docente_coevaluaciones_asignadas():
                    COALESCE(env.c, 0) AS enviadas
             FROM estado_alumnos e
             LEFT JOIN casos c ON c.id = e.caso_id
-            LEFT JOIN sesiones_actividad s ON s.id = e.session_id
-            LEFT JOIN (
-                SELECT lower(alumno_id) AS email, MIN(caso_id) AS caso_id, MIN(session_id) AS session_id
-                FROM estado_alumnos
-                WHERE caso_id >= 2
-                GROUP BY lower(alumno_id)
-            ) te ON te.email = lower(e.evaluando_a)
+            JOIN sesiones_actividad s ON s.id = e.session_id
+            LEFT JOIN estado_alumnos te ON lower(te.alumno_id) = lower(e.evaluando_a)
+                AND te.caso_id = e.caso_id AND te.session_id = e.session_id
             LEFT JOIN casos cd ON cd.id = te.caso_id
             LEFT JOIN sesiones_actividad sd ON sd.id = te.session_id
             LEFT JOIN (
@@ -2683,21 +2833,11 @@ def api_docente_coevaluaciones_asignadas():
                 WHERE tipo_evento='coevaluacion_enviada'
                 GROUP BY lower(alumno_id), caso_id, session_id
             ) env ON env.evaluador=lower(e.alumno_id) AND env.caso_id=e.caso_id AND env.session_id=e.session_id
-            WHERE e.caso_id >= 2 AND """ + filtro + """ AND e.evaluando_a IS NOT NULL AND trim(e.evaluando_a) <> ''
+            WHERE """ + filtro + """ AND e.evaluando_a IS NOT NULL AND trim(e.evaluando_a) <> ''
             ORDER BY e.caso_id, lower(e.alumno_id)
         """, params).fetchall()
 
-    salida = []
-    for r in rows:
-        d = dict(r)
-        trabajo = buscar_trabajo_por_contacto(d.get("evaluando_a"))
-        if trabajo:
-            d["caso_destino"] = trabajo.get("caso_titulo")
-            d["session_destino"] = trabajo.get("session_titulo")
-            d["caso_destino_id"] = trabajo.get("caso_id")
-            d["session_destino_id"] = trabajo.get("session_id")
-        salida.append(d)
-    return jsonify(salida)
+    return jsonify([dict(r) for r in rows])
 
 @app.route("/api/docente/resumen_sesion")
 def api_docente_resumen_sesion():
@@ -2754,7 +2894,7 @@ def _valores_rubrica_guardados(ev):
     """Puntajes por criterio de una evaluación con rúbrica del caso; None si es del formato clásico."""
     try:
         datos = json.loads((ev or {}).get("criterios_rubrica") or "")
-        return {c["id"]: int(c.get("valor", 0)) for c in datos.get("criterios", [])}
+        return {c["id"]: int(c.get("valor", 0)) for c in datos["criterios"]}
     except Exception:
         return None
 
@@ -2776,6 +2916,143 @@ CRITERIOS_EVAL_CLASICOS = [
     {"id": "uso_critico_ia", "nombre": "Uso crítico IA", "descripcion": "uso crítico de la IA durante el trabajo"},
     {"id": "claridad", "nombre": "Claridad", "descripcion": "claridad de la entrega"},
 ]
+SIN_REGISTRO = "Todavía no hay mensajes ni entrega del estudiante: no hay nada que analizar."
+SIN_ENTREGA_IA = "(todavía no hay entrega final)"
+_REVISION_AFIRMADA = re.compile(r"(?im)(^[ \t]*|[.!?][ \t]+)(?:he|hemos)[ \t]+(?:revisado|le[ií]do|visto|analizado|corregido)\b[^.!?\n]*[.!?][ \t]*")
+
+
+_VALORATIVAS = re.compile(r"(?i)[ \t]+\b(?:correctamente|adecuadamente|acertadamente|apropiadamente|claramente|efectivamente|muy bien|bien(?=[ \t]+(?:justificad|fundamentad|planteado|argumentad)))\b")
+_JUICIO_ACTITUD = (r"(?:falta de (?:compromiso|involucramiento|inter[eé]s|motivaci[oó]n|participaci[oó]n)|desinter[eé]s|no particip[oó] activamente|poco comprometid[oa]"
+                   r"|no se involucr\w+|no se ha involucrado|evade|evita (?:la tarea|el an[aá]lisis)|no est[aá] enfrentando"
+                   r"|falta de disposici[oó]n|no muestra disposici[oó]n|dependencia del docente)")
+# Primero se corta la conclusión agregada a una cita («…, lo que indica que no se involucró»), para no perder la cita.
+_CONCLUSION = re.compile(r"(?i),[ \t]*(?:lo que|lo cual|algo que)[ \t]+(?:(?:indica|sugiere|demuestra|muestra|evidencia)[^.!?\n]*\b" + _JUICIO_ACTITUD + r"\b[^.!?\n]*"
+                         r"|(?:está|es|resulta)[ \t]+(?:muy )?(?:bien \w+|un (?:dato|aspecto|punto) positivo|positivo|valioso|acertado)[^.!?,\n]*)")
+_ACTITUD = re.compile(r"(?im)(^[ \t]*|[.!?][ \t]+)[^.!?\n]*\b" + _JUICIO_ACTITUD + r"\b[^.!?\n]*[.!?][ \t]*")
+_SIN_ENTREGA = re.compile(r"(?i)(?:\bno (?:incluye|hay|cuenta con|se (?:incluye|cuenta con|registra|present[oó]|entreg[oó]|dispone de))|\btodav[ií]a no|\ba[uú]n no|\bsin|\bfalta)\b[^.!?\n]{0,60}\bentrega\b"
+                          r"|\bentrega\b[^.!?\n]{0,40}\bno (?:est[aá]|se |fue |figura)")
+_CLAUSULA_REGISTRO = re.compile(r"(?i)con lo registrado hasta ahora,?[ \t]*(?:que[^,.\n]*entrega[^,.\n]*,[ \t]*)?")
+
+
+def _neutral(texto):
+    """Quita adverbios que valoran y frases sobre la actitud de la persona."""
+    limpio = _ACTITUD.sub(r"\1", _VALORATIVAS.sub("", _CONCLUSION.sub("", str(texto or ""))))
+    return re.sub(r",(?:[ \t]*,)+", ",", limpio).strip()  # al quitar un adverbio pueden quedar dos comas
+
+
+def _neutral_en(dato):
+    if isinstance(dato, str):
+        return _neutral(dato)
+    if isinstance(dato, list):
+        return [_neutral_en(v) for v in dato]
+    if isinstance(dato, dict):
+        return {k: _neutral_en(v) for k, v in dato.items()}
+    return dato
+
+
+def _sin_ausencia_de_entrega(texto):
+    """Con una entrega registrada, quita las oraciones que dicen que no la hay."""
+    lineas = []
+    for linea in str(texto or "").split("\n"):
+        lineas.append(" ".join(o for o in re.split(r"(?<=[.!?])[ \t]+", linea) if not _SIN_ENTREGA.search(o)))
+    return "\n".join(lineas).strip()
+
+
+def _armar_devolucion(texto, base):
+    """La aclaración sobre qué material hay la escribe el programa; la IA no puede contradecirla."""
+    texto = _CLAUSULA_REGISTRO.sub("", str(texto or "")).strip()
+    texto = texto[:1].upper() + texto[1:]
+    if base["entrega"]:
+        texto = _sin_ausencia_de_entrega(texto)
+    else:
+        # Sin entrega, no puede hablar de un trabajo entregado.
+        texto = re.sub(r"(?i)\ben (?:el|tu|la) (?:trabajo entregado|entrega(?: final)?)\b", "En lo registrado", texto)
+        texto = re.sub(r"(?<![.!?\n] )(?<!^)En lo registrado", "en lo registrado", texto)
+    texto = _neutral(_sin_revision_afirmada(texto))
+    if not texto:
+        return ""
+    material = ("tus mensajes en el diálogo y tu entrega final" if base["entrega"] and base["mensajes"]
+                else "tu entrega final" if base["entrega"] else "tus mensajes en el diálogo; todavía no hay entrega final")
+    return f"Esta devolución parte de lo registrado hasta ahora: {material}.\n\n{texto}"
+
+
+def _sin_preguntas_repetidas(data, textos):
+    """Una pregunta igual en varios criterios, o copiada del caso o del diálogo, no ayuda a comprobar nada."""
+    criterios = data.get("criterios") if isinstance(data, dict) else None
+    if not isinstance(criterios, dict):
+        return data
+    fuente = verificacion_citas.normalizar(textos)
+    preguntas = [verificacion_citas.normalizar(c.get("comprobar") or "") for c in criterios.values()]
+    for item, plana in zip(criterios.values(), preguntas):
+        if plana and (preguntas.count(plana) > 1 or plana in fuente):
+            item["comprobar"] = ""
+    return data
+
+
+def _etapas_para_ia(recorrido, declaracion):
+    """Solo las etapas que la actividad pide o que ya tienen texto: lo que no se pide no se menciona."""
+    ev = recorrido.get("evidencias") or {}
+    simple = recorrido.get("recorrido_simple")
+    etapas = (("Punto de partida", ev.get("produccion_inicial"), True),
+              ("Contrastación de fuentes", ev.get("fuentes_contrastadas"), recorrido.get("requiere_fuentes", True)),
+              ("Reflexión metacognitiva", ev.get("reflexion_metacognitiva"), not simple),
+              ("Comprobación posterior sin IA", ev.get("comprobacion_posterior"), not simple),
+              ("Declaración de autoría", declaracion.get("decisiones"), recorrido.get("requiere_declaracion", True)))
+    return "".join(f"{nombre}: {valor or 'No registrada'}\n" for nombre, valor, pedida in etapas if valor or pedida)
+
+
+_VEREDICTO = re.compile(r"\b(?:aprob|desaprob|reprob)\w*", re.I)
+
+
+def _puntaje_sugerido_activo(session_id):
+    """Cada actividad decide si su equipo docente puede pedirle puntajes a la IA. Apagado por defecto."""
+    return bool((get_configuracion_pedagogica_sesion(session_id).get("diseno_actividad") or {}).get("sugerir_puntaje"))
+
+
+def _normalizar_puntajes(data, candidatos, tope):
+    """Propuestas de criterios con pasajes verificados, dentro de la escala, con lo que aparece y lo que falta.
+
+    Sin veredictos. Si la propia IA dice que falta algo, no puede proponer el máximo.
+    """
+    origen = data.get("propuestas") if isinstance(data, dict) and isinstance(data.get("propuestas"), dict) else {}
+    texto = lambda v: _neutral(" ".join(v.split()))[:260] if isinstance(v, str) else ""
+    salida = {}
+    for cid, pasajes in candidatos.items():
+        item = origen.get(cid) if isinstance(origen.get(cid), dict) else {}
+        puntaje, aparece, falta = item.get("puntaje"), texto(item.get("aparece")), texto(item.get("falta"))
+        if falta.lower().strip(" .-—") in ("", "nada", "no falta nada", "ninguno", "ninguna"):
+            falta = ""
+        if isinstance(puntaje, bool) or not isinstance(puntaje, int) or not 0 <= puntaje <= tope or not aparece or _VEREDICTO.search(aparece + " " + falta):
+            continue
+        if falta and puntaje == tope:
+            puntaje = tope - 1
+        motivo = f"Aparece: {aparece}" + (f" Falta: {falta}" if falta else "")
+        salida[cid] = {"puntaje": puntaje, "motivo": motivo, "pasajes": pasajes}
+    return salida
+
+
+def _hay_trabajo_del_estudiante(historial, entrega=None, otros=()):
+    """True si el estudiante escribió o entregó algo: sin eso, la IA no se ejecuta."""
+    return (any(m.get("from") == "Alumno" and str(m.get("msg") or "").strip() for m in historial or [])
+            or bool(str((entrega or {}).get("contenido_entrega") or "").strip())
+            or any(str(t or "").strip() for t in otros))
+
+
+_ELOGIO = re.compile(r"(?im)(^[ \t]*|[.!?][ \t]+)[^.!?\n]*\b(?:buen|muy buen|gran|excelente|sólido|solido)[ \t]+(?:trabajo|análisis|analisis|entendimiento|desempeño|abordaje)\b[^.!?\n]*[.!?][ \t]*")
+
+
+def _sin_revision_afirmada(texto):
+    """El borrador no puede decir que alguien ya leyó o revisó el trabajo, ni elogiarlo en nombre del docente."""
+    return _ELOGIO.sub(r"\1", _REVISION_AFIRMADA.sub(r"\1", str(texto or ""))).strip()
+
+
+def _sin_puntuar_guardados(ev):
+    try:
+        return [str(c) for c in json.loads((ev or {}).get("criterios_rubrica") or "").get("sin_puntuar", [])]
+    except Exception:
+        return []
+
+
 MAX_EVIDENCIAS_POR_LISTA = 4
 MAX_TEXTO_EVIDENCIA = 600
 
@@ -2784,25 +3061,39 @@ def _texto_evidencia(valor):
     # Solo texto: números, booleanos u objetos (puntajes, niveles) se descartan.
     if not isinstance(valor, str):
         return ""
-    return " ".join(valor.split())[:MAX_TEXTO_EVIDENCIA]
+    texto = " ".join(valor.split())[:MAX_TEXTO_EVIDENCIA]
+    # Un aviso de la aplicación citado como si fuera del registro tampoco lo es.
+    if any(aviso in texto.lower() for aviso in ("«sin entrega final registrada", "«(todavía no hay entrega final", "«todavía no hay entrega final")):
+        return ""
+    # La plantilla de respuesta devuelta sin completar no es evidencia.
+    if (not any(letra.isalnum() for letra in texto) or "<palabras exactas>" in texto
+            or (texto.startswith("<") and texto.endswith(">"))):
+        return ""
+    return texto
 
 
 def _normalizar_sugerencia_eval(data, criterios):
-    """Evidencias por criterio: a favor, en contra o faltante, y qué comprobar.
+    """Por criterio: pasajes del registro (solo la cita) y una pregunta para comprobar.
 
-    Descarta todo lo demás que devuelva el modelo (puntajes, total, nivel, devolución).
+    Descarta todo lo demás que devuelva el modelo: puntajes, total, nivel, devolución y cualquier comentario o
+    valoración junto a la cita. La evidencia no llega calificada al docente.
     """
     data = data if isinstance(data, dict) else {}
     origen = data.get("criterios") if isinstance(data.get("criterios"), dict) else {}
     salida = {}
     for c in criterios:
         item = origen.get(c["id"]) if isinstance(origen.get(c["id"]), dict) else {}
-        listas = {}
-        for clave in ("a_favor", "en_contra"):
-            valores = item.get(clave) if isinstance(item.get(clave), list) else [item.get(clave)]
-            listas[clave] = [t for t in (_texto_evidencia(v) for v in valores) if t][:MAX_EVIDENCIAS_POR_LISTA]
-        salida[c["id"]] = {**listas, "comprobar": _texto_evidencia(item.get("comprobar"))}
-    return {"formato": "evidencias_v1", "criterios": salida, "limites": _texto_evidencia(data.get("limites"))}
+        valores = item.get("pasajes") if isinstance(item.get("pasajes"), list) else [item.get("pasajes")]
+        pasajes = []
+        for valor in valores:
+            for cita in re.findall(r"«[^»]+»", _texto_evidencia(valor)):
+                if cita not in pasajes:
+                    pasajes.append(cita)
+        comprobar = _texto_evidencia(item.get("comprobar"))
+        if not comprobar.startswith("¿") or "<pregunta>" in comprobar:
+            comprobar = ""
+        salida[c["id"]] = {"pasajes": pasajes[:MAX_EVIDENCIAS_POR_LISTA], "comprobar": comprobar}
+    return {"formato": "pasajes_v2", "criterios": salida, "limites": _texto_evidencia(data.get("limites"))}
 
 
 @app.route("/api/docente/ficha_estado/<alumno_id>")
@@ -2903,8 +3194,11 @@ def api_obtener_evaluacion_docente(alumno_id):
     caso_id, session_id = exigir_actividad("ver", alumno_id)
     criterios = criterios_desde_rubrica((get_caso(caso_id) or {}).get("rubrica"))
     ev = get_evaluacion_docente(alumno_id, caso_id=caso_id, session_id=session_id)
+    registro = _hay_trabajo_del_estudiante(get_historial(alumno_id, caso_id=caso_id, session_id=session_id)[0],
+                                           get_entrega_final(alumno_id, caso_id=caso_id, session_id=session_id))
     if not ev:
         return jsonify({
+            "hay_registro": registro, "sin_puntuar": [], "sugerir_puntaje": _puntaje_sugerido_activo(session_id),
             "existe": False, "alumno_id": alumno_id, "caso_id": caso_id, "session_id": session_id,
             "puntaje_total": 0, "puntaje_max": ESCALA_NOTA, "nota_10": None,
             "modo_puntaje": modo_evaluacion(None, ESCALA_NOTA),
@@ -2915,6 +3209,9 @@ def api_obtener_evaluacion_docente(alumno_id):
             "rubrica_criterios": criterios, "criterios_rubrica_valores": {},
         })
     ev["existe"] = True
+    ev["hay_registro"] = registro
+    ev["sugerir_puntaje"] = _puntaje_sugerido_activo(session_id)
+    ev["sin_puntuar"] = _sin_puntuar_guardados(ev)
     ev["modo_puntaje"] = modo_evaluacion(ev, ev["puntaje_max"])
     # Las evaluaciones históricas conservan su formato de siete criterios.
     valores = _valores_rubrica_guardados(ev)
@@ -2943,6 +3240,7 @@ def api_guardar_evaluacion_docente(alumno_id):
             uso_critico_ia=data.get("uso_critico_ia", 0),
             claridad=data.get("claridad", 0),
             criterios_rubrica=data.get("criterios_rubrica"),
+            sin_puntuar=data.get("sin_puntuar"),
             devolucion=data.get("devolucion", ""),
             observaciones=data.get("observaciones", ""),
             sugerencia_ia=data.get("sugerencia_ia", ""),
@@ -2951,6 +3249,12 @@ def api_guardar_evaluacion_docente(alumno_id):
             session_id=session_id,
         )
         ev = get_evaluacion_docente(alumno_id, caso_id=caso_id, session_id=session_id)
+        try:
+            puestos = data.get("criterios_rubrica") if isinstance(data.get("criterios_rubrica"), dict) else {k: data[k] for k in EVALUACION_DOCENTE_CAMPOS if k in data}
+            faltan = set(data.get("sin_puntuar") or [])
+            comparar_puntajes_propuestos(alumno_id, caso_id, session_id, {k: v for k, v in puestos.items() if k not in faltan}, ev.get("estado"))
+        except Exception:
+            logger.exception("No se pudo anotar la comparación con los puntajes propuestos")
         log_evento("EVALUACION_DOCENTE", session.get("username", "docente"), f"Guardo evaluacion docente para {alumno_id}. Puntaje: {ev.get('puntaje_total', 0)}/{ev.get('puntaje_max')} (nota {ev.get('nota_10')}/10). Estado: {ev.get('estado', 'borrador')}.", caso_id=caso_id, session_id=session_id)
         if ev.get("estado") == "cerrada":
             # Si el estudiante entró desde un aula virtual con LTI, la nota vuelve a su libro de calificaciones.
@@ -3004,14 +3308,26 @@ def api_sugerir_devolucion_docente(alumno_id):
     caso_id, session_id = exigir_actividad("editar", alumno_id)
     hia, hdoc = get_historial(alumno_id, caso_id=caso_id, session_id=session_id)
     entrega = get_entrega_final(alumno_id, caso_id=caso_id, session_id=session_id)
+    if not _hay_trabajo_del_estudiante(hia, entrega):
+        return jsonify({"error": SIN_REGISTRO, "sin_registro": True}), 409
     caso = get_caso(caso_id) or {}
     historial = educational_history(hia, 12)
-    entrega_txt = entrega.get("contenido_entrega", "") if entrega else "Sin entrega final registrada."
+    entrega_txt = (entrega or {}).get("contenido_entrega") or SIN_ENTREGA_IA
+    base = {"mensajes": sum(1 for m in [m for m in hia if m.get("from") in ("Alumno", "IA")][-12:] if m.get("from") == "Alumno"),
+            "entrega": bool((entrega or {}).get("contenido_entrega"))}
     prompt = f"""
-Sos un asistente pedagogico. Ayuda al docente a escribir una devolucion breve, justa y formativa.
-No inventes datos. Usa solo el caso, el historial y la entrega disponibles. No pongas nota.
+Sos un asistente pedagogico. Redactá un borrador de devolución breve, justa y formativa para que la persona docente lo revise.
+Reglas:
+- Basate solo en lo que el estudiante escribió o entregó, según el registro de abajo. No inventes datos, avances ni logros.
+- No digas ni des a entender que alguien ya leyó, revisó o corrigió el trabajo: nada de «he revisado», «he leído» o «vi que».
+- No digas cuántos mensajes hay ni si hay entrega final: esa aclaración la agrega el programa.
+- Antes de decir que algo falta, comprobalo en la ENTREGA FINAL y en el historial.
+- La consigna y la rúbrica dicen qué se pide, no lo que el estudiante hizo: presentalas como lo que falta mostrar o como próximos pasos.
+- Si hay poco registro, decilo y proponé un solo próximo paso concreto.
+- No pongas nota. No atribuyas emociones, intenciones ni fraude. No interpretes lo no enviado como falta de aprendizaje.
+- No elogies ni valores el trabajo (nada de «buen trabajo», «bien logrado» o «correctamente»): describí lo que aparece, qué falta mostrar y un próximo paso. La valoración la escribe el docente.
+- Escribí en español rioplatense, con voseo y sin marcar el género de la persona.
 El historial es una muestra reciente de la conversación con IA. El chat privado docente/pares y las alertas automáticas están excluidos.
-Indicá los límites de la evidencia, sin interpretar lo no enviado como falta de aprendizaje. No atribuyas emociones, intenciones ni fraude.
 
 CASO:
 Titulo: {caso.get('titulo', '')}
@@ -3031,10 +3347,73 @@ Devolve unicamente JSON valido con estas claves:
 """
     try:
         r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(alumno_id,), response_format={"type": "json_object"}, messages=[{"role": "user", "content": prompt}])
-        return jsonify(json_de_respuesta(r.choices[0].message.content))
+        data = json_de_respuesta(r.choices[0].message.content)
+        data = data if isinstance(data, dict) else {}
+        data["devolucion"] = _armar_devolucion(data.get("devolucion"), base)
+        data["base"] = base
+        return jsonify(data)
     except Exception as e:
         logger.exception("Error sugiriendo devolucion")
         return _json_error(e)
+
+
+MUESTRA_RECIENTE = ("Recibís una muestra reciente del diálogo con IA, no el recorrido completo. El chat privado docen"
+                    "te/pares y las alertas automáticas están excluidos. Recibir una muestra parcial no prueba falta de aprendizaje.")
+
+
+def _consigna_evidencias(caso, alumno_id, historial_ia, entrega_txt, criterios, rubrica, muestra):
+    """Consigna de pasajes por criterio: sin notas ni valoraciones."""
+    lista = "\n".join(f"- {c['id']}: {c['nombre']} — {c['descripcion']}" for c in criterios)
+    ejemplo = ",\n".join(
+        f'    "{c["id"]}": {{"pasajes": ["«<palabras exactas>»"], "comprobar": "¿<pregunta>?"}}'
+        for c in criterios
+    )
+    return f"""
+Sos un asistente para el juicio docente en Desarrollo2. Una persona docente va a evaluar el recorrido de un estudiante que trabajó con IA. Tu tarea es encontrar, para cada criterio, pasajes del registro que el docente pueda examinar. Vos no evaluás: no decís si algo está bien, mal, completo o si falta.
+
+Reglas:
+- No pongas notas, puntajes, totales, niveles ni calificaciones de ningún tipo, ni juicios sobre la persona o sobre su trabajo.
+- Cada pasaje es solo una cita, sin explicación, comentario ni valoración antes o después.
+- Usá las comillas latinas «» solo para copiar palabras exactas que escribió el estudiante (sus mensajes, marcados como Estudiante, y la entrega final), sin corregirlas, completarlas ni resumirlas.
+- No cites las preguntas ni las respuestas de la IA, lo que respondió el docente ni el texto del caso.
+- Elegí los pasajes que hablen del tema del criterio, aunque lo que digan te parezca insuficiente o discutible. No los separes entre favorables y desfavorables.
+- Un saludo, un asentimiento o una respuesta de una o dos palabras no son un pasaje.
+- Si no encontrás pasajes de un criterio, dejá su lista vacía ([]). No la completes por completar.
+- Para cada criterio revisá todo el registro, incluido el final y la entrega: un mismo pasaje puede servir para más de un criterio.
+- «comprobar» es una sola pregunta neutra para el docente, que empiece con ¿, sin afirmar ni insinuar que algo está logrado o falta. Cada criterio lleva una pregunta distinta, sobre algo concreto de ese criterio y de sus pasajes: no copies las preguntas guía ni las del diálogo.
+- En «limites» no digas que falta la entrega si más abajo figura una ENTREGA FINAL.
+- No escribas devolución para el estudiante.
+- {muestra}
+- Si todavía no hay entrega, no cites ese aviso: mencionalo una sola vez, en «limites».
+- No atribuyas emociones, intenciones, personalidad ni fraude. Tampoco digas que la persona «es capaz» o «incapaz».
+- Escribí en español rioplatense. Devolvé únicamente JSON válido.
+
+CASO:
+Titulo: {caso.get('titulo', '')}
+Consigna: {caso.get('consigna', '')}
+Preguntas guia: {caso.get('preguntas_guia', '')}
+Rubrica del caso: {rubrica}
+
+ALUMNO: {seudonimo_ia(alumno_id)}
+
+HISTORIAL CON IA:
+{verificacion_citas.para_ia(historial_ia)}
+
+ENTREGA FINAL:
+{verificacion_citas.para_ia(entrega_txt)}
+
+CRITERIOS:
+{lista}
+
+Formato exacto:
+{{
+  "criterios": {{
+{ejemplo}
+  }},
+  "limites": "qué no pudiste ver con este registro (muestra parcial, chat privado excluido, etc.), sin valorar el trabajo"
+}}
+Reemplazá cada texto entre < > por contenido propio. La lista de pasajes puede quedar vacía.
+"""
 
 
 @app.route("/api/docente/sugerir_evaluacion_integral/<alumno_id>")
@@ -3046,57 +3425,25 @@ def api_sugerir_evaluacion_integral(alumno_id):
     hia, hdoc = get_historial(alumno_id, caso_id=caso_id, session_id=session_id)
     entrega = get_entrega_final(alumno_id, caso_id=caso_id, session_id=session_id)
     caso = get_caso(caso_id) or {}
+    if not _hay_trabajo_del_estudiante(hia, entrega):
+        return jsonify({"error": SIN_REGISTRO, "sin_registro": True}), 409
     historial_ia = educational_history(hia, 20)
-    entrega_txt = entrega.get("contenido_entrega", "") if entrega else "Sin entrega final registrada."
+    entrega_txt = (entrega or {}).get("contenido_entrega") or SIN_ENTREGA_IA
     criterios = criterios_desde_rubrica(caso.get("rubrica")) or CRITERIOS_EVAL_CLASICOS
-    lista = "\n".join(f"- {c['id']}: {c['nombre']} — {c['descripcion']}" for c in criterios)
-    ejemplo = ",\n".join(
-        f'    "{c["id"]}": {{"a_favor": ["«cita breve» y qué muestra"], "en_contra": ["«cita textual breve» y qué muestra; si lo que falta no está en el registro, decí qué falta sin comillas"], "comprobar": "qué conviene que el docente verifique"}}'
-        for c in criterios
-    )
-    prompt = f"""
-Sos un asistente para el juicio docente en Desarrollo2. Una persona docente va a evaluar el recorrido de un estudiante que trabajó con IA. Tu tarea es señalar evidencias por criterio para que el docente las examine. No concluís: la evaluación es del docente.
-
-Reglas:
-- No pongas notas, puntajes, totales, niveles ni calificaciones de ningún tipo, ni juicios sobre la persona.
-- Para cada criterio, dá evidencia a favor y evidencia en contra o faltante. Cada evidencia lleva una cita textual breve del registro, entre comillas latinas «», y qué muestra. Usá las comillas solo para copiar palabras exactas del registro, sin corregirlas, completarlas ni resumirlas. Lo que falta, o tu interpretación, va sin comillas.
-- Si no hay evidencia para un lado, decí que no la hay en el registro; no la inventes.
-- Indicá qué conviene que el docente compruebe antes de decidir.
-- No escribas devolución para el estudiante.
-- Recibís una muestra reciente del diálogo con IA, no el recorrido completo. El chat privado docente/pares y las alertas automáticas están excluidos. Recibir una muestra parcial no prueba falta de aprendizaje.
-- No atribuyas emociones, intenciones, personalidad ni fraude. Tampoco digas que la persona «es capaz» o «incapaz»: describí qué muestra el registro.
-- Escribí en español rioplatense. Devolvé únicamente JSON válido.
-
-CASO:
-Titulo: {caso.get('titulo', '')}
-Consigna: {caso.get('consigna', '')}
-Preguntas guia: {caso.get('preguntas_guia', '')}
-Rubrica del caso: {caso.get('rubrica', '')}
-
-ALUMNO: {seudonimo_ia(alumno_id)}
-
-HISTORIAL CON IA:
-{historial_ia}
-
-ENTREGA FINAL:
-{entrega_txt}
-
-CRITERIOS:
-{lista}
-
-Formato exacto:
-{{
-  "criterios": {{
-{ejemplo}
-  }},
-  "limites": "qué no pudiste ver o comprobar con este registro (muestra parcial, chat privado excluido, etc.)"
-}}
-"""
+    prompt = _consigna_evidencias(caso, alumno_id, historial_ia, entrega_txt, criterios, caso.get("rubrica", ""),
+                                  MUESTRA_RECIENTE)
     try:
         r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(alumno_id,), response_format={"type": "json_object"}, messages=[{"role": "user", "content": prompt}])
         data = json_de_respuesta(r.choices[0].message.content)
         data = _normalizar_sugerencia_eval(data, criterios)
-        data = verificacion_citas.marcar(data, historial_ia + "\n" + entrega_txt)
+        data = verificacion_citas.marcar(
+            data, historial_ia + "\n" + entrega_txt,
+            verificacion_citas.palabras_del_estudiante(hia, (entrega or {}).get("contenido_entrega", "")),
+            verificacion_citas.texto_del_caso(caso))
+        data = verificacion_citas.origenes(data, verificacion_citas.palabras_del_estudiante(hia), (entrega or {}).get("contenido_entrega", ""))
+        data = _sin_preguntas_repetidas(data, str(caso.get("preguntas_guia") or "") + "\n" + "\n".join(str(m.get("msg") or "") for m in hia if m.get("from") != "Alumno"))
+        if (entrega or {}).get("contenido_entrega"):
+            data["limites"] = _sin_ausencia_de_entrega(data.get("limites"))
         data["sugerencia_id"] = guardar_sugerencia_evaluacion_ia_v8(alumno_id, data, docente=session.get("username", "docente"), caso_id=caso_id, session_id=session_id)
         data["nombres"] = [{"id": c["id"], "nombre": c["nombre"]} for c in criterios]
         data["caso_id"] = caso_id
@@ -3104,6 +3451,90 @@ Formato exacto:
         return jsonify(data)
     except Exception as e:
         logger.exception("Error sugiriendo evaluacion integral")
+        return _json_error(e)
+
+
+@app.route("/api/docente/sugerir_puntajes/<alumno_id>", methods=["POST"])
+@limiter.limit("120 per hour")
+def api_sugerir_puntajes(alumno_id):
+    """Propuesta de puntaje por criterio, a pedido del docente, apoyada en los pasajes ya verificados. No guarda la evaluación."""
+    if not rol_requerido("docente"):
+        return jsonify({"error": "No autorizado"}), 403
+    caso_id, session_id = exigir_actividad("editar", alumno_id)
+    alumno_id = sanitizar(alumno_id)
+    if not _puntaje_sugerido_activo(session_id):
+        return jsonify({"error": "El puntaje sugerido está apagado en esta actividad."}), 403
+    pedido = request.get_json(silent=True) or {}
+    try:
+        previa = get_sugerencia_evaluacion_ia_v8(int(pedido.get("sugerencia_id")))
+    except (TypeError, ValueError):
+        previa = None
+    if (not previa or (previa.get("alumno_id"), int(previa.get("caso_id") or 0), int(previa.get("session_id") or 0)) != (alumno_id, int(caso_id), int(session_id))
+            or (previa.get("payload") or {}).get("formato") != "pasajes_v2"):
+        return jsonify({"error": "Primero pedí las evidencias de este estudiante."}), 409
+    hia, _ = get_historial(alumno_id, caso_id=caso_id, session_id=session_id)
+    entrega = get_entrega_final(alumno_id, caso_id=caso_id, session_id=session_id)
+    if not _hay_trabajo_del_estudiante(hia, entrega):
+        return jsonify({"error": SIN_REGISTRO, "sin_registro": True}), 409
+    caso = get_caso(caso_id) or {}
+    rubrica = criterios_desde_rubrica(caso.get("rubrica"))
+    existente = get_evaluacion_docente(alumno_id, caso_id=caso_id, session_id=session_id)
+    if existente and ((rubrica and _valores_rubrica_guardados(existente) is None) or modo_evaluacion(existente, existente["puntaje_max"]) != "escala"):
+        return jsonify({"error": "Esta evaluación usa un formulario anterior: no se proponen puntajes."}), 409
+    criterios = rubrica or CRITERIOS_EVAL_CLASICOS
+    tope = nivel_maximo_rubrica(rubrica) if rubrica else 5
+    evidencias = previa["payload"].get("criterios") or {}
+    candidatos = {}
+    for c in criterios:
+        verificados = [t for t in (evidencias.get(c["id"]) or {}).get("pasajes") or [] if "⚠" not in t]
+        if verificados:
+            candidatos[c["id"]] = verificados
+    if not candidatos:
+        return jsonify({"error": "No hay pasajes verificados: la IA no propone puntajes."}), 409
+    lista = "\n".join(f"- {c['id']}: {c['nombre']} — {c['descripcion']}\n  Pasajes: {verificacion_citas.para_ia(' '.join(candidatos[c['id']]))}"
+                       for c in criterios if c["id"] in candidatos)
+    prompt = f"""
+Sos un asistente para el juicio docente en Desarrollo2. La nota la decide la persona docente. A su pedido, proponés como punto de partida un puntaje por criterio y por qué, apoyado en los pasajes del registro.
+
+Reglas:
+- La escala de cada criterio va de 0 a {tope}, en números enteros: 0 sin evidencia; 1 menciona el tema sin desarrollarlo; en el medio, desarrolla solo una parte de lo que pide la descripción; {tope} únicamente si aparece todo lo que pide, con sus datos o fundamentos.
+- Antes de decidir, compará cada cosa que pide la descripción del criterio con lo que está escrito. Mencionar algo no es mostrarlo: una comparación sin los datos comparados no está completa.
+- Proponé solo para los criterios de la lista, según lo que muestran sus pasajes y el registro.
+- En la respuesta usá cada id exactamente como figura en la lista de criterios: no lo traduzcas ni lo cambies.
+- «aparece»: en una oración, qué de lo que pide el criterio está escrito. «falta»: qué de lo que pide no se ve; si no falta nada, «nada». Sin elogios ni adjetivos que valoren.
+- No propongas aprobar ni desaprobar, ni nota final, ni total.
+- Si con ese registro no se puede decidir un criterio, no lo incluyas.
+- La muestra del diálogo es parcial: que algo no aparezca no prueba falta de aprendizaje.
+- No atribuyas emociones, intenciones, personalidad ni fraude.
+- Escribí en español rioplatense. Devolvé únicamente JSON válido.
+
+CASO:
+Titulo: {caso.get('titulo', '')}
+Consigna: {caso.get('consigna', '')}
+Rubrica del caso: {caso.get('rubrica', '')}
+
+ALUMNO: {seudonimo_ia(alumno_id)}
+
+HISTORIAL CON IA:
+{verificacion_citas.para_ia(educational_history(hia, 20))}
+
+ENTREGA FINAL:
+{verificacion_citas.para_ia((entrega or {}).get("contenido_entrega") or SIN_ENTREGA_IA)}
+
+CRITERIOS:
+{lista}
+
+Formato exacto:
+{{"propuestas": {{"<id del criterio>": {{"aparece": "<una oración>", "falta": "<una oración o nada>", "puntaje": 0}}}}}}
+"""
+    try:
+        r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(alumno_id,), uso="puntaje", response_format={"type": "json_object"}, temperature=0, messages=[{"role": "user", "content": prompt}])
+        propuestas = _normalizar_puntajes(json_de_respuesta(r.choices[0].message.content), candidatos, tope)
+        guardado = {"formato": "puntajes_v1", "evidencias_id": previa["id"], "tope": tope, "propuestas": propuestas, "modelo": getattr(r, "model", None)}
+        nueva = guardar_sugerencia_evaluacion_ia_v8(alumno_id, guardado, docente=session.get("username", "docente"), caso_id=caso_id, session_id=session_id)
+        return jsonify({"sugerencia_id": nueva, "tope": tope, "propuestas": propuestas})
+    except Exception as e:
+        logger.exception("Error proponiendo puntajes")
         return _json_error(e)
 
 
@@ -3156,15 +3587,16 @@ def docente_guardar_caso():
         log_evento("CASO_GUARDADO", session.get("username", "docente"), f"Guardó el caso {nid}.")
         if not c_id and not es_admin:
             _asignar_caso_a_actividad_propia(nid)  # un caso nuevo queda en la actividad propia, no suelto
-        # Activar un caso cambia la actividad activa global: solo la administración.
-        elif es_admin and request.form.get("activar_caso") == "1" and docente_autorizado(get_sesion_activa_id(), "administrar"):
-            set_caso_activo(nid)
+        elif es_admin and request.form.get("activar_caso") == "1" and not _usar_caso_en_actividad_actual(nid):
+            return redirect(url_for("docente", tab="admin", aviso="caso_no_aplicado"))
     return redirect(url_for("docente"))
 
 @app.route("/docente/casos/activar", methods=["POST"])
 def docente_activar_caso():
-    if rol_requerido("docente") and es_docente_administrador() and docente_autorizado(get_sesion_activa_id(), "administrar"):
-        set_caso_activo(int(request.form.get("caso_id", 0)))
+    caso = request.form.get("caso_id", "").strip()
+    if rol_requerido("docente") and es_docente_administrador() and caso.isdigit():
+        if not _usar_caso_en_actividad_actual(int(caso)):
+            return redirect(url_for("docente", tab="admin", aviso="caso_no_aplicado"))
     return redirect(url_for("docente"))
 
 @app.route("/docente/casos/duplicar", methods=["POST"])
@@ -3179,15 +3611,16 @@ def docente_duplicar_caso():
         if nid and not es_admin:
             # La copia pasa a ser el caso de la actividad propia, para editarla sin tocar las de otras personas.
             _asignar_caso_a_actividad_propia(nid)
-        elif nid and docente_autorizado(get_sesion_activa_id(), "administrar"):
-            set_caso_activo(nid)
+        elif nid and not _usar_caso_en_actividad_actual(nid):
+            return redirect(url_for("docente", tab="admin", aviso="copia_en_banco"))
     return redirect(url_for("docente"))
 
 @app.route("/docente/casos/archivar", methods=["POST"])
 def docente_archivar_caso():
     if rol_requerido("docente") and request.form.get("caso_id", "").strip().isdigit():
         exigir_administrador()  # archivar quita el caso del catálogo de todas las personas
-        archivar_caso(int(request.form.get("caso_id")))
+        if not archivar_caso(int(request.form.get("caso_id"))):
+            return redirect(url_for("docente", tab="admin", aviso="caso_en_uso"))
         log_evento("CASO_ARCHIVADO", session.get("username", "docente"), f"Archivó el caso {request.form.get('caso_id')}.")
     return redirect(url_for("docente"))
 
@@ -3256,30 +3689,15 @@ def docente_borrar():
         return jsonify({"error": "Indicá la actividad (session_id) que querés vaciar."}), 400
     caso_id, session_id = exigir_actividad("administrar", session_id=session_id)
 
+    from activity_cleanup import delete_activity_records
     with DBConn() as conn:
-        c_mensajes = conn.execute("SELECT COUNT(*) AS c FROM mensajes WHERE caso_id = ? AND session_id = ?", (caso_id, session_id)).fetchone()["c"]
-        c_entregas = conn.execute("SELECT COUNT(*) AS c FROM entregas_finales WHERE caso_id = ? AND session_id = ?", (caso_id, session_id)).fetchone()["c"]
-        c_evidencias = conn.execute("SELECT COUNT(*) AS c FROM evidencias_aprendizaje WHERE caso_id = ? AND session_id = ?", (caso_id, session_id)).fetchone()["c"]
-        c_retencion = conn.execute("SELECT COUNT(*) AS c FROM comprobaciones_diferidas WHERE caso_id = ? AND session_id = ?", (caso_id, session_id)).fetchone()["c"]
-        c_eventos = conn.execute("SELECT COUNT(*) AS c FROM eventos_pedagogicos WHERE caso_id = ? AND session_id = ?", (caso_id, session_id)).fetchone()["c"]
-
-        tablas = [r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-        c_eval = 0
-        if "evaluaciones_docentes" in tablas:
-            c_eval = conn.execute("SELECT COUNT(*) AS c FROM evaluaciones_docentes WHERE caso_id = ? AND session_id = ?", (caso_id, session_id)).fetchone()["c"]
-            conn.execute("DELETE FROM evaluaciones_docentes WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
-
-        conn.execute("DELETE FROM mensajes WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
-        conn.execute("DELETE FROM entregas_finales WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
-        conn.execute("DELETE FROM evidencias_aprendizaje WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
-        conn.execute("DELETE FROM comprobaciones_diferidas WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
-        conn.execute("DELETE FROM declaraciones_autoria WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
-        conn.execute("DELETE FROM validaciones_docentes WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
-        conn.execute("DELETE FROM eventos_pedagogicos WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
-        conn.execute("DELETE FROM estado_alumnos WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
-
-        if "analisis_grupales" in tablas:
-            conn.execute("DELETE FROM analisis_grupales WHERE caso_id = ? AND session_id = ?", (caso_id, session_id))
+        counts = delete_activity_records(conn, caso_id, session_id)
+    c_mensajes = counts.get('mensajes', 0)
+    c_entregas = counts.get('entregas_finales', 0)
+    c_evidencias = counts.get('evidencias_aprendizaje', 0)
+    c_retencion = counts.get('comprobaciones_diferidas', 0)
+    c_eventos = counts.get('eventos_pedagogicos', 0)
+    c_eval = counts.get('evaluaciones_docentes', 0)
 
     log_evento(
         "VACIAR_SESION", session.get("username"),
@@ -3287,7 +3705,7 @@ def docente_borrar():
         caso_id=caso_id, session_id=session_id
     )
 
-    socketio.emit("historial_borrado", room="general")
+    socketio.emit("historial_borrado", {"caso_id": caso_id, "session_id": session_id}, room=f"general:{caso_id}:{session_id}")
     _emit_docentes("historial_borrado", {"caso_id": caso_id, "session_id": session_id})
 
     return jsonify({
@@ -3322,34 +3740,9 @@ def docente_borrar_alumno():
         return jsonify({"error": "Indicá la actividad (session_id) del estudiante."}), 400
     exigir_actividad("administrar", session_id=session_id)
 
-    like_pattern = "%" + al.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_") + "%"
+    from activity_cleanup import delete_activity_records
     with DBConn() as conn:
-        counts = {}
-        for tabla in ("mensajes", "estado_alumnos", "entregas_finales", "evidencias_aprendizaje", "comprobaciones_diferidas", "declaraciones_autoria", "validaciones_docentes", "evaluaciones_docentes"):
-            counts[tabla] = conn.execute(
-                f"SELECT COUNT(*) AS c FROM {tabla} WHERE alumno_id = ? AND caso_id = ? AND session_id = ?",
-                (al, caso_id, session_id)
-            ).fetchone()["c"]
-            conn.execute(
-                f"DELETE FROM {tabla} WHERE alumno_id = ? AND caso_id = ? AND session_id = ?",
-                (al, caso_id, session_id)
-            )
-        counts["eventos_pedagogicos"] = conn.execute(
-            "SELECT COUNT(*) AS c FROM eventos_pedagogicos WHERE (actor = ? OR detalle LIKE ? ESCAPE '\\') AND caso_id = ? AND session_id = ?",
-            (al, like_pattern, caso_id, session_id)
-        ).fetchone()["c"]
-        conn.execute(
-            "DELETE FROM eventos_pedagogicos WHERE (actor = ? OR detalle LIKE ? ESCAPE '\\') AND caso_id = ? AND session_id = ?",
-            (al, like_pattern, caso_id, session_id)
-        )
-        counts["sugerencias_evaluacion_ia"] = conn.execute(
-            "SELECT COUNT(*) AS c FROM sugerencias_evaluacion_ia WHERE alumno_id = ? AND caso_id = ? AND session_id = ?",
-            (al, caso_id, session_id)
-        ).fetchone()["c"]
-        conn.execute(
-            "DELETE FROM sugerencias_evaluacion_ia WHERE alumno_id = ? AND caso_id = ? AND session_id = ?",
-            (al, caso_id, session_id)
-        )
+        counts = delete_activity_records(conn, caso_id, session_id, al)
         conn.execute(
             "INSERT INTO alumnos_visibilidad (alumno_id, caso_id, session_id, oculto, motivo, actualizado_en) VALUES (?, ?, ?, 1, ?, ?) "
             "ON CONFLICT(alumno_id, caso_id, session_id) DO UPDATE SET oculto=1, motivo=excluded.motivo, actualizado_en=excluded.actualizado_en",
@@ -3811,11 +4204,14 @@ CONTRASTACIÓN DE FUENTES ACTIVADA POR EL DOCENTE:
         # A delivery failure must not turn a persisted answer into a failed request.
         if not saved:
             aviso = "El mensaje quedó guardado, pero la IA no pudo responder en este momento. Probá de nuevo en unos minutos o avisale al docente."
+            guardado = False
             try:
                 guardar(user, "Sistema", "Alumno", aviso, espacio="IA", tipo_evento="error_ia", caso_id=caso_id, session_id=session_id)
+                guardado = True
             except Exception:
                 logger.exception("No se pudo guardar el aviso de error IA")
-            payload = {"from": "Sistema", "msg": aviso, "alumno_id": user, **contexto}
+            # Si quedó en el historial, la pantalla lo muestra dentro del chat y no como aviso aparte.
+            payload = {"from": "Sistema", "msg": aviso, "alumno_id": user, "guardado": guardado, **contexto}
             try:
                 socketio.emit("chat_ia_update", payload, room=user)
                 _emit_docentes("chat_ia_update", payload)
@@ -3874,7 +4270,7 @@ def handle_ia(data):
     key = (user.lower(), caso_id, session_id)
     with _ia_pending_lock:
         if key in _ia_pending:
-            return {"ok": False, "error": "La IA sigue respondiendo tu mensaje anterior. Espera esa respuesta antes de enviar otro."}
+            return {"ok": False, "error": "La IA sigue respondiendo tu mensaje anterior. Espera esa respuesta antes de enviar otro.", "motivo": "ia_ocupada"}
         _ia_pending.add(key)
     try:
         caso_actual = get_caso(caso_id) or {}
@@ -4102,7 +4498,7 @@ def handle_evaluar_companero(data):
 
     evaluado = row["evaluando_a"]
     alias = row["alias_asignado"] or "Caso de compañero/a"
-    trabajo_evaluado = buscar_trabajo_por_contacto(evaluado)
+    trabajo_evaluado = trabajo_coevaluado(evaluado, caso_id, session_id)
     if not trabajo_evaluado:
         socketio.emit("chat_docente_update", {"from": "Sistema", "msg": "No se encontró el caso asignado para coevaluar.", "alumno_id": revisor}, room=revisor)
         return {"ok": False, "error": "No se encontró el caso asignado para coevaluar."}
@@ -4161,6 +4557,8 @@ def handle_chat_grupal(data):
 
 account_auth.ensure_schema(DBConn)
 account_auth.register(app,DBConn,complete_account_login)
+modulos.configurar(DBConn)
+from db import ahora as ahora_modulos  # noqa: E402
 analisis_estudiante.register(app)
 permisos.ensure_schema(DBConn)
 contacto.ensure_schema(DBConn)
@@ -4219,7 +4617,7 @@ def _reconstruccion_para_juicio(alumno_id, session_id):
     except Exception:
         return "RECONSTRUCCIÓN (REBUILD): no disponible."
     if not filas:
-        return "RECONSTRUCCIÓN (REBUILD): no hay reconstrucción registrada."
+        return ""
     ultima = filas[0]
     try:
         pares = list(zip(json.loads(ultima["questions"]), json.loads(ultima["answers"])))
@@ -4230,40 +4628,64 @@ def _reconstruccion_para_juicio(alumno_id, session_id):
             f"(último de {len(filas)} intento(s), {ultima['created_at']}):\n{texto or 'Sin respuestas.'}")
 
 
+def _rubrica_para_juicio(caso):
+    """Los criterios de la actividad, sin pesos: se conversa sobre evidencias, no sobre puntos."""
+    texto = str((caso or {}).get("rubrica") or "").strip()
+    criterios = criterios_desde_rubrica(texto)
+    if not criterios:
+        return texto or "Sin rúbrica registrada."
+    lineas = []
+    for c in criterios:
+        # En las rúbricas por puntos la descripción es solo «2 de 10 puntos»: no se envía.
+        descripcion = "" if re.fullmatch(r"\d+ de \d+ puntos", c.get("descripcion") or "") else c.get("descripcion") or ""
+        lineas.append(f"- {c['nombre']}" + (f": {descripcion}" if descripcion else ""))
+    return "\n".join(lineas)
+
+
+def _texto_plano(texto):
+    """La pantalla muestra el texto tal cual: se quitan las marcas de formato que algunos modelos agregan."""
+    return re.sub(r"(?m)^[ \t]*#{1,6}[ \t]+", "", str(texto or "").replace("**", "").replace("`", ""))
+
+
 def _contexto_juicio_docente(alumno_id, caso_id, session_id):
     """Lo mismo que ve el análisis individual: caso, evidencias EDID, muestra del diálogo y entrega. Sin chat privado."""
     hia, _ = get_historial(alumno_id, caso_id=caso_id, session_id=session_id)
     recorrido = estado_recorrido_edid(alumno_id, caso_id, session_id)
     ev = recorrido["evidencias"]
     dec = recorrido.get("declaracion") or {}
-    val = get_validacion_docente(alumno_id, caso_id=caso_id, session_id=session_id) or {}
     entrega = get_entrega_final(alumno_id, caso_id=caso_id, session_id=session_id)
-    evaluacion = get_evaluacion_docente(alumno_id, caso_id=caso_id, session_id=session_id) or {}
+    caso = get_caso(caso_id)
     return (
         f"ESTUDIANTE: {seudonimo_ia(alumno_id)}\n\n"
-        f"CASO:\n{caso_contexto_texto(get_caso(caso_id))}\n\n"
-        f"EVIDENCIAS EDID ({recorrido['mecanismo']}):\n"
-        f"Punto de partida: {ev.get('produccion_inicial') or 'No registrado'}\n"
-        f"Contrastación de fuentes: {ev.get('fuentes_contrastadas') or 'No registrada'}\n"
-        f"Reflexión metacognitiva: {ev.get('reflexion_metacognitiva') or 'No registrada'}\n"
-        f"Comprobación posterior sin IA: {ev.get('comprobacion_posterior') or 'No registrada'}\n"
-        f"Declaración de autoría: {dec.get('decisiones') or 'No registrada'}\n"
-        f"Validación docente: correspondencia={val.get('correspondencia') or 'sin evaluar'}\n\n"
+        f"CASO:\n{caso_contexto_texto(caso)}\n\n"
+        f"RÚBRICA (criterios de la actividad):\n{_rubrica_para_juicio(caso)}\n\n"
+        f"EVIDENCIAS DEL RECORRIDO:\n"
+        f"{_etapas_para_ia(recorrido, dec)}\n"
         f"{_dialogo_para_juicio(hia)}\n\n"
         f"{_reconstruccion_para_juicio(alumno_id, session_id)}\n\n"
-        f"ENTREGA FINAL:\n{(entrega or {}).get('contenido_entrega') or 'Sin entrega final registrada.'}\n\n"
-        f"EVALUACIÓN DOCENTE ACTUAL: estado={evaluacion.get('estado') or 'sin evaluación'}; "
-        f"devolución={evaluacion.get('devolucion') or 'sin devolución todavía'}\n"
+        f"ENTREGA FINAL:\n{(entrega or {}).get('contenido_entrega') or 'Sin entrega final registrada.'}\n"
     )
 
 
+def _hay_registro_juicio(alumno_id, caso_id, session_id):
+    ev = estado_recorrido_edid(alumno_id, caso_id, session_id)["evidencias"]
+    return _hay_trabajo_del_estudiante(
+        get_historial(alumno_id, caso_id=caso_id, session_id=session_id)[0],
+        get_entrega_final(alumno_id, caso_id=caso_id, session_id=session_id),
+        [ev.get(k) for k in ("produccion_inicial", "fuentes_contrastadas", "reflexion_metacognitiva", "comprobacion_posterior")])
+
+
 def _completar_juicio_docente(messages, identifiers, session_id=None):
-    r = completar_ia(proveedor_ia_actividad(session_id), identifiers=identifiers, messages=messages,
+    r = completar_ia(proveedor_ia_actividad(session_id), identifiers=identifiers, messages=messages, uso="juicio",
                      max_tokens=600, temperature=0.3)
-    return (r.choices[0].message.content or "").strip()
+    respuesta = _neutral(_texto_plano(r.choices[0].message.content))
+    if not respuesta:
+        raise ProveedorIAError("La IA no devolvió texto. Probá de nuevo.")
+    return respuesta
 
 
-juicio_docente.register(app, DBConn, limiter, exigir_actividad, _contexto_juicio_docente, _completar_juicio_docente, log_evento)
+juicio_docente.register(app, DBConn, limiter, exigir_actividad, _contexto_juicio_docente, _completar_juicio_docente, log_evento,
+                        hay_registro=_hay_registro_juicio)
 
 
 def _actividad_del_alumno():
@@ -4272,7 +4694,36 @@ def _actividad_del_alumno():
 
 
 bibliografia.ensure_schema(DBConn)
+hitos.ensure_schema(DBConn)
+lista_curso.ensure_schema(DBConn)
+
+
+def _criterios_para_lista(caso):
+    """(criterios, salen de la rúbrica) cuando el docente no escribió los suyos."""
+    criterios = criterios_desde_rubrica(caso.get("rubrica"))
+    return (criterios, True) if criterios else (CRITERIOS_EVAL_CLASICOS, False)
+
+
+def _analizar_para_lista(alumno_id, session_id, caso, criterios, historial_txt, entrega_txt, rubrica, muestra, propias=None):
+    prompt = _consigna_evidencias(caso, alumno_id, historial_txt, entrega_txt, criterios, rubrica, muestra)
+    r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(alumno_id,), response_format={"type": "json_object"},
+                     messages=[{"role": "user", "content": prompt}])
+    data = _normalizar_sugerencia_eval(json_de_respuesta(r.choices[0].message.content), criterios)
+    data = verificacion_citas.marcar(data, historial_txt + "\n" + entrega_txt, propias,
+                                     verificacion_citas.texto_del_caso(caso))
+    data = verificacion_citas.origenes(data, propias or historial_txt, entrega_txt)
+    data = _sin_preguntas_repetidas(data, str(caso.get("preguntas_guia") or ""))
+    if entrega_txt and entrega_txt != SIN_ENTREGA_IA:
+        data["limites"] = _sin_ausencia_de_entrega(data.get("limites"))
+    return data
+
+
+lista_curso.register(app, DBConn, limiter, rol_requerido=rol_requerido, exigir_actividad=exigir_actividad,
+                     actividad_actual=sesion_docente_actual_id, puede=docente_autorizado,
+                     analisis_activo=analisis_estudiante.activo, criterios_del_caso=_criterios_para_lista,
+                     analizar=_analizar_para_lista, log_evento=log_evento, error_publico=_json_error)
 bibliografia.register(app, DBConn, limiter, exigir_actividad, _actividad_del_alumno, log_evento)
+app.jinja_env.filters["criterios_rubrica"] = criterios_desde_rubrica
 
 # ==============================================================================
 # LTI 1.3: ingreso desde Moodle u otra aula virtual y devolución de notas
@@ -4334,10 +4785,10 @@ def _lti_asignar_alumno(email, session_id):
 
 
 def _lti_privacidad_leida(email, role):
-    from privacy import NOTICE_VERSION
+    from privacy import version_actual
     with DBConn() as conn:
         return bool(conn.execute("SELECT 1 FROM privacy_acknowledgments WHERE username=? AND role=? AND notice_version=?",
-                                 (email, role, NOTICE_VERSION)).fetchone())
+                                 (email, role, version_actual())).fetchone())
 
 
 lti.ensure_schema(DBConn)
@@ -4353,6 +4804,8 @@ lti.register(app, DBConn, limiter, {
 from privacy import ensure_schema as ensure_privacy_schema, register_privacy, check_ack_form, record_ack
 ensure_privacy_schema(DBConn)
 register_privacy(app, DBConn)
+modulos.register(app, DBConn, rol_requerido=rol_requerido, es_administrador=es_docente_administrador, ahora=ahora_modulos,
+                 al_cambiar=lambda: ensure_privacy_schema(DBConn), log_evento=log_evento)
 
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=5102)

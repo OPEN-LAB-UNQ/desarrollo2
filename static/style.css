@@ -605,6 +605,108 @@ button.ghost:hover { background: var(--bg-chat); color: var(--text-main); }
     padding-top: 0;
 }
 
+/* Evaluación docente: bloques en orden de lectura y evidencias por criterio */
+.eval-bloque { margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.eval-bloque h4 { margin: 0 0 .5rem; font-size: 1rem; }
+.eval-bloque h4 small { font-weight: 400; color: var(--text-muted); }
+.evid-nota { font-size: .85rem; margin: .35rem 0; }
+.evid-acciones { gap: 10px; flex-wrap: wrap; margin-top: .75rem; }
+.evid-origen { display: block; font-size: .75rem; color: var(--text-muted); }
+.evid-propuesta { margin: .5rem 0 0; padding: .4rem .55rem; border: 1px dashed #7950f2; border-radius: var(--radius-sm); }
+.evid-propuesta button { font-size: .8rem; padding: .2rem .65rem; margin-left: .35rem; }
+.evid-propuesta small { display: block; margin-top: .25rem; color: var(--text-muted); }
+.juicio-sugeridas { margin-top: .75rem; font-size: .85rem; }
+.juicio-botones { display: flex; flex-wrap: wrap; gap: .4rem; margin: .35rem 0; }
+.juicio-botones button { font-size: .8rem; padding: .3rem .65rem; text-align: left; }
+.editor-criterios { margin-bottom: 1rem; }
+.editor-criterios summary { cursor: pointer; font-weight: 700; }
+.criterio-fila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 6.5rem auto; gap: .4rem; margin-bottom: .4rem; align-items: center; }
+.criterio-fila input { margin: 0; min-width: 0; }
+@media (max-width: 640px) { .criterio-fila { grid-template-columns: minmax(0, 1fr) auto; } .criterio-fila input[data-campo="descripcion"] { grid-column: 1 / -1; } }
+/* Cuadro de evaluación: criterio, evidencia, peso, puntaje y ponderado */
+.eval-cuadro { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--bg-card); font-size: .9rem; }
+.eval-cuadro th, .eval-cuadro td { border: 1px solid var(--border); padding: .55rem .6rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.eval-cuadro thead th { background: var(--bg-chat); font-size: .8rem; text-transform: none; letter-spacing: 0; }
+.eval-cuadro thead th:nth-child(1) { width: 22%; }
+.eval-cuadro thead th:nth-last-child(3) { width: 4.8rem; }
+.eval-cuadro thead th:nth-last-child(2) { width: 6.2rem; }
+.eval-cuadro thead th:nth-last-child(1) { width: 6.4rem; }
+.eval-cuadro tbody th { font-weight: 700; background: transparent; text-transform: none; letter-spacing: 0; font-size: .9rem; }
+.eval-cuadro tbody th small { display: block; margin-top: .25rem; font-weight: 400; color: var(--text-muted); }
+.eval-cuadro input { width: 100%; margin: 0; padding: .4rem; text-align: center; }
+.eval-cuadro .eval-peso, .eval-cuadro .eval-ponderado { text-align: right; white-space: nowrap; }
+.eval-cuadro .eval-ponderado { font-weight: 700; }
+.evid-celda:empty::after { content: "—"; color: var(--text-muted); }
+.evid-celda h6 { margin: 0 0 .15rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .02em; }
+.evid-celda ul { margin: 0 0 .4rem; padding-left: 1.1rem; }
+.evid-celda p { margin: .2rem 0 0; }
+.evid-celda .evid-revisar { margin: 0 0 .4rem; padding: .35rem .5rem; }
+.evid-celda .evid-comprobar { padding: .35rem .5rem; }
+@media (max-width: 700px) {
+  .eval-cuadro, .eval-cuadro tbody, .eval-cuadro tr, .eval-cuadro tbody th, .eval-cuadro td { display: block; width: auto; }
+  .eval-cuadro thead { display: none; }
+  .eval-cuadro tr { margin-bottom: .6rem; border: 2px solid var(--border); }
+  .eval-cuadro th, .eval-cuadro td { border-width: 0 0 1px; }
+  .eval-cuadro td::before { content: attr(data-etiqueta); display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+  .eval-cuadro .eval-peso, .eval-cuadro .eval-ponderado { text-align: left; }
+}
+/* Un criterio por fila: el nombre a la izquierda y su puntaje a la derecha */
+.eval-filas { display: flex; flex-direction: column; gap: .4rem; }
+.eval-filas label { display: flex; align-items: center; gap: .6rem; margin: 0; padding: .4rem .7rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
+.eval-filas label small { font-weight: 400; color: var(--text-muted); }
+.eval-filas label input { flex: 0 0 5.5rem; width: 5.5rem; margin: 0 0 0 auto; padding: .4rem .6rem; text-align: center; }
+.evid-panel { margin-top: .75rem; padding: .9rem; background: var(--bg-card); border: 1px solid #7950f2; border-radius: var(--radius-md); font-size: .9rem; overflow-wrap: anywhere; }
+.evid-panel h5 { margin: 0; font-size: 1rem; }
+.evid-limites { margin: .5rem 0; padding: .55rem .7rem; background: var(--bg-chat); border-radius: var(--radius-sm); }
+.evid-limites.revisar, .evid-revisar { background: #fff7ed; color: #7c2d12; }
+.evid-controles { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0 .5rem; }
+.evid-controles button { font-size: .8rem; padding: .25rem .7rem; }
+.evid-criterio { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: .4rem; }
+.evid-criterio summary { cursor: pointer; padding: .55rem .7rem; }
+.evid-nombre { font-weight: 700; margin-right: .5rem; }
+.evid-marcas { display: inline-flex; flex-wrap: wrap; gap: .3rem; vertical-align: middle; }
+.evid-marca { font-size: .75rem; padding: .1rem .5rem; border-radius: 999px; background: var(--bg-chat); border: 1px solid var(--border); }
+.evid-marca.revisar { background: #fff7ed; border-color: #fdba74; color: #7c2d12; font-weight: 700; }
+.evid-cuerpo { padding: 0 .7rem .6rem; }
+.evid-cuerpo h6 { margin: .7rem 0 .2rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .02em; }
+.evid-cuerpo ul { margin: 0; padding-left: 1.2rem; }
+.evid-cuerpo li { margin-bottom: .35rem; }
+.evid-cita { display: block; font-style: italic; color: var(--text-muted); }
+.evid-limites .evid-cita { display: inline; }
+.evid-ref { color: var(--text-muted); }
+.evid-revisar { margin-top: .7rem; padding: .1rem .7rem .4rem; border-radius: var(--radius-sm); }
+.evid-revisar .evid-cita { color: inherit; }
+.evid-revisar strong, .evid-lectura { display: block; }
+.evid-comprobar { margin: .7rem 0 0; padding: .5rem .7rem; border-left: 4px solid #7950f2; background: var(--bg-chat); }
+
+/* Ficha del estudiante: una parte a la vez; el PDF (clase .boletin) las lleva todas */
+#area-reporte .ficha-seccion { display: none; }
+#area-reporte.con-alumno .ficha-seccion.activa, #area-reporte.boletin .ficha-seccion { display: block; }
+#area-reporte.con-alumno #ficha-sin-alumno { display: none; }
+#area-reporte .ficha-seccion.dibujando:not(.activa) { display: block; position: absolute; left: -10000px; width: 794px; }
+#area-reporte.boletin summary { display: block; list-style: none; }
+#area-reporte:not(.boletin) .flujo-docente-titulo { display: none; }
+#area-reporte:not(.boletin) #titulo-reporte { display: none !important; }
+.ficha-tabs { display: flex; flex-wrap: wrap; gap: .15rem; margin-top: .75rem; border-bottom: 2px solid var(--border); }
+.ficha-tabs button { background: transparent; color: var(--text-muted); border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; padding: .5rem .75rem; margin-bottom: -2px; font-size: .9rem; }
+.ficha-tabs button:hover { background: var(--bg-chat); color: var(--text-main); transform: none; }
+.ficha-tabs button[aria-pressed="true"] { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+#ficha-estado-grid.resumen-grid-v3 { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ficha-dato { background: var(--bg-app); border: 1px solid var(--border); border-radius: 999px; padding: .2rem .75rem; font-size: .85rem; overflow-wrap: anywhere; }
+.ficha-dato small { color: var(--text-muted); margin-right: .2rem; }
+#panel-chats { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+#ficha-alumno-nav .badge { display: inline-block; }
+#buscar-alumno-correo { padding: .65rem .9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; }
+.como-ia-detalle { margin-top: .5rem; font-size: .9rem; }
+.como-ia-detalle summary { cursor: pointer; }
+.ficha-evento { padding: .4rem .75rem; border-left: 4px solid var(--primary); background: var(--bg-card); margin-bottom: .4rem; box-shadow: var(--shadow-sm); font-size: .9rem; overflow-wrap: anywhere; }
+.ficha-evento span { font-size: .8rem; }
+#lista-eventos { max-height: 420px !important; }
+.trabajos-colapsable.cerrado { padding-top: .6rem; padding-bottom: .6rem; }
+.trabajos-colapsable.cerrado .trabajos-colapsable-header { align-items: center; }
+.trabajos-colapsable.cerrado .trabajos-colapsable-header p, .trabajos-colapsable.cerrado .trabajos-colapsable-actions button:not(#btn-toggle-trabajos) { display: none; }
+.trabajos-colapsable.cerrado h3 { margin: 0 !important; font-size: 1rem; }
+
 /* Etapas del estudiante: se recorren de izquierda a derecha */
 .quick-nav.etapas { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .quick-nav.etapas .quick-card { position: relative; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .35rem .5rem; }
@@ -642,4 +744,41 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     button:hover, .button:hover, .quick-card:hover { transform: none; }
+}
+
+/* Hitos del diálogo */
+.hitos-lista { max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+.hito-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.hito-titulo { display: flex; align-items: flex-start; gap: 9px; font-weight: 600; cursor: pointer; }
+.hito-titulo input { width: auto; margin-top: 4px; }
+.hito-texto { white-space: pre-wrap; margin-top: 8px; overflow-wrap: anywhere; }
+.hito-respuesta { margin-top: 8px; padding-left: 10px; border-left: 3px solid var(--ia); white-space: normal; }
+.hito-motivo { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hito-motivo[hidden] { display: none; }
+.badge.hito-azar { background: #334155; color: white; }
+.hitos-docente { border-color: var(--primary); }
+.hitos-aprendizaje h4 { margin: 10px 0 6px; }
+.hitos-aprendizaje p.hito-motivo { margin: 4px 0 10px; }
+
+/* Lista del curso por criterios */
+.lista-criterios ul { margin: 6px 0 10px; }
+.lista-acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+.lista-acciones button { width: auto; }
+.lista-selector { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.lista-selector select { width: auto; margin: 0; }
+.lista-tabla { overflow-x: auto; }
+.lista-tabla td { vertical-align: top; }
+.lista-fila td:first-child { overflow-wrap: anywhere; font-weight: 600; }
+.lista-detalle { max-width: min(100%, 880px); overflow-wrap: anywhere; }
+.lista-criterio-bloque { border-left: 3px solid var(--primary); padding-left: 12px; margin: 10px 0; }
+.lista-criterio-bloque h4 { margin: 0 0 6px; }
+.lista-puntos ul { margin: 4px 0 8px; }
+/* En pantallas angostas cada estudiante se lee como una ficha, sin desplazar la tabla hacia los costados. */
+@media (max-width: 760px) {
+    .lista-tabla table, .lista-tabla tbody, .lista-tabla tr, .lista-tabla td { display: block; width: 100%; }
+    .lista-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .lista-tabla tr.lista-fila { border-top: 2px solid var(--border); padding-top: 6px; }
+    .lista-tabla tr.lista-fila td { border: 0; padding: 3px 0; }
+    .lista-tabla tr.lista-fila td[data-rotulo]:not(:first-child)::before { content: attr(data-rotulo) ": "; color: var(--text-muted); }
+    .lista-tabla td { padding-left: 0; padding-right: 0; }
 }

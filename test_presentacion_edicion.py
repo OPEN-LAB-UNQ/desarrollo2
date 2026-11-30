@@ -1,5 +1,6 @@
 """Presentación pública (/presentacion): acompañamiento docente, alcance europeo sin promesas, datos y proveedores de IA,
 análisis de la entrega declarado y camino hacia el piloto. Fija los textos aprobados el 23/11/2026."""
+from testing_utils import same_origin_client
 import os
 import tempfile
 import unittest
@@ -23,7 +24,7 @@ os.environ.update(_ENTORNO)
 
 class PresentacionEdicionTests(unittest.TestCase):
     def setUp(self):
-        self.c = A.app.test_client()
+        self.c = same_origin_client(A.app)
 
     def pagina(self):
         r = self.c.get("/presentacion")
@@ -32,7 +33,7 @@ class PresentacionEdicionTests(unittest.TestCase):
 
     def test_encuadre_de_acompanamiento_docente(self):
         h = self.pagina()
-        for frase in ("El docente define la propuesta, observa el recorrido e interviene para acompañar el aprendizaje.",
+        for frase in ("El docente diseña la propuesta, interpreta el recorrido e interviene pedagógicamente durante el proceso.",
                       "La IA acompaña. El estudiante conduce su trabajo y el docente conserva la decisión pedagógica.",
                       "borradores de devolución",
                       "interviene y da devolución",
@@ -45,6 +46,29 @@ class PresentacionEdicionTests(unittest.TestCase):
                       "supervisión docente",
                       "para evaluar con criterio propio"):
             self.assertNotIn(vieja, h, vieja)
+
+    def test_aportes_conceptuales_del_29_11(self):
+        h = self.pagina()
+        for frase in ("Comprender los aprendizajes", "El desafío es generar condiciones pedagógicas para pensar y aprender con IA.",
+                      "Evaluación e IA: mediaciones para la construcción del conocimiento",
+                      "Antes de elegir la tecnología, una decisión pedagógica.", "Mediación dialógica con IA",
+                      "Apoyo a la interpretación pedagógica", "no son por sí solos evidencias de aprendizaje",
+                      "no de control permanente", "oportunidades para enseñar y aprender",
+                      "ni que su aporte al aprendizaje esté validado", "iniciativa de extensión"):
+            self.assertIn(frase, h, frase)
+        self.assertNotIn("iniciativa de investigación", h)
+
+    def test_cuenta_hitos_y_lista_del_curso_con_sus_limites(self):
+        h = self.pagina()
+        for frase in ('id="hitos"', 'id="lista-curso"', 'href="#lista-curso"', "todavía sin uso con un curso",
+                      "el sistema suma uno al azar", "no se envían a la IA", "hasta ocho criterios",
+                      "No califica:", "no lee el diálogo entero si es más largo", "Puede equivocarse, también al citar"):
+            self.assertIn(frase, h, frase)
+        import hitos
+        import lista_curso
+        for _, pregunta in hitos.PREGUNTAS:
+            self.assertIn("«%s»" % pregunta, h)
+        self.assertEqual((hitos.ELEGIDOS, lista_curso.CRITERIOS_MAXIMO, lista_curso.RECIENTES), (3, 8, 20))
 
     def test_alcance_europeo_sin_promesas(self):
         h = self.pagina()

@@ -1,3 +1,4 @@
+from testing_utils import same_origin_client
 import unittest,re,base64,hashlib
 from pathlib import Path
 from unittest.mock import patch
@@ -52,7 +53,7 @@ class InvitationRateTests(unittest.TestCase):
         import test_juicio_docente as fixture
         fixture.JuicioDocenteTests.setUpClass()
         try:
-            client=fixture.A.app.test_client()
+            client=same_origin_client(fixture.A.app)
             with patch.object(fixture.A,'validate_access_code',return_value=(None,'Código no válido')):
                 statuses=[client.get('/unirse/security-test',headers={'X-Real-IP':'198.51.100.219'}).status_code for _ in range(31)]
             self.assertEqual(statuses[:30],[404]*30)

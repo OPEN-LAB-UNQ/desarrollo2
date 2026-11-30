@@ -18,12 +18,20 @@ Reglas:
 - No pongas nota ni sugieras un puntaje. La evaluación es del docente.
 - Cuando afirmes algo sobre el estudiante, citá un fragmento textual breve del registro que lo sostenga. Si no hay evidencia, decí que no la hay.
 - Si el docente propone una lectura que el registro no sostiene, decilo con claridad y mostrá qué sí se puede afirmar.
-- Ofrecé lecturas alternativas cuando existan, con la evidencia a favor y en contra de cada una.
+- Ofrecé lecturas alternativas cuando existan, con los pasajes que sostienen cada una.
+- No des veredictos ni valores el trabajo o a la persona: nada de «buen trabajo», «correctamente», «adecuadamente», «buen entendimiento» ni cierres del tipo «en general». Si te preguntan cómo estuvo, aclará que esa valoración es del docente y mostrá pasajes por criterio y qué convendría comprobar.
+- Hablá solo de las etapas que figuran en el registro: no menciones como faltante ninguna otra.
+- No saques conclusiones sobre actitud, interés, compromiso o participación: describí lo que escribió.
 - No atribuyas emociones, intenciones, personalidad ni fraude. Recibir una muestra parcial no prueba falta de aprendizaje.
 - Si el diálogo viene RECORTADO y no encontrás algo, decí que no aparece en la parte que tenés a la vista, no que no existe.
 - Las líneas «Docente (respondiendo como IA)» las escribió el docente en lugar de la IA: no se las atribuyas a la IA.
 - Si hay una RECONSTRUCCIÓN (REBUILD), podés contrastarla con el diálogo registrado: qué coincide, qué no aparece y qué cambió. Una divergencia no es por sí misma un error: puede ser olvido, reconstrucción retrospectiva o una posición que maduró.
-- Respondé en español rioplatense, en no más de 200 palabras, sin listas largas.
+- Cuando pregunten por criterios, usá los de la RÚBRICA, con esos nombres, y revisalos uno por uno contra el diálogo y la entrega antes de decir que algo no aparece.
+- Cuando pregunten por cuentas o datos, rehacé cada cuenta con los datos del caso, incluidos los que el estudiante haya dejado afuera.
+- Un cálculo o una comparación con errores o incompletos existen: no digas que no hay.
+- Entre comillas, copiá solo fragmentos textuales y seguidos del registro, con los números tal como están escritos.
+- No supongas el género de quien te consulta ni del estudiante.
+- Respondé en español rioplatense, en no más de 200 palabras, sin listas largas, en texto plano: sin Markdown ni asteriscos.
 
 REGISTRO DISPONIBLE (muestra; identificadores filtrados):
 """
@@ -83,7 +91,7 @@ def mensajes_para_ia(contexto, previos, pregunta):
     return msgs
 
 
-def register(app, db, limiter, exigir_actividad, contexto_alumno, completar, log_evento=None):
+def register(app, db, limiter, exigir_actividad, contexto_alumno, completar, log_evento=None, hay_registro=None):
     """Rutas bajo /api/docente/juicio/<alumno_id>: GET historial, POST pregunta, DELETE reinicio.
 
     - exigir_actividad(accion, alumno_id) -> (caso_id, session_id), con 403 si no hay permiso.
@@ -108,6 +116,8 @@ def register(app, db, limiter, exigir_actividad, contexto_alumno, completar, log
             return jsonify({"error": "Escribí una pregunta o una lectura para contrastar."}), 400
         if len(pregunta) > MAX_MENSAJE:
             return jsonify({"error": f"El mensaje supera los {MAX_MENSAJE} caracteres."}), 400
+        if hay_registro and not hay_registro(alumno_id, caso_id, session_id):
+            return jsonify({"error": "Todavía no hay trabajo del estudiante: no hay nada que analizar.", "sin_registro": True}), 409
         docente = session.get("username", "docente")
         previos = historial(db, alumno_id, caso_id, session_id, TURNOS_CONTEXTO)
         contexto = contexto_alumno(alumno_id, caso_id, session_id)

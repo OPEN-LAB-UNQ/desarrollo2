@@ -1,4 +1,5 @@
 """Formulario de contacto de la presentación: validación, guardado, aviso por correo y listado de administradores."""
+from testing_utils import same_origin_client
 import os
 import random
 import tempfile
@@ -57,14 +58,14 @@ class ContactoTests(unittest.TestCase):
             c.execute("DELETE FROM contactos_institucionales")
 
     def cliente_con_token(self):
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         cliente.get("/presentacion")
         with cliente.session_transaction() as s:
             token = s["contacto_csrf"]
         return cliente, token
 
     def cliente_docente(self, email):
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         with A.app.test_request_context("/"):
             with A.DBConn() as c:
                 cuenta = dict(c.execute("SELECT * FROM auth_accounts WHERE email=?", (email,)).fetchone())
@@ -76,7 +77,7 @@ class ContactoTests(unittest.TestCase):
         return cliente
 
     def test_presentacion_muestra_formulario(self):
-        html = A.app.test_client().get("/presentacion").get_data(as_text=True)
+        html = same_origin_client(A.app).get("/presentacion").get_data(as_text=True)
         self.assertIn('action="/presentacion/contacto"', html)
         self.assertIn('name="csrf"', html)
 
@@ -132,7 +133,7 @@ class ContactoTests(unittest.TestCase):
 
     def test_listado_solo_administradores(self):
         contacto.registrar(A.DBConn, {**contacto.validar(FORM)[0]})
-        self.assertIn(A.app.test_client().get("/docente/contactos").status_code, (302, 403))  # anónimo: al login
+        self.assertIn(same_origin_client(A.app).get("/docente/contactos").status_code, (302, 403))  # anónimo: al login
         self.assertEqual(self.cliente_docente("doc@x.edu").get("/docente/contactos").status_code, 403)
         r = self.cliente_docente("admin@x.edu").get("/docente/contactos")
         self.assertEqual(r.status_code, 200)

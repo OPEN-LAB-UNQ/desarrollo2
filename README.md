@@ -13,11 +13,11 @@ El estudiante trabaja sobre un caso y conversa con una IA orientada a preguntar 
 - el estudiante conduce la conversación y la IA está orientada a hacerlo pensar;
 - el docente ve el diálogo y puede intervenir;
 - el recorrido queda registrado;
-- **la nota la pone siempre el docente**: la IA no califica.
+- **la nota la pone siempre el docente**: la IA no la asigna. Si el análisis por estudiante está habilitado y el docente lo activa en su actividad, puede proponer un puntaje por criterio para que el docente lo revise.
 
-**Módulos optativos**, que cada docente activa según su actividad: punto de partida sin IA, declaración de autoría, reflexión metacognitiva, coevaluación entre pares, debate grupal, bibliografía de la actividad, actores del caso representados por la IA, «docente como IA» y Rebuild (reconstrucción del razonamiento). Los módulos «docente como IA» y Rebuild fueron ideados por Maximiliano Pérez.
+**Módulos optativos**, que cada docente activa según su actividad: punto de partida sin IA, hitos del diálogo, declaración de autoría, reflexión metacognitiva, coevaluación entre pares, debate grupal, bibliografía de la actividad, actores del caso representados por la IA, «docente como IA» y Rebuild (reconstrucción del razonamiento). Los módulos «docente como IA» y Rebuild fueron ideados por Maximiliano Pérez.
 
-**Funciones que decide quien instala** (con una variable de entorno): el análisis por estudiante con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) y la voz (dictado y lectura) vienen **apagados**.
+**Funciones que decide quien instala** (una variable de entorno fija cómo vienen y la administración puede encenderlas o apagarlas): el análisis por estudiante con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) y la voz (dictado y lectura) vienen **apagados**.
 
 No reemplaza al aula virtual: se usa junto con ella e incluye integración **LTI 1.3** con Moodle (ingreso y devolución de la nota al libro de calificaciones).
 

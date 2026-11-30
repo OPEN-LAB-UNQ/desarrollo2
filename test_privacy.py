@@ -131,6 +131,9 @@ class RetentionTests(unittest.TestCase):
           CREATE TABLE eventos_pedagogicos(id INTEGER PRIMARY KEY,session_id INTEGER,t TEXT,detalle TEXT);
           CREATE TABLE analisis_grupales(id INTEGER PRIMARY KEY,session_id INTEGER,t TEXT,reporte_json TEXT);
           CREATE TABLE juicio_docente_dialogos(id INTEGER PRIMARY KEY,session_id INTEGER,t TEXT,mensaje TEXT);
+          CREATE TABLE hitos_dialogo(id INTEGER PRIMARY KEY,session_id INTEGER,t TEXT,motivo TEXT);
+          CREATE TABLE hitos_aprendizaje(id INTEGER PRIMARY KEY,session_id INTEGER,t TEXT,ayudo TEXT);
+          CREATE TABLE lista_evidencias(id INTEGER PRIMARY KEY,session_id INTEGER,t TEXT,payload_json TEXT);
           CREATE TABLE evidencias_aprendizaje(id INTEGER PRIMARY KEY,session_id INTEGER,produccion_inicial TEXT,produccion_inicial_t TEXT,reflexion_metacognitiva TEXT);
           CREATE TABLE entregas_finales(id INTEGER PRIMARY KEY,session_id INTEGER,t TEXT,contenido TEXT);
           CREATE TABLE evaluaciones_docentes(id INTEGER PRIMARY KEY,session_id INTEGER,actualizado_en TEXT,estado TEXT,nota INTEGER,devolucion TEXT);

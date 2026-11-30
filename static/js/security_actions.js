@@ -5,6 +5,9 @@ document.addEventListener('click', function (event) {
   const arg = node.getAttribute('data-security-value');
   switch (node.getAttribute('data-security-action')) {
     case 'retencion': guardarRetencion(Number(arg)); break;
+    case 'evidencias': abrirEvidenciasV10(arg === 'abrir'); break;
+    case 'pregunta': usarPreguntaJuicio(arg); break;
+    case 'usar-puntaje': usarPuntajeIA(arg); break;
     case 'borrar-grupal': borrarMensajeGrupal(Number(arg)); break;
     case 'activar-trabajo': activarTrabajoContacto(Number(arg)); break;
     case 'sugerencia': usarSugerencia(arg); break;

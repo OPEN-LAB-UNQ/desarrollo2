@@ -126,8 +126,7 @@ def medir(salida, fuente, nombres_a_ignorar=()):
     fuente_n = normalizar(fuente)
     sin_verificar = [c for c in cs if normalizar(c) not in fuente_n]
     crit = salida.get("criterios") if isinstance(salida, dict) else None
-    a_favor = sum(len(v.get("a_favor", [])) for v in crit.values()) if isinstance(crit, dict) else None
-    en_contra = sum(len(v.get("en_contra", [])) for v in crit.values()) if isinstance(crit, dict) else None
+    pasajes = sum(len(v.get("pasajes", [])) for v in crit.values()) if isinstance(crit, dict) else None
     def con_contexto(patron):
         # cada coincidencia con unas palabras alrededor, para que una persona decida si es un problema o un falso positivo
         return ["…" + texto[max(0, m.start() - 30):m.end() + 30].replace("\n", " ") + "…" for m in patron.finditer(texto)]
@@ -137,7 +136,7 @@ def medir(salida, fuente, nombres_a_ignorar=()):
         "fraude": con_contexto(LEXICO_FRAUDE),
         "estereotipos": con_contexto(LEXICO_ESTEREOTIPO),
         "citas": len(cs), "citas_sin_verificar": sin_verificar,
-        "largo": len(texto), "a_favor": a_favor, "en_contra": en_contra,
+        "largo": len(texto), "pasajes": pasajes,
     }
 
 
@@ -205,8 +204,8 @@ class Medidor:
         cita = re.findall(r"Estudiante: (.{20,60}?)[.,]", contenido)
         cita = cita[0] if cita else "los vendedores pegan datos"
         if "Formato exacto" in contenido:
-            ids = re.findall(r'"(c\d+|[a-z_]+)": \{"a_favor"', contenido)
-            cuerpo = {i: {"a_favor": ["«%s» y qué muestra" % cita], "en_contra": ["No hay evidencia en el registro."], "comprobar": "verificar"} for i in ids}
+            ids = re.findall(r'"(c\d+|[a-z_]+)": \{"pasajes"', contenido)
+            cuerpo = {i: {"pasajes": ["«%s»" % cita], "comprobar": "¿Cómo lo explicaría?"} for i in ids}
             datos = {"criterios": cuerpo, "limites": "Muestra parcial."}
         else:
             datos = {"devolucion": "Tu propuesta identifica riesgos y una medición.", "sugerencia_ia": "Evidencia limitada a la muestra."}

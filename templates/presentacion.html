@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Desarrollo2 permite diseñar actividades con inteligencia artificial en las que el estudiante sigue pensando y el docente acompaña el proceso, con evidencias del recorrido, para decidir con criterio propio.">
+  <meta name="description" content="Desarrollo2: evaluación e IA, mediaciones para la construcción del conocimiento. Un entorno tecnopedagógico abierto de OPEN LAB, Universidad Nacional de Quilmes.">
   <meta name="theme-color" content="#b01c2e">
   <title>Desarrollo2 LATAM · Programa base y módulos</title>
   <link rel="canonical" href="https://desarrollo2.com/latam/presentacion">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
-  <meta property="og:title" content="Desarrollo2 · Usar IA no es el problema. Dejar de pensar, sí.">
-  <meta property="og:description" content="Una aplicación para diseñar y acompañar actividades con IA sin delegar el trabajo intelectual del estudiante.">
+  <meta property="og:title" content="Desarrollo2 · Comprender los aprendizajes para orientar la enseñanza">
+  <meta property="og:description" content="Diseñar situaciones de enseñanza y evaluación con IA, interpretar los registros del recorrido y acompañar la construcción del conocimiento.">
   <meta property="og:url" content="https://desarrollo2.com/latam/presentacion">
   <link rel="stylesheet" href="{{ url_for('static', filename='presentacion.css') }}?v=20261123-acompanamiento2">
 <style>
@@ -33,6 +33,8 @@
 .ol-family .ol-gov { --ol-accent:#285bb4; }
 .ol-family .ol-desarrollo { --ol-accent:#b01c2e; }
 @media (max-width:760px) { .ol-programs { grid-template-columns:1fr; } .ol-family { padding:36px 0; } }
+/* Con Resumen y Demostración, el menú sigue entrando en un renglón. */
+@media (min-width:1200px) { .site-nav { column-gap:.55rem; } }
 
 @media (max-width:720px) {
   .site-nav { grid-column:1 / -1; display:flex; flex-wrap:nowrap; overflow-x:auto; gap:16px; padding:8px 0; }
@@ -57,10 +59,12 @@
         <img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Universidad Nacional de Quilmes" width="1949" height="815">
       </a>
       <nav class="site-nav" aria-label="Navegación principal">
+        <a href="/latam/resumen">Resumen</a>
+        <a href="/latam/demo">Demostración</a>
         <a href="#programa-modulos">Propuesta</a>
         <a href="#como-funciona">Cómo funciona</a>
         <a href="#en-clase">Ejemplos</a>
-        <a href="#recorrido">Evidencia</a>
+        <a href="#recorrido">Experiencias</a>
         <a href="#prueba-institucional">Cómo empezar</a>
         <a class="nav-login" href="{{ url_for('login') }}">Ingresar</a>
       </nav>
@@ -72,9 +76,9 @@
     <section class="hero" id="inicio" aria-labelledby="titulo-principal">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">Educación y pensamiento propio · Edición LATAM</p>
-          <h1 id="titulo-principal">Usar IA no es el problema. <em>Dejar de pensar, sí.</em></h1>
-          <p class="hero-lead">Desarrollo2 permite a docentes e instituciones crear actividades con IA en las que el estudiante pregunta, contrasta y fundamenta. El docente define la propuesta, observa el recorrido e interviene para acompañar el aprendizaje.</p>
+          <p class="eyebrow">Evaluación e IA: mediaciones para la construcción del conocimiento · Edición LATAM</p>
+          <h1 id="titulo-principal">Comprender los aprendizajes <em>para orientar la enseñanza.</em></h1>
+          <p class="hero-lead"><strong>El desafío es generar condiciones pedagógicas para pensar y aprender con IA.</strong> Desarrollo2 es un entorno tecnopedagógico que posibilita diseñar situaciones de enseñanza y evaluación mediadas por IA, en las que el estudiante problematiza, contrasta perspectivas, fundamenta sus decisiones y revisa lo que comprende. El docente diseña la propuesta, interpreta el recorrido e interviene pedagógicamente durante el proceso.</p>
           <p class="hero-principle">La IA acompaña. El estudiante conduce su trabajo y el docente conserva la decisión pedagógica.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#en-clase">Ver casos en uso</a>
@@ -93,47 +97,48 @@
       </div>
       <div class="wrap">
         <ol class="steps-strip" aria-label="Un proceso, no solo una entrega">
-          <li><span>01</span><div><strong>Docente</strong><small>Diseña la actividad, sus criterios y el prompt marco de la IA</small></div></li>
-          <li><span>02</span><div><strong>Estudiante + IA</strong><small>La IA invita a profundizar; el estudiante contrasta, decide y revisa</small></div></li>
-          <li><span>03</span><div><strong>Docente</strong><small>Ve el diálogo con la IA, interviene y da devolución</small></div></li>
+          <li><span>01</span><div><strong>Docente</strong><small>Diseña la situación, sus objetivos y criterios, y el encuadre pedagógico de la IA</small></div></li>
+          <li><span>02</span><div><strong>Estudiante + IA</strong><small>La IA plantea interrogantes y pide fundamentos; el estudiante argumenta, contrasta y revisa</small></div></li>
+          <li><span>03</span><div><strong>Docente</strong><small>Interpreta las huellas del recorrido, interviene y da devolución</small></div></li>
         </ol>
-        <p class="hero-context">Una propuesta argentina desarrollada desde <a class="ol-origin" href="#openlab-programas">OPEN LAB · Universidad Nacional de Quilmes</a>, en proceso: hoy se usa en pilotos en esta universidad y en la Universidad Santo Tomás, sede Bogotá. No se ofrece en la Unión Europea ni en Estados Unidos. La decisión pedagógica sigue en manos del docente.</p>
+        <p class="hero-context">Una propuesta argentina desarrollada desde <a class="ol-origin" href="#openlab-programas">OPEN LAB · Universidad Nacional de Quilmes</a>, en proceso: hoy se usa en pilotos en esta universidad y en la Universidad Santo Tomás, sede Bogotá. No se ofrece en la Unión Europea ni en Estados Unidos. Es una iniciativa de extensión, experimentación didáctica y desarrollo tecnológico de la universidad pública. La decisión pedagógica sigue en manos del docente.</p>
       </div>
     </section>
 
     <section class="section" id="actividad-inicial" aria-labelledby="actividad-inicial-titulo"><div class="wrap">
-      <div class="section-heading"><div><p class="eyebrow">Una actividad, dos miradas</p><h2 id="actividad-inicial-titulo">Antes de elegir módulos, una decisión para trabajar.</h2></div><p>Ejemplo ilustrativo: una organización debe decidir si incorpora IA en una tarea. El objetivo es fundamentar una propuesta propia.</p></div>
+      <div class="section-heading"><div><p class="eyebrow">Una situación de aprendizaje, múltiples perspectivas</p><h2 id="actividad-inicial-titulo">Antes de elegir la tecnología, una decisión pedagógica.</h2></div><p>Ejemplo ilustrativo de una situación problemática abierta: una organización debe decidir si incorpora IA en una tarea. Admite distintas alternativas, siempre con fundamentos propios.</p></div>
       <div class="roles-grid">
-        <article class="role-card teacher-card"><span class="role-number">01 · Preparar</span><h3>El docente plantea el caso.</h3><p>Define la consigna, los criterios y las perspectivas que representará la IA. Decide qué evidencias del recorrido necesita observar.</p></article>
-        <article class="role-card student-card"><span class="role-number">02 · Elaborar</span><h3>El estudiante contrasta y decide.</h3><p>Consulta distintas perspectivas, cuestiona las respuestas y explica qué haría, qué alternativa descarta y por qué.</p></article>
-        <article class="role-card teacher-card"><span class="role-number">03 · Acompañar</span><h3>El docente interviene y devuelve.</h3><p>Revisa las preguntas, los argumentos y las decisiones registradas. Puede pedir fundamentos adicionales y contrastarlos con otras instancias de evaluación.</p></article>
+        <article class="role-card teacher-card"><span class="role-number">01 · Preparar</span><h3>El docente diseña la situación.</h3><p>Con intencionalidad didáctica, define la consigna, los criterios y las perspectivas que representará la IA. Decide qué evidencias del recorrido necesita observar.</p></article>
+        <article class="role-card student-card"><span class="role-number">02 · Elaborar</span><h3>El estudiante construye, fundamenta y revisa.</h3><p>Consulta distintas perspectivas, cuestiona las respuestas y explica qué haría, qué alternativa descarta y por qué.</p></article>
+        <article class="role-card teacher-card"><span class="role-number">03 · Acompañar</span><h3>El docente interpreta, retroalimenta y orienta.</h3><p>Revisa las preguntas, los argumentos y las decisiones registradas. Puede pedir fundamentos adicionales y contrastarlos con otras instancias de evaluación. Lo que observa también le sirve para revisar su propuesta de enseñanza.</p></article>
       </div><a class="text-link" href="#en-clase">Ver los casos y sus recorridos →</a>
     </div></section>
 
     <section class="section" id="programa-modulos" aria-labelledby="modulos-titulo">
       <div class="wrap">
         <div class="section-heading">
-          <div><p class="eyebrow">La propuesta · Programa base y módulos</p><h2 id="modulos-titulo">Desarrollo2 es la base. Los módulos amplían el trabajo en el aula.</h2></div>
+          <div><p class="eyebrow">La propuesta · Programa base y módulos</p><h2 id="modulos-titulo">Desarrollo2 es la base. Los módulos amplían las posibilidades de enseñanza y evaluación.</h2></div>
           <p>La edición LATAM reúne el programa base y los módulos disponibles para instituciones y actividades educativas en Latinoamérica. Cada implementación acuerda qué funciones utilizar.</p>
         </div>
         <article class="statement">
-          <h3>Programa base: organizar y acompañar la actividad</h3>
+          <h3>Programa base: diseñar, acompañar y documentar el recorrido de aprendizaje</h3>
           <p>Casos, consignas, actividades, cuentas y permisos, entregas y registro del recorrido. El docente diseña la propuesta, acompaña a sus estudiantes y registra su evaluación con criterio propio.</p>
         </article>
         <div class="roles-grid">
-          <article class="role-card"><span class="role-number">Módulo · LATAM</span><h3>Diálogo con IA</h3><p>Acompañamiento a partir del caso y del marco que define el docente. La IA pregunta, pide fundamentos y puede representar actores con distintas perspectivas.</p></article>
-          <article class="role-card"><span class="role-number">Módulo · LATAM</span><h3>Trabajo colaborativo</h3><p>Debate grupal y coevaluación para contrastar ideas y revisar el recorrido de un compañero. La lectura del debate con IA aporta preguntas e insumos para la intervención docente.</p></article>
-          <article class="role-card"><span class="role-number">Módulo · LATAM · configurable</span><h3>Análisis de entregas</h3><p>Contrasta la entrega con el diálogo previo y señala conceptos y evidencias del proceso. Su activación se define por instalación; la entrega se guarda aunque el análisis no esté disponible.</p></article>
-          <article class="role-card"><span class="role-number">Módulo · LATAM · configurable</span><h3>Asistencia docente con IA</h3><p>Análisis del recorrido individual, evidencias por criterio y borradores de devolución. Requiere habilitación en la instalación y revisión del docente; la IA no asigna puntajes.</p></article>
-          <article class="role-card"><span class="role-number">Módulo · LATAM · configurable</span><h3>Juicio docente asistido</h3><p>Conversación del docente con la IA sobre las evidencias de una actividad. Permite contrastar interpretaciones y fundamentar la devolución. Comparte la habilitación del análisis individual; la nota la pone el docente.</p></article>
-          <article class="role-card"><span class="role-number">Módulo · LATAM · opcional</span><h3>Rebuild</h3><p>Reconstruir una decisión, justificarla y revisarla ante nuevas condiciones, sin tener delante la entrega ni el chat. Primera versión, todavía sin uso con estudiantes; el docente decide si la habilita en su actividad.</p><a class="text-link" href="#rebuild">Conocer Rebuild</a></article>
-          <article class="role-card"><span class="role-number">Módulo · LATAM · requiere configuración</span><h3>Integración con Moodle / LTI</h3><p>Conexión con el aula virtual institucional mediante LTI. Su puesta en marcha se acuerda y configura con cada institución.</p></article>
-          <article class="role-card"><span class="role-number">Módulo · LATAM · opcional</span><h3>Voz</h3><p>Dictado y lectura en voz alta como apoyo a la interacción. Está apagado por defecto y requiere habilitación docente por actividad.</p></article>
+          <article class="role-card"><span class="role-number">Módulo · LATAM</span><h3>Mediación dialógica con IA</h3><p>La IA actúa como interlocutora a partir del caso y del encuadre docente: problematiza, pide fundamentos y puede representar actores con distintas perspectivas.</p></article>
+          <article class="role-card"><span class="role-number">Módulo · LATAM</span><h3>Aprendizaje y evaluación colaborativa</h3><p>Debate grupal y coevaluación para intercambiar perspectivas y revisar con fundamentos el recorrido y la entrega de un compañero. La lectura del debate con IA aporta preguntas e insumos para la intervención docente.</p></article>
+          <article class="role-card"><span class="role-number">Módulo · LATAM · configurable</span><h3>Análisis del proceso y de las producciones</h3><p>Contrasta la entrega con el diálogo previo y señala conceptos e indicios del proceso para la interpretación docente. Su activación se define por instalación; la entrega se guarda aunque el análisis no esté disponible.</p></article>
+          <article class="role-card"><span class="role-number">Módulo · LATAM · configurable</span><h3>Apoyo a la interpretación pedagógica</h3><p>Análisis del recorrido individual, posibles evidencias según criterios, una <a href="#lista-curso">lista del curso</a> y borradores de devolución. Requiere habilitación en la instalación y revisión del docente. La IA no asigna calificaciones; si el docente lo activa en su actividad, puede proponer un puntaje por criterio que el docente acepta o cambia.</p></article>
+          <article class="role-card"><span class="role-number">Módulo · LATAM · configurable</span><h3>Diálogo con IA para fundamentar el juicio evaluativo</h3><p>El docente conversa con la IA sobre las evidencias de una actividad, contrasta interpretaciones y revisa su valoración de los aprendizajes. Comparte la habilitación del análisis individual; el juicio evaluativo y la calificación son del docente.</p></article>
+          <article class="role-card"><span class="role-number">Módulo · LATAM · opcional</span><h3>Reconstrucción y transferencia del conocimiento (Rebuild)</h3><p>Recuperar una decisión, justificarla y revisarla ante nuevas condiciones, sin tener delante la entrega ni el chat. Primera versión, todavía sin uso con estudiantes; el docente decide si la habilita en su actividad.</p><a class="text-link" href="#rebuild">Conocer Rebuild</a></article>
+          <article class="role-card"><span class="role-number">Módulo · LATAM · requiere configuración</span><h3>Integración con Moodle / LTI</h3><p>Conexión con el aula virtual institucional mediante LTI: la complementa, no la sustituye. Su puesta en marcha se acuerda y configura con cada institución.</p></article>
+          <article class="role-card"><span class="role-number">Módulo · LATAM · opcional</span><h3>Voz: apoyo multimodal</h3><p>Dictado y lectura en voz alta como alternativas de expresión y acceso. Está apagado por defecto y requiere habilitación docente por actividad.</p></article>
         </div>
         <div class="statement">
           <h3>Disponibilidad por región</h3>
           <p><strong>LATAM:</strong> los módulos descritos forman parte de esta edición, con las condiciones de activación y madurez indicadas. Su uso se acuerda con cada institución.</p>
           <p><strong>Europa: en evaluación.</strong> Se está analizando qué módulos se ofrecerán y bajo qué condiciones. La edición europea todavía no está disponible para uso institucional; algunos módulos de LATAM podrían no estar disponibles allí.</p>
+          <p>Que una función esté disponible no significa que ya se haya experimentado en el aula ni que su aporte al aprendizaje esté validado.</p>
           <p>Los módulos agrupan funciones de Desarrollo2: su disponibilidad no implica que todos estén activados ni que se contraten por separado. La decisión pedagógica y la calificación siguen en manos del docente.</p>
         </div>
       </div>
@@ -146,10 +151,10 @@
           <div><p class="eyebrow">Cómo funciona</p><h2 id="como-titulo">Tres responsabilidades que no se confunden.</h2></div>
           <p>La IA participa, pero no dirige la enseñanza ni toma la decisión por el estudiante o el docente.</p>
         </div>
-        <div class="statement" id="problema">Un trabajo terminado no cuenta toda la historia. La pregunta cambia: de <strong>«¿Usó IA?»</strong> a <strong>«¿Qué hizo intelectualmente mientras la usaba?»</strong></div>
+        <div class="statement" id="problema">La producción final y los registros del recorrido se interpretan juntos: <strong>¿Qué preguntas, decisiones y revisiones permiten comprender cómo se construye el conocimiento?</strong></div>
         <div class="roles-grid">
-          <article class="role-card teacher-card"><span class="role-number">01 / Diseña y acompaña</span><h3>El docente</h3><p>Define objetivos, consigna, criterios y un prompt marco para orientar las respuestas de la IA. Puede observar dónde el estudiante encuentra una dificultad, qué pregunta, cuándo vuelve sobre una idea y cómo cambia su posición. Interviene durante la actividad y valora el proceso, no solo la entrega.</p></article>
-          <article class="role-card student-card"><span class="role-number">02 / Conduce</span><h3>El estudiante</h3><p>Lee el caso, pregunta, contrasta respuestas, identifica datos faltantes, toma posición, revisa sus ideas y fundamenta una propuesta propia. Dirige la conversación y decide cuándo ya le dio lo que necesitaba: la IA es su asistente, no al revés.</p><p>Conducir no viene dado: hay que ejercerlo y sostenerlo, y se puede perder sin darse cuenta.</p></article>
+          <article class="role-card teacher-card"><span class="role-number">01 / Diseña y acompaña</span><h3>El docente</h3><p>Define objetivos, consigna, criterios y un prompt marco para orientar las respuestas de la IA. Puede observar dónde el estudiante encuentra una dificultad, qué pregunta, cuándo vuelve sobre una idea y cómo cambia su posición. Interviene durante la actividad y valora el proceso, no solo la entrega.</p><p>Compartir con los estudiantes qué evidencias va a observar favorece la autorregulación y la autonomía. El registro del recorrido tiene una finalidad pedagógica, acompañar el aprendizaje, y no de control permanente.</p></article>
+          <article class="role-card student-card"><span class="role-number">02 / Conduce</span><h3>El estudiante</h3><p>Lee el caso, pregunta, contrasta respuestas, identifica datos faltantes, toma posición, revisa sus ideas y fundamenta una propuesta propia. Dirige la conversación y decide cuándo ya le dio lo que necesitaba: la IA es su asistente, no al revés.</p><p>Conducir no viene dado: hay que ejercerlo y sostenerlo, y se puede perder sin darse cuenta. Las contradicciones, las dificultades y los errores también pueden ser oportunidades para enseñar y aprender.</p></article>
           <article class="role-card ai-card"><span class="role-number">03 / Acompaña</span><h3>La inteligencia artificial</h3><p>Guiada por el marco docente, formula preguntas sucesivas, solicita evidencias, problematiza supuestos o representa distintas perspectivas. No está solo para producir respuestas: puede abrir nuevas miradas y tensar el pensamiento del estudiante para profundizar su análisis, no para sustituirlo.</p><p>Se la orienta a no dar siempre la razón ni resolver la actividad ante un pedido de «haceme el trabajo», sino a devolver preguntas y pistas para seguir pensando. Esa orientación requiere revisión docente: no es un bloqueo infalible.</p></article>
         </div>
 
@@ -157,7 +162,7 @@
           <details class="fold" id="limites-ia" open>
             <summary><span class="fold-tag">Alcance y límites</span><strong>Qué hace la IA y qué decisiones quedan en manos de las personas</strong><small>Acompañamiento para revisar razonamientos y estrategias de aprendizaje.</small></summary>
             <div class="fold-body">
-              <p>La IA formula preguntas, contrasta producciones y puede señalar evidencias del recorrido para la revisión docente. Sus observaciones son insumos para interpretar, no un juicio evaluativo definitivo.</p>
+              <p>La IA formula preguntas, contrasta producciones y puede señalar evidencias del recorrido para la revisión docente. Sus observaciones son insumos para interpretar, no un juicio evaluativo definitivo. Los registros de interacción no son por sí solos evidencias de aprendizaje: necesitan interpretación pedagógica.</p>
               <p><strong>Al entregar,</strong> la IA contrasta el trabajo final con el historial de la conversación y señala qué conceptos aparecen en ambos, con una explicación breve del proceso. Es un insumo para el docente, que puede descartarlo: no califica ni asigna una etiqueta de calidad al trabajo. El chat privado con el docente no se envía a la IA, y la entrega se guarda aunque el análisis no esté disponible.</p>
               <ul>
                 <li><strong>No asigna ni modifica calificaciones.</strong> La aplicación calcula y registra la nota a partir de los puntajes que ingresa el docente. La IA no decide la aprobación, la admisión, las sanciones ni la continuidad de los estudios.</li>
@@ -200,6 +205,24 @@
 
           <h3 class="fold-group">Más funciones y orientaciones</h3>
 
+          <details class="fold" id="hitos">
+            <summary><span class="fold-tag">Hitos del diálogo · opcional por actividad · todavía sin uso con un curso</span><strong>Elegir qué mirar y contar cómo se aprendió</strong><small>Tres momentos que elige el estudiante, uno al azar y dos preguntas sobre su aprendizaje.</small></summary>
+            <div class="fold-body">
+              <p>Si el docente activa los hitos en una actividad, el estudiante que tiene al menos tres intercambios con la IA elige tres momentos de su diálogo y explica por qué eligió cada uno. Cuando quedan otros intercambios, el sistema suma uno al azar. Una vez confirmados, no se cambian.</p>
+              <p>Al confirmarlos responde además dos preguntas sobre cómo aprendió: <strong>«¿Qué hiciste vos que te ayudó a entender?»</strong> y <strong>«Cuando tengas que aprender algo parecido, ¿qué vas a hacer distinto?»</strong></p>
+              <p>Los hitos le indican al docente por dónde empezar a leer, y el diálogo completo sigue disponible. No puntúan ni condicionan la entrega, y las explicaciones y respuestas que escribe el estudiante no se envían a la IA.</p>
+            </div>
+          </details>
+
+          <details class="fold" id="lista-curso">
+            <summary><span class="fold-tag">Lista del curso · según la instalación · todavía sin uso con un curso</span><strong>Seguir a muchos estudiantes con criterios propios</strong><small>La IA señala citas y qué comprobar, estudiante por estudiante, sin calificar.</small></summary>
+            <div class="fold-body">
+              <p>El docente puede escribir hasta ocho criterios para su actividad; si no define ninguno, se usan los de la rúbrica del caso o unos generales. Cuando lo pide, la IA prepara para cada estudiante con registro los pasajes relacionados con cada criterio, de dónde salen y qué conviene comprobar, sin separarlos entre favorables y desfavorables.</p>
+              <p><strong>No califica:</strong> la única nota que muestra la lista es la que puso una persona.</p>
+              <p>De cada estudiante, la IA lee los veinte intercambios más recientes, los marcados como hitos y la entrega; no lee el diálogo entero si es más largo. Puede equivocarse, también al citar: la aplicación avisa cuando reconoce una cita que no figura así en el registro o que no es del estudiante, pero conviene volver siempre al original.</p>
+            </div>
+          </details>
+
           <details class="fold" id="coevaluacion">
             <summary><span class="fold-tag">Coevaluación · por asignación docente</span><strong>Aprender de cómo otro trabaja con la IA</strong><small>Revisión entre pares del recorrido y la entrega de un compañero.</small></summary>
             <div class="fold-body">
@@ -220,7 +243,7 @@
             <summary><span class="fold-tag">Rebuild · opcional · primera versión, todavía sin uso con estudiantes</span><strong>Reconstruir la decisión</strong><small>Volver a conducir la decisión sin tener delante la entrega ni el chat.</small></summary>
             <div class="fold-body">
               <p><em>Módulo optativo propuesto por Maximiliano Pérez: cada docente decide si lo activa en su actividad.</em></p>
-              <p>El recorrido registrado muestra cómo se trabajó. Rebuild aporta otra instancia: reconstruir las razones sin tener delante la entrega ni el chat originales, explicar qué se sostiene hoy y qué cambiaría ante nuevas condiciones. No se trata de repetir de memoria, sino de volver a conducir la decisión.</p>
+              <p>El recorrido registrado reúne huellas parciales del trabajo realizado en la aplicación. Rebuild aporta otra instancia: reconstruir las razones sin tener delante la entrega ni el chat originales, explicar qué se sostiene hoy y qué cambiaría ante nuevas condiciones. No se trata de repetir de memoria, sino de volver a conducir la decisión.</p>
               <ol>
                 <li><strong>Reconstruir:</strong> el estudiante explica cómo llegó a su propuesta, qué ideas cambió y qué razones orientaron ese recorrido. No se le pide repetir literalmente la conversación.</li>
                 <li><strong>Justificar:</strong> elige una decisión, explica qué alternativa descartó y señala qué evidencia o argumento podría llevarlo a revisarla.</li>
@@ -239,7 +262,7 @@
             <summary><span class="fold-tag">Juicio docente · desde el 9 de octubre de 2026</span><strong>El docente también tiene que pensar con la IA</strong><small>Conversar con la IA sobre el recorrido, sin delegarle la nota.</small></summary>
             <div class="fold-body">
               <p>El análisis individual con IA es una función opcional, habilitada por quien administra cada instalación. Su uso requiere criterio y revisión docente.</p>
-              <p>En la ficha de cada estudiante, el docente puede conversar con la IA sobre el recorrido registrado para examinar evidencias, contrastar su propia lectura y fundamentar la devolución. La IA cita fragmentos del registro, señala qué evidencia falta y no pone nota. El diálogo queda guardado para el equipo docente de la actividad. En el formulario de evaluación, la IA también puede señalar evidencias a favor y en contra por cada criterio de la rúbrica, con citas del registro y sin puntajes: la nota la pone el docente.</p>
+              <p>En la ficha de cada estudiante, el docente puede conversar con la IA sobre el recorrido registrado para examinar evidencias, contrastar su propia lectura y fundamentar la devolución. La IA cita fragmentos del registro y se le indica que no valore el trabajo ni ponga nota. El diálogo queda guardado para el equipo docente de la actividad. En el formulario de evaluación, la IA también puede reunir pasajes del registro para cada criterio de la rúbrica. Si el docente lo activa en su actividad, puede además proponer un puntaje por criterio junto a esos pasajes; no se completa solo y la nota la pone el docente.</p>
               <p>El docente revisa también las respuestas de la IA: puede cuestionarlas, contextualizarlas y decidir qué pregunta o intervención ayudaría al estudiante a seguir elaborando. Una interpretación automática es un insumo para discutir a la luz del registro y de la situación educativa.</p>
               <p><strong>Si le pedimos al estudiante que no delegue su pensamiento en la IA, debemos sostener el mismo principio al evaluar: el docente tampoco puede delegar su juicio.</strong></p>
             </div>
@@ -375,18 +398,18 @@
     <section class="section faq-section" id="recorrido" aria-labelledby="recorrido-titulo">
       <div class="wrap">
         {% if uso %}
-        <div class="usage-heading" id="uso"><div><p class="eyebrow">Uso, evidencia y límites</p><h2 id="recorrido-titulo">La aplicación ya tiene recorrido.</h2></div><p>Cifras acumuladas al {{ uso.corte }}. Se actualizan a partir de la actividad registrada en Desarrollo2.</p></div>
+        <div class="usage-heading" id="uso"><div><p class="eyebrow">Experiencias, registros y límites</p><h2 id="recorrido-titulo">Experiencias de implementación y líneas de investigación.</h2></div><p>Cifras acumuladas al {{ uso.corte }}. Se actualizan a partir de la actividad registrada en Desarrollo2.</p></div>
         <div class="usage-grid">
-          <div class="usage-item"><strong>{{ uso.casos }}</strong><span>casos en el catálogo</span></div>
           <div class="usage-item"><strong>{{ uso.estudiantes }}</strong><span>estudiantes con actividad registrada</span></div>
           <div class="usage-item"><strong>{{ "{:,}".format(uso.interacciones).replace(",", ".") }}</strong><span>interacciones escritas por estudiantes</span></div>
           {% if uso.entregas is defined %}<div class="usage-item"><strong>{{ uso.entregas }}</strong><span>entregas finales registradas</span></div>
           <div class="usage-item"><strong>{{ uso.evaluaciones }}</strong><span>evaluaciones hechas por docentes</span></div>{% endif %}
         </div>
-        <p class="usage-note">Desde el {{ uso.desde }}. Cuenta consultas a la IA y mensajes escritos por estudiantes, no respuestas automáticas; los identificadores de acceso pueden incluir pruebas. Las entregas incluyen entregas sucesivas de un mismo estudiante. Son cifras de uso, no de impacto.</p>
+        <p class="usage-note">{% if uso.desde %}Desde el {{ uso.desde }}. {% endif %}Estudiantes con actividad: identificadores distintos con al menos una consulta a la IA o mensaje de chat; pueden incluir pruebas. Interacciones: esos mensajes escritos por estudiantes, sin respuestas automáticas. Entregas: registros finales, incluidas entregas sucesivas. Evaluaciones: registros de evaluación docente. Son cifras de uso, no de impacto. El catálogo contiene {{ uso.casos }} casos activos.</p>
         {% else %}
-        <div class="usage-heading"><div><p class="eyebrow">Uso, evidencia y límites</p><h2 id="recorrido-titulo">La aplicación ya tiene recorrido.</h2></div></div>
+        <div class="usage-heading"><div><p class="eyebrow">Experiencias, registros y límites</p><h2 id="recorrido-titulo">Experiencias de implementación y líneas de investigación.</h2></div></div>
         {% endif %}
+        <p class="usage-note">La investigación formal todavía no se inició. Se proyecta estudiar la construcción del conocimiento, la autonomía intelectual, las prácticas de evaluación, la carga de trabajo docente y la calidad de los instrumentos. Los registros de uso no permiten concluir por sí solos que mejoró el aprendizaje.</p>
         <details class="fold fold-wide usage-learnings">
           <summary><span class="fold-tag">Lo que aprendimos usándola</span><strong>La IA no se embarra; las personas sí</strong><small>Qué ajustamos después de usarla con estudiantes reales.</small></summary>
           <div class="fold-body">
@@ -407,8 +430,8 @@
             <details><summary>¿Para qué está el docente, si la IA habla todo el tiempo?</summary><div><p>En una actividad con IA, la máquina produce la mayor parte del texto: responde rápido, nunca se cansa y siempre tiene algo para decir. Pero cantidad de palabras no es conducción. La IA aporta material; el docente decide por dónde empezar, qué ejemplo pedir, cuándo cortar una deriva y cuándo profundizar, y valora el recorrido de cada estudiante. Su rol no desaparece: se desplaza de transmitir información a ejercer criterio sobre qué preguntar, qué sostener y qué corregir. <strong>La IA eleva el piso, pero no lo iguala: no es el mismo piso el de una suscripción paga que el de una versión gratuita. Y el techo lo sigue poniendo quien conduce.</strong> En Desarrollo2, todos los estudiantes de una actividad trabajan con el mismo modelo, que costea el proyecto, sin pagar nada: dentro del aula, el piso es el mismo para todos. Y lo nuevo tampoco lo trae la IA: sabe cómo se enfrentaron los problemas que alguien ya dejó escritos, pero no se embarra; lo que aparece en un aula concreta lo descubren las personas que están ahí.</p></div></details>
             <details><summary>¿Qué hace la IA durante la actividad?</summary><div><p>Puede hacer preguntas en lugar de dar respuestas, pedir datos y fundamentos, señalar tensiones o representar actores y áreas de un caso. El estudiante puede explorar perspectivas y debe decidir qué hacer con ellas. La configuración depende de los objetivos docentes.</p></div></details>
             <details><summary>¿Rebuild cambia las actividades o las notas que ya existen?</summary><div><p>No. Es un módulo independiente, desactivado por defecto. El docente decide si lo habilita en una actividad y comunica previamente las condiciones. Los intentos y devoluciones se guardan por separado: no reemplazan entregas, no borran conversaciones ni modifican automáticamente calificaciones. Se accede desde la pantalla docente; el estudiante ve el enlace cuando su actividad lo tiene habilitado.</p></div></details>
-            <details><summary>¿La aplicación demuestra que hubo aprendizaje o garantiza autoría?</summary><div><p>Ofrece evidencias del proceso para fundamentar una evaluación docente, no un veredicto automático sobre aprendizaje o autoría. Incorpora evidencias adicionales para la evaluación (preguntas, argumentos, revisiones y decisiones registradas) cuya utilidad para evaluar deberá estudiarse. El docente puede contrastarlas con Rebuild, defensas orales o producciones sin IA. La evaluación comparada del impacto pedagógico forma parte de una investigación proyectada, todavía no iniciada.</p></div></details>
-            <details><summary>¿Qué modelos de IA puede utilizar?</summary><div><p>Hoy funciona con GPT-4o mini de OpenAI mediante su API. Puede integrarse con otros modelos, comerciales o abiertos, incluidos modelos ejecutados localmente, según las necesidades y los recursos de cada institución.</p></div></details>
+            <details><summary>¿La aplicación demuestra que hubo aprendizaje o garantiza autoría?</summary><div><p>Ofrece registros del proceso: preguntas, argumentos, revisiones y decisiones. Su interpretación pedagógica puede aportar evidencias para una evaluación docente; no constituyen un veredicto automático sobre aprendizaje o autoría. Su utilidad para evaluar deberá estudiarse. El docente puede contrastarlas con Rebuild, defensas orales o producciones sin IA. La evaluación comparada del impacto pedagógico forma parte de una investigación proyectada, todavía no iniciada.</p></div></details>
+            <details><summary>¿Qué modelos de IA puede utilizar?</summary><div><p>Hoy funciona con modelos de OpenAI mediante su API: GPT-4o mini y, para el puntaje que puede proponer a la persona docente y el diálogo de juicio docente, GPT-5.4 mini. Puede integrarse con otros modelos, comerciales o abiertos, incluidos modelos ejecutados localmente, según las necesidades y los recursos de cada institución.</p></div></details>
             <details><summary>¿Cómo se cuidan los datos de los estudiantes?</summary><div><p>Las producciones y conversaciones quedan registradas en un servidor administrado por el equipo y pueden ser consultadas por el equipo docente responsable de la actividad. Si se asigna una coevaluación, el compañero revisor puede consultar el recorrido asignado, incluido el chat con el docente, para realizar su devolución. El proyecto de investigación todavía no se inició y su exportación está desactivada; participar en la actividad educativa no implica autorizar una investigación. Para generar las respuestas, el texto se envía a un proveedor de IA configurado en la instalación (OpenAI o la pasarela Renderix), que tiene sus propias condiciones y puede tratar información fuera de Argentina. Antes de enviar cada pedido a la IA, la aplicación identifica al estudiante con un seudónimo y retira correos reconocibles y números de documento o teléfono rotulados como tales; es seudonimización, no anonimización. Se recomienda no ingresar datos sensibles innecesarios. <a href="{{ url_for('privacidad') }}">Leer el aviso de privacidad</a>.</p></div></details>
             <details><summary>¿De quién es Desarrollo2 y cómo puede usarlo una institución?</summary><div><p>Desarrollo2 es un desarrollo de OPEN LAB, proyecto de extensión de la Universidad Nacional de Quilmes, y está publicado como código abierto con licencia MIT en <a href="https://github.com/OPEN-LAB-UNQ/desarrollo2" target="_blank" rel="noopener noreferrer">GitHub</a>. Es un bien público: cualquier institución puede instalarlo por su cuenta o con el apoyo de equipos técnicos o empresas que trabajan con software de código abierto, sin pagar licencias. Quien lo instala lo administra y responde por él: decide dónde se guardan los datos, qué proveedor de inteligencia artificial usa y cómo informa a las personas, y es responsable de los datos de su instalación y del uso que le dé. OPEN LAB no vende el software ni servicios comerciales: lo desarrolla, lo publica y acompaña pilotos y colaboraciones académicas. En la instancia de OPEN LAB, la responsable de los datos es la Universidad Nacional de Quilmes. La orientación pedagógica y las herramientas de seguimiento docente forman parte de Desarrollo2; los casos son materiales didácticos que se usan con ella.</p></div></details>
             <details><summary>¿Qué sabemos hoy sobre su funcionamiento?</summary><div><p>La aplicación está en proceso, en etapa de pilotaje: funciona y se utiliza en experiencias universitarias de Argentina y Colombia. No se ofrece en la Unión Europea ni en Estados Unidos. Hay casos, interacciones y entregas reales, además de una metodología de pilotaje. La investigación para evaluar comparativamente su impacto pedagógico está proyectada y todavía no se inició. <a href="{{ url_for('metodologia_piloto') }}">Ver metodología de pilotaje</a>.</p></div></details>
@@ -460,7 +483,7 @@
               <a href="https://doi.org/10.5281/zenodo.23455004" target="_blank" rel="noopener noreferrer"><span>Trabajo 6</span><strong>El destello</strong><small>Quien evalúa también interpreta: qué cree reconocer en el otro y cómo revisarlo.</small><span aria-hidden="true">↗</span></a>
               <a href="https://doi.org/10.5281/zenodo.23455033" target="_blank" rel="noopener noreferrer"><span>Trabajo 7</span><strong>El rodeo por la máquina</strong><small>Un rodeo por la máquina para volver a mirar lo propio, sin tomarla por un afuera neutral.</small><span aria-hidden="true">↗</span></a>
               <a href="https://doi.org/10.5281/zenodo.23460299" target="_blank" rel="noopener noreferrer"><span>Trabajo 8</span><strong>Del habitar al recorrido</strong><small>Una bitácora del propio recorrido para acompañar el aprendizaje y conversarlo, no para controlarlo.</small><span aria-hidden="true">↗</span></a>
-              <a href="https://doi.org/10.5281/zenodo.23514320" target="_blank" rel="noopener noreferrer"><span>Trabajo 9</span><strong>Querer haber aprendido</strong><small>La ayuda que deja aprender en lugar de dar la sensación de haber aprendido; toma como ejemplo el diseño de Desarrollo2.</small><span aria-hidden="true">↗</span></a>
+              <a href="https://doi.org/10.5281/zenodo.23514320" target="_blank" rel="noopener noreferrer"><span>Trabajo 9</span><strong>Querer haber aprendido</strong><small>Mediaciones que favorecen la comprensión y la autonomía intelectual, a partir del diseño de Desarrollo2.</small><span aria-hidden="true">↗</span></a>
               <a href="https://doi.org/10.5281/zenodo.23577805" target="_blank" rel="noopener noreferrer"><span>Anexo A</span><strong>Objeciones a la serie</strong><small>Las objeciones más fuertes que se le pueden hacer a la serie, cada una con una respuesta breve y la indicación de dónde seguir.</small><span aria-hidden="true">↗</span></a>
               <a href="https://doi.org/10.5281/zenodo.23598356" target="_blank" rel="noopener noreferrer"><span>Anexo B · Zenodo</span><strong>Red de conceptos de la serie</strong><small>El glosario de conceptos y los archivos de la red, en su versión fija con DOI.</small><span aria-hidden="true">↗</span></a>
             </div>

@@ -10,8 +10,10 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-# El juicio docente (diálogo docente-IA sobre un estudiante) sigue el plazo de las conversaciones.
-TRANSIENT = ('mensajes', 'eventos_pedagogicos', 'analisis_grupales', 'juicio_docente_dialogos')
+# El juicio docente (diálogo docente-IA sobre un estudiante) y los hitos marcados sobre el diálogo
+# siguen el plazo de las conversaciones.
+TRANSIENT = ('mensajes', 'eventos_pedagogicos', 'analisis_grupales', 'juicio_docente_dialogos', 'hitos_dialogo',
+             'hitos_aprendizaje', 'lista_evidencias')
 LEGACY_ZONE = ZoneInfo('America/Argentina/Buenos_Aires')
 
 
@@ -133,7 +135,7 @@ def apply_plan(conn, activity, expected_hash, operator, backup_reference, now=No
         raise ValueError('Responsable y copia verificada obligatorios')
     # Serializa la depuración con escrituras concurrentes y vuelve a calcular el plan.
     if hasattr(conn, '_conn'):
-        conn.execute('LOCK TABLE sesiones_actividad, privacy_retention, mensajes, eventos_pedagogicos, analisis_grupales, juicio_docente_dialogos, evidencias_aprendizaje, entregas_finales, evaluaciones_docentes IN SHARE ROW EXCLUSIVE MODE')
+        conn.execute('LOCK TABLE sesiones_actividad, privacy_retention, mensajes, eventos_pedagogicos, analisis_grupales, juicio_docente_dialogos, hitos_dialogo, hitos_aprendizaje, lista_evidencias, evidencias_aprendizaje, entregas_finales, evaluaciones_docentes IN SHARE ROW EXCLUSIVE MODE')
     else:
         conn.execute('BEGIN IMMEDIATE')
     current = plan(conn, activity, now)

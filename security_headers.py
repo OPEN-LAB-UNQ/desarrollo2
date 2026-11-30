@@ -15,6 +15,8 @@ class ScriptNonce(Extension):
     def preprocess(self, source, name, filename=None):
         if name and name.endswith('.html'):
             source=re.sub(r'<script\b(?![^>]*\bnonce=)', '<script nonce="{{ csp_nonce }}"', source, flags=re.I)
+            source=re.sub(r'(<form\b[^>]*\bmethod\s*=\s*[\x27\"]post[\x27\"][^>]*>)',
+                          r'\1<input type="hidden" name="_csrf" value="{{ csrf_token }}">', source, flags=re.I)
         return source
 
 def register_security_headers(app):

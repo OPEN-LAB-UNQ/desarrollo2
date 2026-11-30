@@ -70,6 +70,25 @@ class ProveedorTests(unittest.TestCase):
         self.assertEqual(create.call_args.kwargs["model"], "gpt-4o-mini")
         self.assertIs(create.call_args.kwargs["store"], False)
 
+    def test_el_puntaje_usa_su_propio_modelo_y_nada_mas(self):
+        with patch.object(A.client.chat.completions, "create", return_value=Respuesta("ok")) as create:
+            A.completar_ia("openai", uso="puntaje", temperature=0, messages=[{"role": "user", "content": "Hola"}])
+        self.assertEqual(create.call_args.kwargs["model"], "gpt-5.4-mini")
+        self.assertEqual(create.call_args.kwargs["reasoning_effort"], "low")
+        self.assertNotIn("temperature", create.call_args.kwargs)
+        self.assertNotIn("uso", create.call_args.kwargs)
+        with patch.object(A.client.chat.completions, "create", return_value=Respuesta("ok")) as create:
+            A.completar_ia("openai", temperature=0, messages=[{"role": "user", "content": "Hola"}])
+        self.assertEqual(create.call_args.kwargs["temperature"], 0)
+        self.assertNotIn("reasoning_effort", create.call_args.kwargs)
+        sin_propio = {"label": "IA principal", "model": "otro-modelo", "base_url": None}
+        with patch.dict(A.AI_PROVIDERS, {"openai": sin_propio}),                 patch.object(A.client.chat.completions, "create", return_value=Respuesta("ok")) as create:
+            A.completar_ia("openai", uso="puntaje", temperature=0, messages=[{"role": "user", "content": "Hola"}])
+        self.assertEqual(create.call_args.kwargs["model"], "otro-modelo")
+        self.assertEqual(create.call_args.kwargs["temperature"], 0)
+        self.assertNotIn("reasoning_effort", create.call_args.kwargs)
+        self.assertNotIn("modelo_puntaje", A.AI_PROVIDERS["renderix"])
+
     def test_local_caida_avisa_y_no_usa_openai(self):
         with patch.dict(A.AI_PROVIDERS, {"renderix": LOCAL_CAIDA}), \
                 patch.object(A, "_leer_secreto_archivo", return_value="solo-prueba"), \

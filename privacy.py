@@ -4,6 +4,8 @@ import secrets
 from datetime import datetime, timezone
 from pathlib import Path
 from flask import abort, redirect, render_template, request, session, url_for
+from markupsafe import escape
+import modulos
 
 NOTICE_VERSION = '2026-11-21.1'
 NOTICE_PATH = Path(__file__).parent / 'templates' / 'privacidad.html'
@@ -13,7 +15,38 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def version_actual():
+    """La del texto, más los módulos que la administración dejó distintos de como vienen."""
+    sufijo = ','.join(f"{m['clave']}={int(on)}" for m, on in modulos.cambios())
+    return NOTICE_VERSION + ('+m.' + sufijo if sufijo else '')
+
+
+def seccion_modulos():
+    """Apartado que se agrega al aviso cuando algún módulo está distinto de como viene."""
+    cambios = modulos.cambios()
+    if not cambios:
+        return ''
+    filas = ''.join(f"<li><strong>{escape(m['nombre'])}: {'encendido' if on else 'apagado'}.</strong> "
+                    f"{escape(m['que_hace'])} {escape(m['datos'])}"
+                    + (' Puede ser de alto riesgo según el Reglamento (UE) 2024/1689.' if on and m['riesgo'] == 'alto' else '')
+                    + '</li>' for m, on in cambios)
+    return ('<section id="modulos-instalacion"><h2>Módulos de esta instalación</h2><p>La administración cambió estos módulos. '
+            'Si este apartado difiere del texto anterior, vale lo que dice aquí.</p><ul>' + filas + '</ul></section>')
+
+
+def con_modulos(html):
+    seccion = seccion_modulos()
+    if not seccion:
+        return html
+    if '</article>' in html:
+        antes, despues = html.rsplit('</article>', 1)
+        return antes + seccion + '</article>' + despues
+    antes, despues = html.rsplit('</main>', 1)
+    return antes + seccion + '</main>' + despues
+
+
 def ensure_schema(db):
+    version = version_actual()
     snapshot = NOTICE_PATH.read_text(encoding='utf-8')
     digest = hashlib.sha256(snapshot.encode('utf-8')).hexdigest()
     with db() as conn:
@@ -30,24 +63,30 @@ def ensure_schema(db):
         row = conn.execute('SELECT sha256 FROM privacy_notices WHERE version=?', (NOTICE_VERSION,)).fetchone()
         if row['sha256'] != digest:
             raise RuntimeError('El aviso cambió sin actualizar NOTICE_VERSION')
+        if version != NOTICE_VERSION:
+            completo = snapshot + seccion_modulos()
+            conn.execute('''INSERT INTO privacy_notices(version,sha256,template_snapshot,published_at)
+                VALUES(?,?,?,?) ON CONFLICT(version) DO NOTHING''',
+                (version, hashlib.sha256(completo.encode('utf-8')).hexdigest(), completo, utc_now()))
 
 
 def check_ack_form(form):
     token = session.get('privacy_csrf', '')
     return (form.get('privacy_read') == 'yes'
-            and form.get('privacy_version') == NOTICE_VERSION and bool(token)
+            and form.get('privacy_version') == version_actual() and bool(token)
             and secrets.compare_digest(str(form.get('privacy_csrf', '')), token))
 
 
 def record_ack(db, username, role):
     if not username or role not in ('alumno', 'docente'):
         raise ValueError('Identificador y rol requeridos')
+    version = version_actual()
     with db() as conn:
         conn.execute('''INSERT INTO privacy_acknowledgments
             (username,role,notice_version,acknowledged_at) VALUES(?,?,?,?)
             ON CONFLICT(username,role,notice_version) DO NOTHING''',
-            (username, role, NOTICE_VERSION, utc_now()))
-    session['privacy_version'] = NOTICE_VERSION
+            (username, role, version, utc_now()))
+    session['privacy_version'] = version
 
 
 def register_privacy(app, db):
@@ -61,21 +100,22 @@ def register_privacy(app, db):
     def privacy_context():
         if request.endpoint in ('login', 'privacidad', 'privacy_acknowledge', 'request_email_access') and 'privacy_csrf' not in session:
             session['privacy_csrf'] = secrets.token_urlsafe(32)
-        return {'privacy_version': NOTICE_VERSION, 'privacy_csrf': session.get('privacy_csrf', ''),
+        version = version_actual()
+        return {'privacy_version': version, 'privacy_csrf': session.get('privacy_csrf', ''),
                 'privacy_read_pending': bool(session.get('username'))
-                    and session.get('privacy_version') != NOTICE_VERSION}
+                    and session.get('privacy_version') != version}
 
     @app.route('/privacidad/lectura', methods=['POST'])
     def privacy_acknowledge():
         if not session.get('username') or session.get('rol') not in ('alumno', 'docente'):
             abort(401)
         if not check_ack_form(request.form):
-            return render_template('privacidad.html', privacy_error='Revisá el aviso actualizado y confirmá su lectura.'), 400
+            return con_modulos(render_template('privacidad.html', privacy_error='Revisá el aviso actualizado y confirmá su lectura.')), 400
         try:
             record_ack(db, session['username'], session['rol'])
         except Exception:
             app.logger.error('No se pudo registrar la lectura del aviso de privacidad')
-            return render_template('privacidad.html', privacy_error='No se pudo guardar la constancia. Intentá nuevamente.'), 503
+            return con_modulos(render_template('privacidad.html', privacy_error='No se pudo guardar la constancia. Intentá nuevamente.')), 503
         return redirect(url_for('docente' if session['rol'] == 'docente' else 'alumno'))
 
     @app.after_request

@@ -72,7 +72,7 @@ class SinCalidadGeneralTests(unittest.TestCase):
             "get_entrega_final": db.get_entrega_final,
             "get_historial": lambda *a, **k: ([], []),
             "docente_como_ia": __import__("docente_como_ia"),
-            "buscar_trabajo_por_contacto": lambda _: {"caso_id": self.caso, "session_id": self.sid,
+            "trabajo_coevaluado": lambda *_: {"caso_id": self.caso, "session_id": self.sid,
                                                       "caso_titulo": "Caso calidad", "session_titulo": "Actividad calidad"},
         }
         _rutas({"api_alumno_mi_entrega", "api_charla_asignada"}, self.scope)
@@ -111,7 +111,7 @@ class SinCalidadGeneralTests(unittest.TestCase):
             self.assertNotIn(prohibido, texto)
 
     def test_entrega_nueva_guarda_etiqueta_vacia_aunque_el_modelo_la_devuelva(self):
-        guardar = Mock()
+        guardar = Mock(return_value=1)
         modelo = json.dumps({"conceptos_incorporados": ["c"], "evidencia_proceso": "p", "calidad_general": "Excelente"})
         cliente = Mock()
         cliente.chat.completions.create.return_value = SimpleNamespace(
@@ -123,6 +123,7 @@ class SinCalidadGeneralTests(unittest.TestCase):
                      "evidencias": {}, "declaracion": {}, "reflexion": "", "transferencia": ""}
         self.scope.update({
             "request": request, "json": json, "html": __import__("html"), "logger": logging.getLogger("test"),
+            "re": __import__('re'), "actualizar_analisis_entrega": Mock(),
             "client": cliente, "private_completion": private_completion, "educational_history": educational_history,
             "limiter": SimpleNamespace(limit=lambda _: lambda f: f), "guardar_entrega_final": guardar,
             "estado_recorrido_edid": lambda *a: recorrido, "_emit_docentes": lambda *a: None, "contexto_socket": lambda: {},
@@ -139,7 +140,7 @@ class SinCalidadGeneralTests(unittest.TestCase):
 
 
     def test_llave_analisis_entrega_apagada_guarda_sin_llamar_a_la_ia(self):
-        guardar = Mock()
+        guardar = Mock(return_value=1)
         modelo = json.dumps({"conceptos_incorporados": ["c"], "evidencia_proceso": "p", "calidad_general": "Excelente"})
         cliente = Mock()
         cliente.chat.completions.create.return_value = SimpleNamespace(
@@ -151,6 +152,7 @@ class SinCalidadGeneralTests(unittest.TestCase):
                      "evidencias": {}, "declaracion": {}, "reflexion": "", "transferencia": ""}
         self.scope.update({
             "request": request, "json": json, "html": __import__("html"), "logger": logging.getLogger("test"),
+            "re": __import__('re'), "actualizar_analisis_entrega": Mock(),
             "client": cliente, "private_completion": private_completion, "educational_history": educational_history,
             "limiter": SimpleNamespace(limit=lambda _: lambda f: f), "guardar_entrega_final": guardar,
             "estado_recorrido_edid": lambda *a: recorrido, "_emit_docentes": lambda *a: None, "contexto_socket": lambda: {},

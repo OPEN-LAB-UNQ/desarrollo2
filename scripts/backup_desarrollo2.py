@@ -10,6 +10,7 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import tarfile
 from datetime import datetime, timezone
 from contextlib import contextmanager
 from pathlib import Path
@@ -18,7 +19,9 @@ from pathlib import Path
 APP_DIR = Path("/home/desarrollo2")
 BACKUP_DIR = APP_DIR / "backups" / "automatico"
 DATABASE = APP_DIR / "mensajes_aulas.db"
-PRIVATE_FILES = (".env", ".renderix_api_key")
+PRIVATE_FILES = (".env", ".renderix_api_key", ".lti_private_key.pem")
+DEPLOYMENT_PATHS = (Path('/etc/nginx'), Path('/etc/systemd/system/desarrollo2.service'),
+                    Path('/etc/systemd/system/desarrollo2.service.d'))
 RETENTION_COUNT = 1
 
 
@@ -48,6 +51,12 @@ def validate_recovery(current: Path) -> None:
             raise RuntimeError('Missing recovery configuration')
     if manifest.get('uploads_included') and not (current / 'uploads').is_dir():
         raise RuntimeError('Missing recovery uploads')
+    for name, expected in manifest.get('artifacts', {}).items():
+        if name not in ('source.tar.gz', 'deployment.tar.gz'):
+            raise RuntimeError('Unexpected recovery artifact')
+        artifact = current / name
+        if artifact.is_symlink() or not artifact.is_file() or sha256(artifact) != expected:
+            raise RuntimeError('Recovery artifact checksum mismatch')
     if manifest.get('database_engine') == 'postgresql':
         check = subprocess.run(['pg_restore', '--list', str(database)], check=True,
                                capture_output=True, text=True, timeout=60)
@@ -160,6 +169,20 @@ def create_backup() -> None:
     if uploads.is_dir():
         shutil.copytree(uploads, destination / "uploads", symlinks=True)
 
+    # Copia utilizable sin depender de que el commit siga disponible en otro lugar.
+    with tarfile.open(destination / 'source.tar.gz', 'w:gz') as archive:
+        for original in sorted(APP_DIR.iterdir()):
+            if (original.is_file() and original.suffix in ('.py', '.txt', '.md', '.json', '.js')) or original.name in ('templates','static','ops','scripts'):
+                # No incluir volcados históricos ni archivos privados sueltos.
+                if original.name == 'proyecto_limpio_dump.txt':
+                    continue
+                archive.add(original, arcname=original.name)
+    with tarfile.open(destination / 'deployment.tar.gz', 'w:gz') as archive:
+        for original in DEPLOYMENT_PATHS:
+            if original.exists():
+                archive.add(original, arcname=str(original).lstrip('/'))
+    artifacts = {name: sha256(destination / name) for name in ('source.tar.gz','deployment.tar.gz')}
+
     git_commit = subprocess.run(
         ["git", "-C", str(APP_DIR), "rev-parse", "HEAD"],
         check=True,
@@ -173,6 +196,7 @@ def create_backup() -> None:
         "database_bytes": backup_db.stat().st_size,
         "database_sha256": sha256(backup_db),
         "private_files": copied_files,
+        "artifacts": artifacts,
         "uploads_included": uploads.is_dir(),
         "git_commit": git_commit,
         "retention": f"Keep {RETENTION_COUNT} latest verified automatic backup; replace only after successful verification",

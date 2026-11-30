@@ -455,8 +455,8 @@ def register(app, db, limiter, hooks):
                     raise LtiError("No fue posible asignarte la actividad. Consultá al equipo docente.")
                 destino = url_for("alumno", caso_id=caso_id, session_id=session_id)
             if hooks["privacidad_leida"](email, role):
-                from privacy import NOTICE_VERSION
-                session["privacy_version"] = NOTICE_VERSION
+                from privacy import version_actual
+                session["privacy_version"] = version_actual()
                 return redirect(destino, code=303)
             # Igual que en el ingreso con contraseña: antes de usar la aplicación hay que leer el aviso.
             session["lti_destino"] = destino
@@ -466,7 +466,7 @@ def register(app, db, limiter, hooks):
 
     @app.route("/lti/privacidad", methods=["GET", "POST"])
     def lti_privacidad():
-        from privacy import NOTICE_VERSION, check_ack_form, record_ack
+        from privacy import version_actual, check_ack_form, record_ack
         if not session.get("username") or session.get("rol") not in ("alumno", "docente") or "lti_destino" not in session:
             return redirect(url_for("login"))
         session.setdefault("privacy_csrf", secrets.token_urlsafe(32))
@@ -476,5 +476,5 @@ def register(app, db, limiter, hooks):
                 record_ack(db, session["username"], session["rol"])
                 return redirect(session.pop("lti_destino"), code=303)
             aviso_error = "Para continuar, leé el aviso y confirmá su lectura."
-        return render_template("lti_privacidad.html", aviso_error=aviso_error, privacy_version=NOTICE_VERSION,
+        return render_template("lti_privacidad.html", aviso_error=aviso_error, privacy_version=version_actual(),
                                privacy_csrf=session["privacy_csrf"])

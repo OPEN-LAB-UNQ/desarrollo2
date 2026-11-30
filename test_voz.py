@@ -1,4 +1,5 @@
 """Voz opcional: llaves apagadas por defecto, permisos, límites y que el audio no se guarde ni se registre."""
+from testing_utils import same_origin_client
 import io
 import logging
 import os
@@ -65,7 +66,7 @@ class VozTests(unittest.TestCase):
         db.init_db()
 
     def setUp(self):
-        self.c = A.app.test_client()
+        self.c = same_origin_client(A.app)
         os.environ.pop("VOZ_ACTIVA", None)
         db.set_config("voz:sesion:1", "0")
         db.set_config("voz:sesion:2", "0")

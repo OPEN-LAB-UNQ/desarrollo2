@@ -8,6 +8,7 @@ Reglas del módulo:
   El equipo docente lo ve marcado; el estudiante y sus pares lo ven como respuesta de la IA.
 - Al blanquear, el estudiante ve cuáles respuestas fueron del docente.
 """
+import modulos
 from datetime import datetime
 
 TIPO_EVENTO = "respuesta_docente_como_ia"
@@ -46,12 +47,16 @@ def config(db, session_id):
     except Exception:
         ensure_schema(db)
         r = _leer(db, session_id)
-    return {"activo": bool(r["activo"]), "revelado": bool(r["revelado"])} if r else {"activo": False, "revelado": False}
+    if not r:
+        return {"activo": False, "revelado": False}
+    return {"activo": bool(r["activo"]) and modulos.activo("docente_como_ia"), "revelado": bool(r["revelado"])}
 
 
 def guardar_config(db, session_id, docente, activo=None, revelado=None):
     ensure_schema(db)
-    actual = config(db, session_id)
+    r = _leer(db, session_id)
+    # Lo guardado por actividad se conserva aunque el módulo esté apagado.
+    actual = {"activo": bool(r["activo"]), "revelado": bool(r["revelado"])} if r else {"activo": False, "revelado": False}
     activo = actual["activo"] if activo is None else bool(activo)
     revelado = actual["revelado"] if revelado is None else bool(revelado)
     with db() as c:
@@ -62,7 +67,7 @@ def guardar_config(db, session_id, docente, activo=None, revelado=None):
                    updated_at=excluded.updated_at, docente=excluded.docente""",
             (int(session_id), int(activo), int(revelado), datetime.now().isoformat(timespec="seconds"), docente or ""),
         )
-    return {"activo": activo, "revelado": revelado}
+    return {"activo": activo and modulos.activo("docente_como_ia"), "revelado": revelado}
 
 
 def es_del_docente(mensaje):
@@ -112,4 +117,6 @@ def register(app, db, docente_autorizado, jsonify, request, session):
         revelado = data.get("revelado")
         if activo is None and revelado is None:
             return jsonify({"error": "Indicá activo o revelado."}), 400
+        if activo and not modulos.activo("docente_como_ia"):
+            return jsonify({"error": modulos.APAGADO}), 409
         return jsonify(guardar_config(db, session_id, session.get("username"), activo=activo, revelado=revelado))

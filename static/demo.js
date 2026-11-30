@@ -45,6 +45,34 @@
   function modoElegido() { return document.querySelector('input[name="modo"]:checked').value; }
   function turnos() { return caso.dialogo.turnos; }
   function puedeEntregar() { return est.partida !== null && est.ruta.length >= caso.minimo_turnos; }
+  // Pausa breve antes de cada mensaje de la IA, un poco más larga cuanto más largo es: que se llegue a leer.
+  function demora(texto) { return Math.min(1800, 700 + String(texto).length * 4); }
+  var PAUSA_PREGUNTA = 900;
+
+  // ---------- que no se olvide guardar ----------
+  // Elegida una frase, el botón de guardar se destaca y un aviso dice qué falta.
+  function marcarElegida(id, elegida) {
+    Array.prototype.forEach.call($(id).querySelectorAll('button'), function (b, j) {
+      b.classList.toggle('elegida', j === elegida); b.setAttribute('aria-pressed', j === elegida ? 'true' : 'false');
+    });
+  }
+  function pendiente(etapa, texto) {
+    var b = $(etapa + '-guardar'), aviso = $(etapa + '-aviso');
+    b.disabled = false; b.classList.remove('ghost'); b.classList.remove('guardar-pendiente');
+    void b.offsetWidth; // reinicia la animación si ya estaba destacado
+    b.classList.add('guardar-pendiente');
+    if (!aviso) {
+      aviso = el('p', 'falta-guardar'); aviso.id = etapa + '-aviso'; aviso.setAttribute('role', 'status');
+      b.parentNode.insertBefore(aviso, b);
+    }
+    aviso.textContent = texto;
+    b.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function sinPendiente(etapa) {
+    var b = $(etapa + '-guardar'), aviso = $(etapa + '-aviso');
+    b.classList.remove('guardar-pendiente'); b.classList.add('ghost');
+    if (aviso) aviso.parentNode.removeChild(aviso);
+  }
 
   // ---------- navegación entre etapas ----------
   function abrir(tab) {
@@ -52,6 +80,16 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tab-btn'), function (b) { b.classList.toggle('activo', b.getAttribute('data-tab') === tab); });
     $('pestana-' + tab).classList.add('activa');
     window.scrollTo({ top: 0 });
+  }
+  // Con un punto de partida elegido y sin guardar no se avanza: se vuelve ahí y se recuerda.
+  function irA(tab) {
+    if (est && est.partida === null && est.partidaSel !== null && tab !== 'resumen' && tab !== 'partida') {
+      abrir('partida'); pendiente('partida', 'Antes de seguir, guardá tu punto de partida.');
+      $('partida-guardar').focus({ preventScroll: true });
+      $('partida-guardar').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    abrir(tab);
   }
   function marcarHechas() {
     var hechas = { partida: est.partida !== null, individual: est.ruta.length >= caso.minimo_turnos, debate: est.debate !== null, entrega: est.entrega !== null };
@@ -120,12 +158,13 @@
     var p = caso.partida;
     $('partida-titulo').textContent = p.titulo; $('partida-ayuda').textContent = p.ayuda;
     opciones($('partida-opciones'), p.opciones, function (i) {
-      est.partidaSel = i; $('partida-texto').value = p.opciones[i].texto; $('partida-guardar').disabled = false;
+      est.partidaSel = i; $('partida-texto').value = p.opciones[i].texto;
+      marcarElegida('partida-opciones', i); pendiente('partida', 'Falta un paso: guardá tu punto de partida.');
     });
   }
   function guardarPartida() {
     if (est.partidaSel === null) return;
-    est.partida = est.partidaSel;
+    est.partida = est.partidaSel; sinPendiente('partida');
     vaciar($('partida-opciones')); $('partida-guardar').hidden = true; $('partida-ok').hidden = false;
     $('partida-bloque').classList.add('completa');
     renderDialogo(); renderEntrega(); actualizarTodo();
@@ -153,28 +192,41 @@
   }
   function elegirIA(i) {
     var T = turnos(), t = est.ruta.length, op = T[t].opciones[i], chat = $('chat-ia'), ruta = est.ruta.concat([i]);
+    var sesion = est, desde = Date.now(), pensando = $('typing-ia');
     est.esperando = true;
     Array.prototype.forEach.call($('ia-opciones').querySelectorAll('button'), function (b) { b.disabled = true; });
     mensaje(chat, 'alumno', 'Alumno', op.texto);
-    function poner(texto) {
-      mensaje(chat, 'ia', 'IA', texto);
-      est.ruta = ruta; est.esperando = false;
-      mensaje(chat, 'ia', 'IA', t + 1 < T.length ? T[t + 1].intro : caso.dialogo.cierre);
-      renderDialogo(); renderEntrega(); actualizarTodo();
+    // Si mientras tanto se volvió a empezar, la respuesta pendiente se descarta.
+    function despues(ms, accion) {
+      pensando.style.display = 'flex';
+      setTimeout(function () { if (est !== sesion) return; pensando.style.display = 'none'; accion(); }, ms);
     }
+    function poner(texto) {
+      if (est !== sesion) return;
+      despues(Math.max(0, demora(texto) - (Date.now() - desde)), function () {
+        mensaje(chat, 'ia', 'IA', texto);
+        despues(PAUSA_PREGUNTA, function () {
+          est.ruta = ruta; est.esperando = false;
+          mensaje(chat, 'ia', 'IA', t + 1 < T.length ? T[t + 1].intro : caso.dialogo.cierre);
+          renderDialogo(); renderEntrega(); actualizarTodo();
+        });
+      });
+    }
+    pensando.style.display = 'flex';
     if (est.modo !== 'ia') { poner(op.ia); return; }
-    $('typing-ia').style.display = 'flex';
     fetch('/demo/ia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo: est.codigo, partida: est.partida, ruta: ruta }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
-        $('typing-ia').style.display = 'none';
+        if (est !== sesion) return;
         if (res.ok && res.d && res.d.texto) { poner(res.d.texto); }
         else { nota(chat, (res.d && res.d.error ? res.d.error : 'No se pudo usar la IA real.') + ' Se muestra la respuesta predefinida.'); poner(op.ia); }
       }).catch(function () {
-        $('typing-ia').style.display = 'none'; nota(chat, 'No se pudo conectar con la IA real. Se muestra la respuesta predefinida.'); poner(op.ia);
+        if (est !== sesion) return;
+        nota(chat, 'No se pudo conectar con la IA real. Se muestra la respuesta predefinida.'); poner(op.ia);
       });
   }
   function renderDocente() {
+    if (est.esperandoDocente) return; // se muestra que está escribiendo
     var cont = $('doc-opciones'); vaciar(cont);
     var restantes = caso.docente_chat.map(function (q, i) { return { q: q, i: i }; }).filter(function (x) { return est.docPreg.indexOf(x.i) < 0; });
     if (!restantes.length) { cont.appendChild(el('p', 'elegir-titulo', 'Ya hiciste las tres consultas de la demostración.')); return; }
@@ -183,8 +235,18 @@
     opciones(sub, restantes.map(function (x) { return x.q; }), function (j) {
       var x = restantes[j];
       mensaje($('chat-docente'), 'alumno', 'Alumno', x.q.texto);
-      mensaje($('chat-docente'), 'docente', 'Docente', x.q.respuesta);
-      est.docPreg.push(x.i); renderDocente(); actualizarTodo();
+      var sesion = est;
+      est.esperandoDocente = true;
+      vaciar(cont);
+      var escribiendo = el('div', 'typing typing-docente'); escribiendo.setAttribute('role', 'status');
+      escribiendo.appendChild(el('span', '', 'El docente está escribiendo'));
+      for (var k = 0; k < 3; k += 1) escribiendo.appendChild(el('div', 'dot'));
+      cont.appendChild(escribiendo);
+      setTimeout(function () {
+        if (est !== sesion) return;
+        mensaje($('chat-docente'), 'docente', 'Docente', x.q.respuesta);
+        est.docPreg.push(x.i); est.esperandoDocente = false; renderDocente(); actualizarTodo();
+      }, demora(x.q.respuesta) + 400);
     });
   }
 
@@ -217,27 +279,29 @@
     $('entrega-bloque').classList.add('completa');
     $('reflexion-bloque').style.display = 'block';
     opciones($('reflexion-opciones'), caso.reflexion.opciones, function (i) {
-      est.reflexionSel = i; $('texto-reflexion').value = caso.reflexion.opciones[i].texto; $('reflexion-guardar').disabled = false;
+      est.reflexionSel = i; $('texto-reflexion').value = caso.reflexion.opciones[i].texto;
+      marcarElegida('reflexion-opciones', i); pendiente('reflexion', 'Falta un paso: guardá tu reflexión.');
     });
     renderRecibida(); registrarIntento(); actualizarTodo(); mostrarHistorial();
     $('reflexion-bloque').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function guardarReflexion() {
     if (est.reflexionSel === null) return;
-    est.reflexion = est.reflexionSel;
+    est.reflexion = est.reflexionSel; sinPendiente('reflexion');
     vaciar($('reflexion-opciones')); $('reflexion-guardar').hidden = true; $('reflexion-ok').hidden = false;
     $('reflexion-bloque').classList.add('completa');
     $('comprobacion-bloque').style.display = 'block';
     $('comprobacion-situacion').textContent = caso.comprobacion.situacion;
     opciones($('comprobacion-opciones'), caso.comprobacion.opciones, function (i) {
-      est.comprobacionSel = i; $('texto-comprobacion').value = caso.comprobacion.opciones[i].texto; $('comprobacion-guardar').disabled = false;
+      est.comprobacionSel = i; $('texto-comprobacion').value = caso.comprobacion.opciones[i].texto;
+      marcarElegida('comprobacion-opciones', i); pendiente('comprobacion', 'Falta un paso: guardá tu comprobación.');
     });
     actualizarTodo();
     $('comprobacion-bloque').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   function guardarComprobacion() {
     if (est.comprobacionSel === null) return;
-    est.comprobacion = est.comprobacionSel;
+    est.comprobacion = est.comprobacionSel; sinPendiente('comprobacion');
     vaciar($('comprobacion-opciones')); $('comprobacion-guardar').hidden = true; $('comprobacion-ok').hidden = false;
     $('comprobacion-bloque').classList.add('completa');
     $('otra-vez').hidden = false;
@@ -293,11 +357,13 @@
     $('btn-cargar-par').hidden = false; $('btn-enviar-eval').disabled = true; vaciar($('pares-opciones'));
     $('rubrica-tono').disabled = true; $('rubrica-utilidad').disabled = true;
     $('otra-vez').hidden = true; $('vista-docente').hidden = true;
+    $('typing-ia').style.display = 'none';
+    ['partida', 'reflexion', 'comprobacion'].forEach(sinPendiente);
   }
   function iniciar() {
     est = {
       id: String(Date.now()), modo: modoElegido(), codigo: $('codigo').value.trim(),
-      partida: null, partidaSel: null, ruta: [], abierto: false, esperando: false, docPreg: [],
+      partida: null, partidaSel: null, ruta: [], abierto: false, esperando: false, esperandoDocente: false, docPreg: [],
       debate: null, entrega: null, entregaSel: null, reflexion: null, reflexionSel: null,
       comprobacion: null, comprobacionSel: null, paresSel: null, paresCom: null, paresEnviado: false
     };
@@ -332,9 +398,9 @@
   $('comenzar').addEventListener('click', iniciar);
   $('salir').addEventListener('click', volverAlInicio);
   $('otra-vez').addEventListener('click', volverAlInicio);
-  $('nav-etapas').addEventListener('click', function (e) { var b = e.target.closest('.tab-btn'); if (b) abrir(b.getAttribute('data-tab')); });
+  $('nav-etapas').addEventListener('click', function (e) { var b = e.target.closest('.tab-btn'); if (b) irA(b.getAttribute('data-tab')); });
   document.addEventListener('click', function (e) {
-    var a = e.target.closest('[data-ir]'); if (a) { e.preventDefault(); abrir(a.getAttribute('data-ir')); }
+    var a = e.target.closest('[data-ir]'); if (a) { e.preventDefault(); irA(a.getAttribute('data-ir')); }
   });
   $('partida-guardar').addEventListener('click', guardarPartida);
   $('btn-entregar').addEventListener('click', enviarEntrega);

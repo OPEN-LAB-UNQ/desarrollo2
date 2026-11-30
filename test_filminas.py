@@ -1,4 +1,5 @@
 """Filminas web (/filminas): ocho filminas con el vocabulario acordado, sin promesas, navegables con el teclado."""
+from testing_utils import same_origin_client
 import os
 import re
 import tempfile
@@ -23,7 +24,7 @@ os.environ.update(_ENTORNO)
 
 class FilminasTests(unittest.TestCase):
     def setUp(self):
-        self.c = A.app.test_client()
+        self.c = same_origin_client(A.app)
 
     def pagina(self):
         r = self.c.get("/filminas")
@@ -38,10 +39,10 @@ class FilminasTests(unittest.TestCase):
 
     def test_las_ideas_centrales_estan(self):
         h = self.pagina()
-        for frase in ("Usar IA no es el problema.", "Dejar de pensar, sí.", "¿Qué hizo intelectualmente mientras la usaba?",
-                      "es la consigna", "Tres responsabilidades que no se confunden", "Antes, durante y después de la IA",
-                      "La IA no hace el trabajo", "203 de 210", "La nota la pone el docente", "Probalo con tu materia",
-                      "asistente de metacognición con acompañamiento docente", "licencia MIT", "LTI 1.3"):
+        for frase in ("Comprender los aprendizajes", "para orientar la enseñanza.", "¿Qué preguntas, decisiones y revisiones dejó?",
+                      "cuando el docente los interpreta en su contexto", "Tres responsabilidades que no se confunden", "Antes, durante y después de la IA",
+                      "Mediación dialógica con IA", "203 de 210", "fundamenta su juicio evaluativo", "Probalo con tu materia",
+                      "entorno tecnopedagógico para diseñar situaciones de enseñanza y evaluación mediadas por IA", "licencia MIT", "LTI 1.3"):
             self.assertIn(frase, h, frase)
 
     def test_vocabulario_acordado_y_alcance(self):

@@ -1,4 +1,5 @@
 """Recorrido guiado /demo: acceso sin cuenta, caso bien formado y la IA real solo con código y sin texto del visitante."""
+from testing_utils import same_origin_client
 import os
 import tempfile
 import unittest
@@ -34,7 +35,7 @@ class FalsaRespuesta:
 
 class DemoTests(unittest.TestCase):
     def setUp(self):
-        self.c = A.app.test_client()
+        self.c = same_origin_client(A.app)
         os.environ.pop("DEMO_CODIGO", None)
         os.environ.pop("DEMO_IA_TOPE_DIARIO", None)
         demo_caso._uso.update(dia=None, n=0)

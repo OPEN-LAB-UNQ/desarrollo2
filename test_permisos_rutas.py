@@ -3,6 +3,7 @@
 Docente A (responsable de la actividad 1), B (responsable de la 2), C (codocente de la 1),
 ADMIN (administrador). La actividad 3 no tiene asignación: solo la ve el administrador.
 """
+from testing_utils import same_origin_client
 import os
 import tempfile
 import unittest
@@ -80,6 +81,8 @@ class PermisosRutasTests(unittest.TestCase):
         account_auth.ensure_schema(A.DBConn)
         permisos.ensure_schema(A.DBConn)
         privacy.ensure_schema(A.DBConn)
+        A.hitos.ensure_schema(A.DBConn)
+        A.lista_curso.ensure_schema(A.DBConn)
         from rebuild import ensure_schema as ensure_rebuild_schema
         ensure_rebuild_schema(A.DBConn)
         from public_readiness import ensure_schema as ensure_public_schema
@@ -104,7 +107,7 @@ class PermisosRutasTests(unittest.TestCase):
         os.remove(_SQLITE)
 
     def cliente(self, email):
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         with A.app.test_request_context("/"):
             with A.DBConn() as c:
                 cuenta = dict(c.execute("SELECT * FROM auth_accounts WHERE email=?", (email,)).fetchone())
@@ -224,7 +227,7 @@ class PermisosRutasTests(unittest.TestCase):
         self.assertEqual(b.post("/api/docente/actividad_actual", json={"session_id": propia}).status_code, 200)
         pagina = b.get("/docente").get_data(as_text=True)
         self.assertNotIn("Caso ajeno de A", pagina)
-        self.assertNotIn("Usar como defecto", pagina)
+        self.assertNotIn("Usar en esta actividad</button>", pagina)
         self.assertIn("Duplicar para editar mi versión", pagina)  # el caso lo comparte con actividades de A
         # Lo compartido o ajeno no se edita, no se archiva ni se duplica desde afuera.
         formulario = {"titulo": "Cambiado por B", "eje": "", "descripcion": "", "consigna": "", "preguntas_guia": "", "prompt_ia": "", "rubrica": ""}
@@ -248,8 +251,53 @@ class PermisosRutasTests(unittest.TestCase):
         self.assertEqual(b.post("/docente/casos/duplicar", data={"caso_id": str(copia)}).status_code, 403)
         # La administración conserva el catálogo completo y los controles globales.
         admin = self.cliente("admin@x.edu").get("/docente").get_data(as_text=True)
-        self.assertIn("Usar como defecto", admin)
+        self.assertIn("Usar en esta actividad</button>", admin)
         self.assertIn("Caso ajeno de A", admin)
+
+    def _caso_de(self, sid):
+        with A.DBConn() as c:
+            return c.execute("SELECT caso_id FROM sesiones_actividad WHERE id=?", (sid,)).fetchone()["caso_id"]
+
+    def test_los_casos_solo_cambian_en_la_actividad_abierta_y_sin_estudiantes(self):
+        original = db.guardar_caso(None, "Caso global", "Eje", "D", "C", "G", "P", "R")
+        mundial = db.crear_sesion("Global con estudiantes", caso_id=original, activar=True)
+        abierta = db.crear_sesion("Abierta sin estudiantes", caso_id=original, activar=False)
+        with A.DBConn() as c:
+            c.execute("INSERT INTO estado_alumnos (alumno_id, session_id, caso_id) VALUES (?, ?, ?)", ("inscripta@x.edu", mundial, original))
+        admin = self.cliente("admin@x.edu")
+        self.assertEqual(admin.post("/api/docente/actividad_actual", json={"session_id": abierta}).status_code, 200)
+        # Duplicar cambia solo la actividad abierta.
+        self.assertEqual(admin.post("/docente/casos/duplicar", data={"caso_id": str(original)}).status_code, 302)
+        copia = self._caso_de(abierta)
+        self.assertNotEqual(copia, original)
+        self.assertEqual(self._caso_de(mundial), original)
+        self.assertEqual(db.get_sesion_activa_id(), mundial)
+        # Guardar con la casilla y «usar en esta actividad» tampoco tocan la global.
+        formulario = {"titulo": "Editado", "eje": "", "descripcion": "", "consigna": "", "preguntas_guia": "", "prompt_ia": "", "rubrica": "", "activar_caso": "1"}
+        admin.post("/docente/casos/guardar", data=dict(formulario, caso_id=str(copia)))
+        admin.post("/docente/casos/activar", data={"caso_id": str(copia)})
+        self.assertEqual((self._caso_de(abierta), self._caso_de(mundial)), (copia, original))
+        # Con estudiantes inscriptos la actividad conserva su caso y se avisa.
+        admin.post("/api/docente/actividad_actual", json={"session_id": mundial})
+        for ruta, datos, aviso in (("/docente/casos/duplicar", {"caso_id": str(original)}, "copia_en_banco"),
+                                   ("/docente/casos/activar", {"caso_id": str(copia)}, "caso_no_aplicado"),
+                                   ("/docente/casos/guardar", dict(formulario, caso_id=str(copia)), "caso_no_aplicado")):
+            r = admin.post(ruta, data=datos)
+            self.assertIn("aviso=" + aviso, r.headers["Location"], ruta)
+            self.assertEqual(self._caso_de(mundial), original, ruta)
+        self.assertIn("no cambió de caso", admin.get("/docente?tab=admin&aviso=caso_no_aplicado").get_data(as_text=True))
+
+    def test_supervisar_abre_la_actividad_sin_cambiar_la_global(self):
+        caso = db.guardar_caso(None, "Caso supervisado", "Eje", "D", "C", "G", "P", "R")
+        mundial = db.crear_sesion("Global", caso_id=caso, activar=True)
+        otra = db.crear_sesion("A supervisar", caso_id=caso, activar=False)
+        admin = self.cliente("admin@x.edu")
+        r = admin.post("/api/docente/trabajos_contactos/activar", json={"session_id": otra})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()["activa"]["id"], otra)
+        self.assertEqual(db.get_sesion_activa_id(), mundial)
+        with admin.session_transaction() as s:
+            self.assertEqual(s["actividad_docente"], otra)
 
     def test_lti_con_la_base_real(self):
         # Pedido (17/10/2026): ingreso desde Moodle con LTI 1.3; las piezas que tocan cuentas y actividades.
@@ -275,7 +323,7 @@ class PermisosRutasTests(unittest.TestCase):
         self.assertFalse(check_password_hash(fila["password_hash"], "compartida"))
         self.assertFalse(A._lti_privacidad_leida(email, "alumno"))
         # Rutas públicas: sin plataforma registrada ni clave, no hacen nada.
-        http = A.app.test_client()
+        http = same_origin_client(A.app)
         self.assertEqual(http.post("/lti/login", data={"iss": "https://no.registrada", "login_hint": "x"}).status_code, 400)
         self.assertEqual(http.post("/lti/launch", data={"state": "x", "id_token": "y"}).status_code, 400)
         self.assertIn(http.get("/lti/jwks").status_code, (200, 503))
@@ -298,7 +346,7 @@ class PermisosRutasTests(unittest.TestCase):
         admin = self.cliente("admin@x.edu").get("/docente").get_data(as_text=True)
         self.assertIn('class="ux-aula-v2 vista-avanzada"', admin)
         # Sin sesión docente no se guarda nada.
-        self.assertIn(A.app.test_client().post("/api/docente/vista", json={"vista": "basica"}).status_code, (302, 401, 403))
+        self.assertIn(same_origin_client(A.app).post("/api/docente/vista", json={"vista": "basica"}).status_code, (302, 401, 403))
 
     def test_global_y_casos_solo_administrador(self):
         a = self.cliente("a@x.edu")

@@ -1,4 +1,5 @@
 """Mejoras de la clase del 27/10: personaje, respuestas cortas y abiertas, instrucción por actividad, panel en vivo."""
+from testing_utils import same_origin_client
 import os
 import tempfile
 import unittest
@@ -94,7 +95,7 @@ class InstruccionPorActividadTests(unittest.TestCase):
 
 class PanelYPantallaTests(unittest.TestCase):
     def test_tablero_protegido(self):
-        r = A.app.test_client().get("/api/docente/tablero")
+        r = same_origin_client(A.app).get("/api/docente/tablero")
         self.assertIn(r.status_code, (302, 401, 403))
 
     def test_panel_tiene_tablero_punto_de_partida_y_texto_para_estudiantes(self):

@@ -130,6 +130,11 @@ def init_db():
                 evidencia_proceso TEXT, calidad_general TEXT
             )
         """)
+        columnas_entrega = {r['name'] for r in conn.execute('PRAGMA table_info(entregas_finales)')}
+        if 'submission_id' not in columnas_entrega:
+            conn.execute('ALTER TABLE entregas_finales ADD COLUMN submission_id TEXT')
+        conn.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_entrega_solicitud '
+                     'ON entregas_finales(alumno_id,caso_id,session_id,submission_id)')
         conn.execute("""
             CREATE TABLE IF NOT EXISTS evidencias_aprendizaje (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -434,8 +439,12 @@ def duplicar_caso(caso_id):
 
 
 def archivar_caso(caso_id):
+    """No archiva un caso que alguna actividad usa: la invitación seguiría a la vista y las altas fallarían."""
     with DBConn() as conn:
+        if conn.execute("SELECT 1 FROM sesiones_actividad WHERE caso_id=? LIMIT 1", (caso_id,)).fetchone():
+            return False
         conn.execute("UPDATE casos SET activo=0 WHERE id=?", (caso_id,))
+    return True
 
 
 # ==============================================================================
@@ -699,14 +708,30 @@ def get_ultimo_interlocutor(alumno_id, caso_id, session_id):
 # ==============================================================================
 # ENTREGAS FINALES
 # ==============================================================================
-def guardar_entrega_final(alumno_id, contenido, conceptos, evidencia, calidad, session_id=None, caso_id=None):
+def guardar_entrega_final(alumno_id, contenido, conceptos, evidencia, calidad, session_id=None, caso_id=None, submission_id=None):
     caso_id = caso_id or get_caso_activo_id()
     session_id = session_id or get_sesion_activa_id()
     with DBConn() as conn:
-        conn.execute(
-            "INSERT INTO entregas_finales (alumno_id, caso_id, session_id, t, contenido_entrega, conceptos_incorporados, evidencia_proceso, calidad_general) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (alumno_id, caso_id, session_id, ahora(), contenido, json.dumps(conceptos or [], ensure_ascii=False), evidencia or "", calidad or "")
+        cur = conn.execute(
+            "INSERT INTO entregas_finales (alumno_id, caso_id, session_id, t, contenido_entrega, conceptos_incorporados, evidencia_proceso, calidad_general, submission_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            + (' ON CONFLICT(alumno_id,caso_id,session_id,submission_id) DO NOTHING' if submission_id else ''),
+            (alumno_id, caso_id, session_id, ahora(), contenido, json.dumps(conceptos or [], ensure_ascii=False), evidencia or "", calidad or "", submission_id)
         )
+        if submission_id:
+            row = conn.execute('SELECT id,contenido_entrega FROM entregas_finales WHERE alumno_id=? '
+                               'AND caso_id=? AND session_id=? AND submission_id=?',
+                               (alumno_id,caso_id,session_id,submission_id)).fetchone()
+            if row['contenido_entrega'] != contenido:
+                raise ValueError('La misma solicitud no puede contener dos entregas distintas.')
+            return row['id']
+        return cur.lastrowid
+
+
+def actualizar_analisis_entrega(entrega_id, conceptos, evidencia):
+    # Solo actualiza la entrega persistida; un análisis tardío no recrea datos borrados.
+    with DBConn() as conn:
+        conn.execute('UPDATE entregas_finales SET conceptos_incorporados=?,evidencia_proceso=? WHERE id=?',
+                     (json.dumps(conceptos or [],ensure_ascii=False), evidencia or '', entrega_id))
 
 
 def get_entrega_final(alumno_id, caso_id=None, session_id=None):
@@ -977,7 +1002,7 @@ def get_alumnos_activos_con_stats(caso_id=None, session_id=None):
 
         eval_estado = ev["estado"] if ev else ""
         puntaje_total = ev["puntaje_total"] if ev else None
-        nota_10 = nota_sobre_10(puntaje_total, escala_evaluacion(ev, caso_id)) if ev else None
+        nota_10 = nota_sobre_10(puntaje_total, escala_evaluacion(ev, caso_id)) if ev and not _faltan_puntajes(dict(ev)) else None
         motivo_sugerido = _motivo_sugerido_prueba_v5(al, s["msg_ia"], s["msg_doc"], s["msg_pares"], ent > 0)
 
         estado_general = "en_proceso"
@@ -1051,7 +1076,7 @@ def get_resumen_alumno_v3(alumno_id, caso_id=None, session_id=None):
         "reflexion_metacognitiva": bool(evidencias.get("reflexion_metacognitiva")),
         "comprobacion_posterior": bool(evidencias.get("comprobacion_posterior")),
         "evaluacion_estado": ev["estado"] if ev else "", "puntaje_total": ev["puntaje_total"] if ev else None,
-        "puntaje_max": escala, "nota_10": nota_sobre_10(ev["puntaje_total"], escala) if ev else None,
+        "puntaje_max": escala, "nota_10": nota_sobre_10(ev["puntaje_total"], escala) if ev and not _faltan_puntajes(dict(ev)) else None,
         "devolucion_docente": ev["devolucion"] if ev else "",
     }
 
@@ -1173,6 +1198,14 @@ def guardar_evaluacion_coevaluacion_docente(
 # ==============================================================================
 # EVALUACIÓN DOCENTE FINAL
 # ==============================================================================
+def _faltan_puntajes(ev):
+    """True si un borrador tiene criterios sin puntuar: su suma todavía no es una nota."""
+    try:
+        return bool(json.loads((ev or {}).get("criterios_rubrica") or "").get("sin_puntuar"))
+    except Exception:
+        return False
+
+
 def get_evaluacion_docente(alumno_id, caso_id=None, session_id=None):
     caso_id = caso_id or get_caso_activo_id()
     session_id = session_id or get_sesion_activa_id()
@@ -1185,11 +1218,13 @@ def get_evaluacion_docente(alumno_id, caso_id=None, session_id=None):
     if d:
         # puntaje_max: escala efectiva de esta evaluación; nota_10: lo que se muestra.
         d["puntaje_max"] = escala_evaluacion(d, caso_id)
-        d["nota_10"] = nota_sobre_10(d.get("puntaje_total"), d["puntaje_max"])
+        d["nota_10"] = None if _faltan_puntajes(d) else nota_sobre_10(d.get("puntaje_total"), d["puntaje_max"])
     return d
 
 
-def guardar_evaluacion_docente(alumno_id, docente="", comprension_problema=0, decision_justificada=0, uso_datos=0, riesgos_ia=0, dimension_humana=0, uso_critico_ia=0, claridad=0, devolucion="", observaciones="", sugerencia_ia="", estado="borrador", caso_id=None, session_id=None, criterios_rubrica=None):
+def guardar_evaluacion_docente(alumno_id, docente="", comprension_problema=0, decision_justificada=0, uso_datos=0, riesgos_ia=0, dimension_humana=0, uso_critico_ia=0, claridad=0, devolucion="", observaciones="", sugerencia_ia="", estado="borrador", caso_id=None, session_id=None, criterios_rubrica=None, sin_puntuar=None):
+    if sin_puntuar and estado == "cerrada":
+        raise ValueError("Faltan puntajes: no se puede cerrar la evaluación.")
     caso_id = caso_id or get_caso_activo_id()
     session_id = session_id or get_sesion_activa_id()
 
@@ -1225,6 +1260,10 @@ def guardar_evaluacion_docente(alumno_id, docente="", comprension_problema=0, de
                  **({"peso": c["peso"]} if c.get("peso") else {})) for c in criterios]}, ensure_ascii=False)
     else:
         total = calcular_puntaje(valores, maximo, modo)
+    if sin_puntuar:
+        datos = json.loads(rubrica_json) if rubrica_json else {}
+        datos["sin_puntuar"] = [str(c) for c in sin_puntuar]
+        rubrica_json = json.dumps(datos, ensure_ascii=False)
     fecha = ahora()
     existente = get_evaluacion_docente(alumno_id, caso_id, session_id)
 
@@ -1323,6 +1362,27 @@ def get_sugerencia_evaluacion_ia_v8(sugerencia_id):
     d = row_to_dict(row)
     d["payload"] = _safe_json_loads(d.get("payload_json"), {})
     return d
+
+
+def comparar_puntajes_propuestos(alumno_id, caso_id, session_id, puestos, estado):
+    """Anota, en la última propuesta de puntajes de la IA, qué puso el docente en cada criterio propuesto.
+
+    Sirve para saber con datos cuánto se aparta el docente de lo sugerido. Devuelve la comparación o None.
+    """
+    with DBConn() as conn:
+        filas = conn.execute(
+            "SELECT id, payload_json FROM sugerencias_evaluacion_ia WHERE alumno_id=? AND caso_id=? AND session_id=? ORDER BY id DESC LIMIT 30",
+            (alumno_id, caso_id, session_id)).fetchall()
+        for fila in filas:
+            datos = _safe_json_loads(fila["payload_json"], {})
+            if datos.get("formato") != "puntajes_v1":
+                continue
+            criterios = {cid: {"propuesto": p.get("puntaje"), "docente": puestos[cid]}
+                         for cid, p in (datos.get("propuestas") or {}).items() if cid in puestos}
+            datos["comparacion"] = {"estado": estado, "t": ahora(), "criterios": criterios}
+            conn.execute("UPDATE sugerencias_evaluacion_ia SET payload_json=? WHERE id=?", (json.dumps(datos, ensure_ascii=False), fila["id"]))
+            return datos["comparacion"]
+    return None
 
 
 # Las sugerencias señalan evidencias; el docente solo las marca como revisadas o las descarta.

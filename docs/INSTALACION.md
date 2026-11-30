@@ -74,6 +74,8 @@ sudo nano .env
 | `OPENAI_API_KEY` | Clave del proveedor. La aplicación arranca sin ella, pero la IA no responde |
 | `OPENAI_MODEL` | Modelo (por defecto `gpt-4o-mini`) |
 | `OPENAI_BASE_URL` | Opcional: servidor propio compatible con la API de OpenAI |
+| `OPENAI_MODEL_PUNTAJE`, `OPENAI_MODEL_JUICIO` | Modelo del puntaje sugerido y del juicio docente (por defecto `gpt-5.4-mini`). **Con un servidor propio, definir las dos con un modelo que ese servidor tenga.** |
+| `OPENAI_RAZONAMIENTO_PUNTAJE`, `OPENAI_RAZONAMIENTO_JUICIO` | Esfuerzo de razonamiento (`low` por defecto solo con `gpt-5.4-mini`; vacío lo apaga) |
 
 ### Recomendadas y opcionales
 

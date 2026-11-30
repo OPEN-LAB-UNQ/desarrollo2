@@ -128,9 +128,12 @@ class RouteTests(unittest.TestCase):
             'AI_PROVIDERS':{'openai':{'label':'IA principal','model':'gpt-4o-mini','base_url':None}}}
         tree=ast.parse((ROOT/'app.py').read_text())
         names={'api_sugerir_devolucion_docente','api_sugerir_evaluacion_integral','seudonimo_ia','api_entregar','api_analizar_alumno','api_analizar_grupal',
-            'api_resolver_sugerencia_evaluacion','_normalizar_sugerencia_eval','_texto_evidencia',
-            'resolver_proveedor_ia','cliente_para_ia','clave_proveedor_ia','proveedor_ia_actividad','completar_ia'}
-        constantes=('PROMPT_ANALISIS','PROMPT_EVALUAR_ENTREGA','CRITERIOS_EVAL_CLASICOS','MAX_EVIDENCIAS_POR_LISTA','MAX_TEXTO_EVIDENCIA')
+            'api_resolver_sugerencia_evaluacion','_normalizar_sugerencia_eval','_texto_evidencia','_consigna_evidencias',
+            'resolver_proveedor_ia','cliente_para_ia','clave_proveedor_ia','proveedor_ia_actividad','completar_ia',
+            '_hay_trabajo_del_estudiante','_sin_revision_afirmada','_etapas_para_ia','_neutral','_neutral_en','_sin_ausencia_de_entrega','_armar_devolucion','_sin_preguntas_repetidas'}
+        constantes=('PROMPT_ANALISIS','PROMPT_EVALUAR_ENTREGA','CRITERIOS_EVAL_CLASICOS','MAX_EVIDENCIAS_POR_LISTA','MAX_TEXTO_EVIDENCIA','MUESTRA_RECIENTE',
+            'SIN_REGISTRO','SIN_ENTREGA_IA','_REVISION_AFIRMADA','_ELOGIO','_VALORATIVAS','_JUICIO_ACTITUD','_CONCLUSION','_ACTITUD','_SIN_ENTREGA','_CLAUSULA_REGISTRO')
+        self.scope['re']=__import__('re')
         nodes=[n for n in tree.body if (isinstance(n,ast.FunctionDef) and n.name in names) or
             (isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id in constantes for t in n.targets))]
         exec(compile(ast.Module(body=nodes,type_ignores=[]),'actual-routes','exec'),self.scope)
@@ -150,8 +153,8 @@ class RouteTests(unittest.TestCase):
             self.assertIn('ENTREGA_FINAL',payload);self.assertIn('Fundamento propio',payload)
 
     def test_evidence_by_criterion_drops_scores_total_and_level(self):
-        modelo={'criterios':{'claridad':{'a_favor':['«ordena en tres pasos» muestra estructura',5],'en_contra':4,'comprobar':'si la conclusión sigue a los datos','puntaje':5},
-                             'uso_datos':{'a_favor':[],'en_contra':['No cita cifras del caso'],'comprobar':3}},
+        modelo={'criterios':{'claridad':{'pasajes':['«ordena en tres pasos» muestra una estructura excelente',5],'comprobar':'¿La conclusión sigue a los datos?','puntaje':5},
+                             'uso_datos':{'pasajes':['No cita cifras del caso'],'comprobar':3}},
                 'comprension_problema':5,'puntaje_total':31,'nivel_global':'Alto','devolucion':'Excelente trabajo','criterios_rubrica':{'x':5},'limites':'Muestra parcial.'}
         self.client.chat.completions.create.return_value=SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(modelo)))])
         response=self.http.get('/api/docente/sugerir_evaluacion_integral/alumna@example.org')
@@ -159,7 +162,8 @@ class RouteTests(unittest.TestCase):
         data=response.get_json()
         for prohibida in ('puntaje_total','nivel_global','devolucion','criterios_rubrica','comprension_problema','justificacion_ia'):
             self.assertNotIn(prohibida,data)
-        self.assertEqual(data['criterios']['claridad'],{'a_favor':['«ordena en tres pasos» muestra estructura'+__import__('verificacion_citas').AVISO],'en_contra':[],'comprobar':'si la conclusión sigue a los datos'})
+        self.assertEqual(data['criterios']['claridad'],{'pasajes':['«ordena en tres pasos»'+__import__('verificacion_citas').AVISO],'comprobar':'¿La conclusión sigue a los datos?'})
+        self.assertEqual(data['criterios']['uso_datos']['pasajes'],[])
         self.assertEqual(data['criterios']['uso_datos']['comprobar'],'')
         self.assertEqual(data['limites'],'Muestra parcial.')
         self.assertEqual(len(data['criterios']),7)

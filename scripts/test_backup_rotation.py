@@ -19,7 +19,7 @@ class RotationTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.automatic = self.root / 'backups' / 'automatico'
         self.automatic.mkdir(parents=True)
-        for key, value in [('APP_DIR', self.root), ('BACKUP_DIR', self.automatic), ('DATABASE', self.root / 'source.db')]:
+        for key, value in [('APP_DIR', self.root), ('BACKUP_DIR', self.automatic), ('DATABASE', self.root / 'source.db'), ('DEPLOYMENT_PATHS', ())]:
             patcher = patch.object(backup, key, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -90,6 +90,8 @@ class RotationTests(unittest.TestCase):
                     fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def test_full_generation_rotates_after_success(self):
+        (self.root / '.lti_private_key.pem').write_text('synthetic-key')
+        (self.root / 'app.py').write_text('# synthetic source')
         with sqlite3.connect(backup.DATABASE) as conn:
             conn.execute('CREATE TABLE sample (id INTEGER)')
         with patch.dict('os.environ', {'DATABASE_URL': ''}), patch.object(backup.subprocess, 'run', return_value=Mock(stdout='fakecommit')):
@@ -97,6 +99,20 @@ class RotationTests(unittest.TestCase):
         dirs = [p for p in self.automatic.iterdir() if p.is_dir()]
         self.assertEqual(len(dirs), 1)
         backup.validate_recovery(dirs[0])
+        self.assertEqual((dirs[0] / '.lti_private_key.pem').read_text(), 'synthetic-key')
+        with backup.tarfile.open(dirs[0] / 'source.tar.gz') as archive:
+            self.assertIn('app.py', archive.getnames())
+            self.assertNotIn('.lti_private_key.pem', archive.getnames())
+
+    def test_bad_source_archive_does_not_prune(self):
+        path = self.new / 'manifest.json'
+        manifest = json.loads(path.read_text())
+        manifest['artifacts'] = {'source.tar.gz': 'incorrect-checksum'}
+        path.write_text(json.dumps(manifest))
+        (self.new / 'source.tar.gz').write_text('corrupt')
+        with self.assertRaises(RuntimeError):
+            backup.remove_expired_backups(self.new)
+        self.assertTrue(self.old.exists())
 
     def test_dump_failure_does_not_prune(self):
         with patch.dict('os.environ', {'DATABASE_URL': 'postgresql://synthetic'}), patch.object(backup.subprocess, 'run', side_effect=RuntimeError('simulated failure')):

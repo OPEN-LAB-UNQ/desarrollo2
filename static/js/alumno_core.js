@@ -93,9 +93,12 @@ function pintar(el, de, texto) {
 // ==========================================
 // ENVÍO DE MENSAJES Y ENTREGAS
 // ==========================================
-// El aviso de datos sensibles va en un recuadro propio (no en el chat): el chat se redibuja cada 5 s desde lo guardado
-// y borraría un mensaje que no se guarda. role="alert" lo anuncia a quien usa lector de pantalla; queda hasta que la persona edita.
-function mostrarAvisoSensible(idCampo, texto) {
+// Los avisos que no se guardan (datos sensibles, IA pausada, mensaje largo, conexión) van en un recuadro propio, no en
+// el chat: el chat se redibuja cada 5 s desde lo guardado y los borraría. role="alert" lo anuncia a quien usa lector de
+// pantalla; queda hasta que la persona edita o vuelve a enviar, o hasta que el motivo deja de aplicar.
+function mostrarAvisoSensible(idCampo, texto) { mostrarAvisoChat(idCampo, "🔒 " + texto); }
+
+function mostrarAvisoChat(idCampo, texto, motivo = "") {
     const campo = document.getElementById(idCampo);
     if(!campo) return;
     let aviso = document.getElementById("alerta-" + idCampo);
@@ -108,18 +111,30 @@ function mostrarAvisoSensible(idCampo, texto) {
         (campo.closest(".chat-inputs") || campo.parentNode).insertAdjacentElement("afterend", aviso);
         campo.addEventListener("input", () => { aviso.hidden = true; });
     }
-    aviso.textContent = "🔒 " + texto;
+    aviso.textContent = texto;
+    aviso.dataset.motivo = motivo;
     aviso.hidden = false;
+}
+
+// Con motivo, solo oculta el aviso que se mostró por ese motivo.
+function ocultarAvisoChat(idCampo, motivo) {
+    const aviso = document.getElementById("alerta-" + idCampo);
+    if(aviso && (!motivo || aviso.dataset.motivo === motivo)) aviso.hidden = true;
+}
+
+function ocultarEscribiendoIA() {
+    const ty = document.getElementById("typing-ia"); if(ty) ty.style.display = "none";
 }
 
 function enviarADocente() { 
     const inputDoc = document.getElementById("msg-docente");
     const msg = inputDoc.value.trim(); 
     if (!msg) return;
+    ocultarAvisoChat("msg-docente");
     socket.timeout(12000).emit("chat_docente", { message: msg, context: window.chatStudentContext }, (err, ack) => {
         if (err || ack?.error) {
             if (!inputDoc.value) inputDoc.value = msg;
-            pintar(document.getElementById('chat-docente'), 'Sistema', ack?.error || 'No se pudo confirmar el envio. Revisa el historial antes de reenviar.');
+            mostrarAvisoChat("msg-docente", ack?.error || 'No se pudo confirmar el envio. Revisa el historial antes de reenviar.');
         }
     });
     inputDoc.value = ""; inputDoc.focus(); 
@@ -130,9 +145,10 @@ function enviarAIA() {
     const msg = inputIA.value.trim(); 
     if (!msg) return;
     if(!socket.connected) {
-        pintar(document.getElementById("chat-ia"), "Sistema", "No se pudo enviar porque la conexión con la plataforma está caída. Actualizá la página e intentá nuevamente.");
+        mostrarAvisoChat("msg-ia", "No se pudo enviar porque la conexión con la plataforma está caída. Actualizá la página e intentá nuevamente.", "conexion");
         return;
     }
+    ocultarAvisoChat("msg-ia");
     const btn = document.getElementById("btn-ia");
     if(btn) btn.disabled = true;
     const selectorIA = document.getElementById("selector-ia");
@@ -143,16 +159,15 @@ function enviarAIA() {
         if(btn) btn.disabled = false;
         if(err) {
             if(inputIA && !inputIA.value) inputIA.value = msg;
-            pintar(document.getElementById("chat-ia"), "Sistema", "No recibí confirmación del servidor. Revisá la conexión; dejé el texto en el campo para que puedas reenviarlo si no aparece.");
+            ocultarEscribiendoIA();
+            mostrarAvisoChat("msg-ia", "No recibí confirmación del servidor. Revisá la conexión; dejé el texto en el campo para que puedas reenviarlo si no aparece.");
             return;
         }
         if(ack && ack.error) {
             if(inputIA && !inputIA.value) inputIA.value = msg;
-            if(ack.datos_sensibles) {
-                mostrarAvisoSensible("msg-ia", ack.error);
-                const ty = document.getElementById("typing-ia"); if(ty) ty.style.display = "none";  // no se envió: la IA no está pensando
-            }
-            else pintar(document.getElementById("chat-ia"), "Sistema", ack.error);
+            if(ack.datos_sensibles) mostrarAvisoSensible("msg-ia", ack.error);
+            else mostrarAvisoChat("msg-ia", ack.error, ack.motivo);
+            if(ack.motivo !== "ia_ocupada") ocultarEscribiendoIA();  // no se envió: la IA no está pensando
         }
     });
     inputIA.value = ""; inputIA.focus();
@@ -174,6 +189,27 @@ function enviarGrupal() {
     inputGrupal.value = ""; inputGrupal.focus();
 }
 
+// Borrador de la entrega: las recargas (fuentes, declaración, asignación de pares) no borran lo escrito.
+// Queda solo en esta pestaña (sessionStorage) y se descarta al guardar la entrega.
+const borradorEntrega = (() => {
+    const ctx = window.chatStudentContext || {};
+    let marca = 0; for (const c of String(ctx.user || "")) marca = (marca * 31 + c.charCodeAt(0)) >>> 0;
+    const clave = `entrega:${marca.toString(36)}:${ctx.session_id}:${ctx.caso_id}`;
+    const usar = f => { try { return f(window.sessionStorage); } catch(e) { return null; } };
+    return {
+        leer: () => usar(s => s.getItem(clave)),
+        guardar: v => usar(s => s.setItem(clave, v)),
+        borrar: () => usar(s => s.removeItem(clave)),
+    };
+})();
+(() => {
+    const campo = document.getElementById("texto-entrega");
+    if(!campo || campo.readOnly || campo.disabled) return;
+    const guardado = borradorEntrega.leer();
+    if(guardado !== null) campo.value = guardado;
+    campo.addEventListener("input", () => borradorEntrega.guardar(campo.value));
+})();
+
 window.enviarEntrega = async function() {
     const textarea = document.getElementById("texto-entrega");
     const btn = document.getElementById("btn-entregar");
@@ -189,8 +225,13 @@ window.enviarEntrega = async function() {
     const labelDefault = btn.dataset.defaultLabel || btn.innerText || "📤 Enviar Trabajo Final";
     btn.innerText = "⏳ Guardando entrega..."; btn.disabled = true;
     try {
-        const res = await fetch("/api/alumno/entregar", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({texto}) });
-        if(res.ok) { alert("Entrega guardada correctamente."); location.reload(); }
+        // Reintentar el mismo texto conserva la clave si se perdió la respuesta.
+        if(btn._entregaTexto !== texto || !btn._entregaId) {
+            btn._entregaTexto = texto;
+            btn._entregaId = crypto.randomUUID();
+        }
+        const res = await fetch("/api/alumno/entregar", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({texto, submission_id: btn._entregaId}) });
+        if(res.ok) { borradorEntrega.borrar(); alert("Entrega guardada correctamente."); location.reload(); }
         else { const data = await res.json().catch(() => ({})); alert(data.error || "Error al guardar la entrega. Intente nuevamente."); btn.disabled = false; btn.innerText = labelDefault; }
     } catch(e) { alert("Error de red al guardar la entrega."); btn.disabled = false; btn.innerText = labelDefault; }
 }
@@ -561,17 +602,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     cargarFeedbackPiloto();
 });
 
-socket.on("connect", () => { const b = document.getElementById("btn-ia"); if(b) b.disabled = false; });
-socket.on("disconnect", () => { const b = document.getElementById("btn-ia"); if(b) b.disabled = true; pintar(document.getElementById("chat-ia"), "Sistema", "Se perdió la conexión con la plataforma. Cuando vuelva la conexión podés seguir escribiendo."); });
-function studentChatEvent(data) {
+socket.on("connect", () => { const b = document.getElementById("btn-ia"); if(b) b.disabled = false; ocultarAvisoChat("msg-ia", "conexion"); });
+socket.on("disconnect", () => { const b = document.getElementById("btn-ia"); if(b) b.disabled = true; ocultarEscribiendoIA(); mostrarAvisoChat("msg-ia", "Se perdió la conexión con la plataforma. Cuando vuelva la conexión podés seguir escribiendo.", "conexion"); });
+function studentChatEvent(data, avisar) {
     const c = window.chatStudentContext;
     if (!c || Number(data?.caso_id) !== Number(c.caso_id) || Number(data?.session_id) !== Number(c.session_id)) return;
     if (data.alumno_id && data.alumno_id.toLowerCase() !== c.user.toLowerCase()) return;
-    if (data.from === 'Sistema') pintar(document.getElementById('chat-ia'), data.from, data.msg);
-    else window.syncIndividualChats?.();
+    if (data.from === 'Sistema' && !data.guardado) return avisar(data.msg);
+    if (data.from === 'IA') ocultarAvisoChat("msg-ia", "ia_ocupada");
+    window.syncIndividualChats?.();
 }
-socket.on("chat_docente_update", studentChatEvent);
-socket.on("chat_ia_update", studentChatEvent);
+// Por el canal docente llega la confirmación de la coevaluación, que ya tiene su propio cartel.
+socket.on("chat_docente_update", data => studentChatEvent(data, texto => pintar(document.getElementById('chat-ia'), 'Sistema', texto)));
+socket.on("chat_ia_update", data => studentChatEvent(data, texto => { ocultarEscribiendoIA(); mostrarAvisoChat("msg-ia", texto); }));
 socket.on("mensaje_grupal_borrado", data => { document.getElementById("msg-grupal-" + data.id)?.remove(); });
 socket.on("chat_grupal_update", data => { pintarGrupal(document.getElementById("chat-grupal"), data.id, data.from + (data.rol === 'docente' ? ' 🧑‍🏫' : ''), data.msg); });
 socket.on("nueva_asignacion", (data) => { alert("🔔 Se te asignó un compañero para evaluar."); location.reload(); });

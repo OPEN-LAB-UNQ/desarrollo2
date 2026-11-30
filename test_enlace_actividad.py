@@ -3,6 +3,7 @@
 Caso real (16/10/2026): el docente de una actividad necesitaba invitar a sus estudiantes con un enlace. Sin él,
 quien olvidaba escribir el código caía en el caso por defecto para estudiantes nuevos, que es otra actividad.
 """
+from testing_utils import same_origin_client
 import json
 import os
 import tempfile
@@ -74,7 +75,7 @@ class EnlaceActividadTests(unittest.TestCase):
                 "SELECT session_id FROM estado_alumnos WHERE lower(alumno_id)=?", (correo,)).fetchall()]
 
     def test_pagina_de_invitacion(self):
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         r = cliente.get(f"/unirse/{CODIGO}")
         self.assertEqual(r.status_code, 200)
         pagina = r.get_data(as_text=True)
@@ -84,12 +85,12 @@ class EnlaceActividadTests(unittest.TestCase):
         self.assertEqual(cliente.get("/unirse/D2-NADA-0000").status_code, 404)
 
     def test_el_ingreso_completa_el_codigo_del_enlace(self):
-        pagina = A.app.test_client().get(f"/latam?codigo={CODIGO}").get_data(as_text=True)
+        pagina = same_origin_client(A.app).get(f"/latam?codigo={CODIGO}").get_data(as_text=True)
         self.assertIn(f'value="{CODIGO}"', pagina)
 
     def test_cuenta_nueva_queda_en_la_actividad_aunque_ingrese_desde_otro_dispositivo(self):
         correo = "nueva.estudiante@ejemplo.edu"
-        celular = A.app.test_client()
+        celular = same_origin_client(A.app)
         datos = self._privacidad(celular, f"/cuenta/acceso?codigo={CODIGO}")
         with patch.object(email_access, "send_link") as enviar:
             r = celular.post("/cuenta/acceso", data=dict(datos, username=correo, rol="alumno", codigo_acceso=CODIGO))
@@ -101,7 +102,7 @@ class EnlaceActividadTests(unittest.TestCase):
             c.execute("UPDATE auth_accounts SET password_hash=?, must_change=0 WHERE email=?",
                       (account_auth.password_hash(CLAVE), correo))
         # Ingresa desde otra computadora, sin escribir el código.
-        computadora = A.app.test_client()
+        computadora = same_origin_client(A.app)
         datos = self._privacidad(computadora, "/latam")
         r = computadora.post("/latam", data=dict(datos, username=correo, rol="alumno", password=CLAVE, codigo_acceso=""))
         self.assertEqual(r.status_code, 302, r.get_data(as_text=True)[:200])
@@ -113,7 +114,7 @@ class EnlaceActividadTests(unittest.TestCase):
         with A.DBConn() as c:
             account_auth.provision(c, correo, "alumno", account_auth.password_hash(CLAVE))
             c.execute("UPDATE auth_accounts SET must_change=0 WHERE email=?", (correo,))
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         datos = self._privacidad(cliente, "/latam")
         self.assertEqual(cliente.post("/latam", data=dict(datos, username=correo, rol="alumno", password=CLAVE)).status_code, 302)
         self.assertEqual(self._asignacion(correo), [self.por_defecto])
@@ -121,7 +122,7 @@ class EnlaceActividadTests(unittest.TestCase):
     def test_sin_invitacion_un_correo_desconocido_no_se_guarda_ni_recibe_nada(self):
         # Caso real (06/11/2026): bots daban de alta correos ajenos y la casilla del proyecto les escribía.
         correo = "desconocido@ejemplo.edu"
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         pagina = cliente.get("/cuenta/acceso").get_data(as_text=True)
         self.assertIn('name="sitio_web"', pagina)
         self.assertIn("enlace de invitación", pagina)
@@ -136,7 +137,7 @@ class EnlaceActividadTests(unittest.TestCase):
         self.assertEqual(public_readiness.codigo_pendiente(correo), "")
 
     def test_codigo_invalido_no_se_guarda(self):
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         datos = self._privacidad(cliente, "/cuenta/acceso?codigo=D2-NADA-0000")
         with patch.object(email_access, "send_link") as enviar:
             r = cliente.post("/cuenta/acceso", data=dict(datos, username="otra@ejemplo.edu", rol="alumno", codigo_acceso="D2-NADA-0000"))

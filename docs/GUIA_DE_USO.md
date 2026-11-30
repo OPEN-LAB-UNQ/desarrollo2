@@ -2,7 +2,7 @@
 
 Recorrido del docente y del estudiante. Las capturas son de una instalación de prueba, con un caso y cuentas ficticias.
 
-Desarrollo2 se usa junto con el aula virtual. **La nota la pone siempre el docente**: la IA acompaña el diálogo, no califica, y puede equivocarse.
+Desarrollo2 se usa junto con el aula virtual. **La nota la pone siempre el docente**: la IA acompaña el diálogo, no pone notas y puede equivocarse.
 
 - [Recorrido docente](#recorrido-docente)
 - [Recorrido del estudiante](#recorrido-del-estudiante)
@@ -27,7 +27,7 @@ Se cambia cuando quieras desde el encabezado. Si participás en más de una acti
 ![Pestaña Administración: banco de casos](capturas/docente-2-administracion.png)
 
 1. **Caso:** título, descripción, consigna, preguntas guía, instrucciones para la IA y rúbrica. Guardalo y usalo en la actividad. Si una instrucción dice «Actuá como…», la IA responde desde ese personaje.
-2. **Rúbrica:** escribí un criterio por línea, como `- Nombre: descripción` (al menos tres). Para que pesen distinto: `- Nombre (peso 15): descripción`.
+2. **Rúbrica:** escribí un criterio por línea, como `- Nombre: descripción` (al menos tres). Para que pesen distinto: `- Nombre (peso 15): descripción`. También podés armarla con el editor de criterios y pesos.
 3. **Estrategia** (vista avanzada): cómo empieza la actividad, objetivos, reglas de la IA y comprobaciones posteriores.
 4. **Bibliografía de marco:** subí textos en PDF, Word o texto plano. La IA usa fragmentos relacionados; el estudiante ve título y autor.
 5. **Docentes de la actividad:** sumá codocentes que ya tengan cuenta.
@@ -47,12 +47,12 @@ Muestra una tarjeta por estudiante, primero quien escribió más recientemente. 
 - **Diagnóstico:** registro del recorrido y evidencias que dejó.
 - **Entrega:** la producción final.
 - **Pares:** las revisiones entre estudiantes, si las asignaste.
-- **Evaluación:** puntajes por criterio, devolución y observaciones.
+- **Evaluación:** un cuadro con cada criterio, su evidencia, el peso y el puntaje; devolución y observaciones.
 - **PDF:** descarga del recorrido.
 
 Si la actividad usa el módulo optativo «docente como IA», podés responder en el lugar de la IA; el estudiante recibe el aviso de que eso puede ocurrir y después se le muestra qué respuestas fueron tuyas.
 
-El análisis del recorrido con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) aparece solo si quien instaló lo habilitó. Son sugerencias para revisar, sin nota.
+El análisis del recorrido con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) aparece solo si quien instaló lo habilitó. Son sugerencias para revisar. Si además activás el puntaje sugerido por la IA en **Estrategia pedagógica** (apagado por defecto), la IA propone un puntaje por criterio a partir de pasajes del registro; no completa nada, el estudiante recibe el aviso y la nota la ponés vos. Puede equivocarse, también al citar y al sumar.
 
 ### 5. Evaluar
 

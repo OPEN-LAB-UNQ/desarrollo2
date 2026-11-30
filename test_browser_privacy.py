@@ -59,7 +59,7 @@ class LocalResourcesTests(unittest.TestCase):
     def test_downloaded_assets_match_manifest(self):
         folder=ROOT/'static/vendor'
         manifest=json.loads((folder/'manifest.json').read_text())
-        self.assertEqual(len(manifest),16)
+        self.assertEqual(len(manifest),18)
         for entry in manifest:
             data=(folder/entry['file']).read_bytes()
             self.assertEqual(hashlib.sha256(data).hexdigest(),entry['sha256'])

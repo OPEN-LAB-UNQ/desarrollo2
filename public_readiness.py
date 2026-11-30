@@ -1,5 +1,6 @@
 import re
 import secrets
+from contextlib import nullcontext
 from datetime import datetime
 
 from db import DBConn, ahora
@@ -123,16 +124,18 @@ def save_access_config(session_id, enabled=False, code="", expires="", max_parti
     return get_access_config(sid)
 
 
-def validate_access_code(code):
+def validate_access_code(code, alumno_id=None, conn=None):
     clean = normalize_code(code)
     if not clean:
         return None, "Necesitás el código de actividad indicado por el equipo docente."
-    with DBConn() as conn:
+    supplied = conn is not None
+    with (nullcontext(conn) if supplied else DBConn()) as conn:
+        lock = ' FOR UPDATE' if supplied and hasattr(conn, '_conn') else ''
         row = conn.execute("""
             SELECT id, titulo, caso_id, codigo_expira_en, codigo_max_participantes
             FROM sesiones_actividad
             WHERE upper(codigo_acceso)=? AND codigo_habilitado=1 LIMIT 1
-        """, (clean,)).fetchone()
+        """ + lock, (clean,)).fetchone()
         if not row:
             return None, "El código de actividad no es válido o no está habilitado."
         data = dict(row)
@@ -144,7 +147,10 @@ def validate_access_code(code):
             except ValueError:
                 return None, "El código de actividad requiere revisión docente."
         maximum = int(data.get("codigo_max_participantes") or 0)
-        if maximum:
+        already = alumno_id and conn.execute(
+            'SELECT 1 FROM estado_alumnos WHERE lower(alumno_id)=lower(?) AND session_id=? AND caso_id=?',
+            (alumno_id, data['id'], data['caso_id'])).fetchone()
+        if maximum and not already:
             count = conn.execute(
                 "SELECT COUNT(DISTINCT lower(trim(alumno_id))) FROM estado_alumnos WHERE session_id=?",
                 (data["id"],),
@@ -152,6 +158,29 @@ def validate_access_code(code):
             if count >= maximum:
                 return None, "La actividad alcanzó el cupo configurado. Consultá al equipo docente."
     data["codigo"] = clean
+    return data, None
+
+
+def join_activity_by_code(alumno_id, code):
+    """Alta idempotente en una actividad, sin sustituir recorridos de otros cursos."""
+    user = str(alumno_id).strip().lower()
+    with DBConn() as conn:
+        if not hasattr(conn, '_conn'):
+            conn.execute('BEGIN IMMEDIATE')
+        data, error = validate_access_code(code, alumno_id=user, conn=conn)
+        if error:
+            return None, error
+        case = conn.execute('SELECT titulo FROM casos WHERE id=? AND activo=1', (data['caso_id'],)).fetchone()
+        if not case:
+            return None, 'La actividad no tiene un caso disponible. Consultá al equipo docente.'
+        conn.execute('INSERT INTO estado_alumnos(alumno_id,caso_id,session_id,congelado) VALUES(?,?,?,0) '
+                     'ON CONFLICT(alumno_id,caso_id,session_id) DO NOTHING', (user,data['caso_id'],data['id']))
+        conn.execute('UPDATE alumnos_visibilidad SET oculto=0 WHERE lower(alumno_id)=? AND caso_id=? AND session_id=?',
+                     (user,data['caso_id'],data['id']))
+        conn.execute('INSERT INTO accesos_por_codigo(alumno_id,session_id,codigo,t) VALUES(?,?,?,?) '
+                     'ON CONFLICT(alumno_id,session_id) DO UPDATE SET codigo=excluded.codigo,t=excluded.t',
+                     (user,data['id'],data['codigo'],ahora()))
+        data['caso_titulo'] = case['titulo']
     return data, None
 
 

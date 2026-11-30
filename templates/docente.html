@@ -2,13 +2,15 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Panel Docente</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=a11y-20261121">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=sugiere-20261129">
     <script src="{{ url_for('static',filename='vendor/socket.io-4.7.2.min.js') }}"></script>
     <script src="{{ url_for('static',filename='vendor/marked-15.0.12.min.js') }}"></script>
     <script src="{{ url_for('static',filename='vendor/purify-3.5.0.min.js') }}"></script>
     <script src="{{ url_for('static',filename='vendor/chart-4.5.1.umd.js') }}"></script>
-    <script src="{{ url_for('static',filename='vendor/html2pdf-0.10.1.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static',filename='vendor/html2canvas-1.4.1.min.js') }}"></script>
+    <script src="{{ url_for('static',filename='vendor/jspdf-4.2.1.umd.min.js') }}"></script>
   <style>
     body.vista-basica .solo-avanzado { display: none !important; }
     .vista-panel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -20,6 +22,23 @@
     .vista-comparacion section { border: 1px solid var(--border); border-radius: 10px; padding: .9rem 1rem; }
     .vista-comparacion h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
     .vista-comparacion ul { margin: .3rem 0 .8rem; padding-left: 18px; font-size: .92rem; }
+    /* Celular: las filas con anchos mínimos de computadora pasan a ocupar solo el ancho disponible. */
+    @media (max-width: 640px) {
+      .fila-seleccion { min-width: 0 !important; flex-basis: 100% !important; flex-wrap: wrap; }
+      .fila-seleccion label { flex-basis: 100%; }
+      .fila-seleccion input, .fila-seleccion select { min-width: 0 !important; flex: 1; }
+      .banco-acciones { grid-template-columns: 1fr !important; }
+      .banco-acciones form { flex-wrap: wrap; }
+      .banco-acciones select { flex-basis: 100% !important; }
+      .banco-acciones form:first-child button { width: 100%; }
+      #ficha-alumno-nav > div:first-child > div, #titulo-reporte { min-width: 0; overflow-wrap: anywhere; }
+      #panel-chats, .comunicacion-2col { grid-template-columns: minmax(0, 1fr) !important; }
+      .comunicacion-2col input[type="file"] { max-width: 100%; }
+      .caso-guardar, .caso-guardar > div { flex-wrap: wrap; gap: 10px; }
+      #tabla-limpieza-v5 { overflow-x: auto; }
+      .lista-selector { flex-wrap: wrap; max-width: 100%; }
+      .lista-selector select { max-width: 100%; }
+    }
   </style>
 </head>
 <body class="ux-aula-v2 vista-{{ vista_panel }}">
@@ -80,6 +99,7 @@
 
     <nav class="quick-nav">
         <button class="quick-card tab-btn activo" data-tab="tablero" onclick="abrirPestana(event, 'tablero')"><span class="icon">📊</span> Tablero General</button>
+        <button class="quick-card tab-btn" data-tab="lista" onclick="abrirPestana(event, 'lista')"><span class="icon">📋</span> Lista del curso</button>
         <button class="quick-card tab-btn" data-tab="supervision" onclick="abrirPestana(event, 'supervision')"><span class="icon">🧑‍🎓</span> Supervisión Individual</button>
         <button class="quick-card tab-btn" data-tab="aula" onclick="abrirPestana(event, 'aula')"><span class="icon">🌐</span> Aula y Pares</button>
         <button class="quick-card tab-btn" data-tab="admin" onclick="abrirPestana(event, 'admin')"><span class="icon">⚙️</span> Administración</button>
@@ -138,7 +158,7 @@
                 <div><div class="badge ia">Indicadores EDID</div><h3 style="margin:8px 0 0;">Cobertura del proceso de aprendizaje</h3></div>
                 <button type="button" class="ghost" onclick="cargarMetricasEDID()">Actualizar indicadores</button>
             </div>
-            <p class="text-muted">Muestran qué evidencias fueron registradas; no equivalen por sí solas a una medición de impacto.</p>
+            <p class="text-muted">Muestran registros del recorrido que requieren interpretación pedagógica; no equivalen por sí solos a evidencias de aprendizaje ni a una medición de impacto.</p>
             <div id="metricas-edid"><em class="text-muted">Cargando indicadores...</em></div>
         </div>
 
@@ -163,25 +183,33 @@
         </div>
     </div>
 
+    <div id="pestana-lista" class="pestana">
+        <h2 class="section-title">📋 Lista del curso por criterios</h2>
+        <div class="box" style="border-color: var(--primary);">
+            <p class="text-muted" style="margin-top:0;">{% if analisis_estudiante_activo %}Elegí qué querés mirar y prepará las evidencias: la IA señala citas del recorrido y qué conviene comprobar, y puede equivocarse. No califica: la única nota es la que pongas vos. {% endif %}Los estudiantes aparecen sin orden de mérito.</p>
+            <div id="lista-curso" aria-live="polite"><em class="text-muted">Cargando…</em></div>
+        </div>
+    </div>
+
     <div id="pestana-supervision" class="pestana">
         <h2 class="section-title">🧑‍🎓 Supervisión Individual y Trazabilidad</h2>
         <div class="box" style="border-color: var(--primary);">
             <div style="background: var(--bg-chat); padding: 15px; border-radius: var(--radius-md); border: 1px solid var(--border); margin-bottom: 15px;">
                 <div style="display: flex; flex-wrap: wrap; gap: 15px; justify-content: space-between; align-items: center;">
-                    <div style="display: flex; gap: 10px; align-items: center; flex: 1; min-width: 360px;">
+                    <div class="fila-seleccion" style="display: flex; gap: 10px; align-items: center; flex: 1; min-width: 360px;">
                         <label for="alumno-select"><strong>Estudiante:</strong></label>
-                        <select id="alumno-select" style="max-width: 300px;">
+                        <select id="alumno-select" style="max-width: 300px;"{% if alumno_inicial %} data-inicial="{{ alumno_inicial }}" data-inicial-sesion="{{ sesion_activa.id }}"{% endif %}>
                             <option value="">Selecciona alumno...</option>
                         </select>
                         <button type="button" onclick="cargarAlumnos()" class="ghost" title="Actualizar estudiantes">🔄</button>
                     </div>
-                    <div style="display: flex; gap: 8px; align-items: center; flex: 1; min-width: 360px;">
+                    <div class="fila-seleccion" style="display: flex; gap: 8px; align-items: center; flex: 1; min-width: 360px;">
                         <label for="buscar-alumno-correo"><strong>Buscar:</strong></label>
                         <input type="search" id="buscar-alumno-correo" list="alumnos-correo-list" placeholder="correo del estudiante..." autocomplete="off" style="min-width: 220px; flex: 1;">
                         <datalist id="alumnos-correo-list"></datalist>
                         <button type="button" onclick="buscarAlumnoPorCorreo()" class="secondary" title="Abrir estudiante">🔎</button>
                     </div>
-                    <div style="display: flex; gap: 10px; align-items:center; flex: 2 1 520px; min-width: 420px;">
+                    <div class="fila-seleccion" style="display: flex; gap: 10px; align-items:center; flex: 2 1 520px; min-width: 420px;">
                         <label for="caso-alumno-select" style="white-space: nowrap;"><strong>Caso:</strong></label>
                         <select id="caso-alumno-select" style="width: 100%; min-width: 360px; max-width: none;" disabled>
                             <option value="">Seleccioná un estudiante...</option>
@@ -190,14 +218,10 @@
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                         <button type="button" onclick="toggleCongelar()" class="ghost" id="btn-congelar" style="color: var(--danger); border-color: var(--danger);">🧊 Pausar IA</button>
                         <button type="button" onclick="generarPDF()" class="ghost" id="btn-pdf" style="display:none; color: #6c5ce7; border-color: #6c5ce7;">📄 PDF</button>
-                        <button type="button" id="btn-borrar-alumno" onclick="borrarAlumnoSeleccionadoDesdeBoton(event)" style="display:none; background: var(--danger);">🧹 Borrar alumno</button>
+                        {% if puede_vaciar %}<button type="button" id="btn-borrar-alumno" onclick="borrarAlumnoSeleccionadoDesdeBoton(event)" style="display:none; background: var(--danger);">🧹 Borrar alumno</button>{% endif %}
                     </div>
                 </div>
 
-{% if analisis_estudiante_activo %}                <div style="display: flex; gap: 10px; align-items: center; margin-top: 15px;">
-                    <input aria-label="Foco del análisis" type="text" id="analisis-foco" placeholder="🎯 Foco del análisis (ej: riesgos, actitud...)" style="flex: 1;">
-                    <button type="button" onclick="analizarAlumno()" class="secondary" id="btn-analizar">✨ Analizar Historial</button>
-                </div>{% else %}<p class="text-muted" style="margin-top:15px;">El análisis con IA del recorrido de cada estudiante está desactivado en esta instalación.</p>{% endif %}
             </div>
 
             <div class="box trabajos-colapsable cerrado" id="trabajos-colapsable" style="border-color: var(--ia); background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 70%);">
@@ -227,21 +251,46 @@
                         <button type="button" class="ghost" onclick="copiarEnlaceSeguimiento()">🔗 Copiar enlace</button>
                     </div>
                     <div id="ficha-estado-grid" class="resumen-grid-v3" style="margin-top:12px;"></div>
-                    <div class="quick-nav ficha-links" style="margin-top:12px;">
-                        <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-chats')">💬 Interacción</button>
-                        <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-analisis')">🧠 Diagnóstico</button>
-{% if analisis_estudiante_activo %}                        <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-juicio')">⚖️ Juicio docente</button>{% endif %}
-                        <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-entrega-final')">📤 Entrega</button>
-                        <button type="button" class="quick-card" onclick="irASeccionAlumno('chat-pares')">🤝 Pares</button>
-                        <button type="button" class="quick-card" onclick="irASeccionAlumno('panel-evaluacion-docente')">🧾 Evaluación</button>
+                    <div class="ficha-tabs" role="group" aria-label="Partes de la ficha" data-fuera-del-boletin>
+                        <button type="button" data-ficha="interaccion" aria-pressed="false" onclick="irASeccionAlumno('panel-chats')">💬 Interacción</button>
+                        <button type="button" data-ficha="diagnostico" aria-pressed="false" onclick="irASeccionAlumno('panel-analisis')">🧠 Diagnóstico</button>
+{% if analisis_estudiante_activo %}                        <button type="button" data-ficha="juicio" aria-pressed="false" onclick="irASeccionAlumno('panel-juicio')">⚖️ Juicio docente</button>{% endif %}
+                        <button type="button" data-ficha="entrega" aria-pressed="false" onclick="irASeccionAlumno('panel-entrega-final')">📤 Entrega</button>
+                        <button type="button" data-ficha="pares" aria-pressed="false" class="solo-avanzado" onclick="irASeccionAlumno('chat-pares')">🤝 Pares</button>
+                        <button type="button" data-ficha="registros" aria-pressed="false" class="solo-avanzado" onclick="irASeccionAlumno('panel-eventos')">📋 Registros</button>
+                        <button type="button" data-ficha="evaluacion" aria-pressed="false" onclick="irASeccionAlumno('panel-evaluacion-docente')">🧾 Evaluación</button>
                     </div>
                 </div>
 
                 <h2 id="titulo-reporte" style="display:none; text-align:center;">Reporte Pedagógico</h2>
 
+                <p id="ficha-sin-alumno" class="text-muted" data-fuera-del-boletin>Elegí un estudiante para ver su ficha.</p>
+
+                <section class="ficha-seccion" data-seccion="interaccion">
                 <h3 class="flujo-docente-titulo">1. Interacción con el estudiante</h3>
                 <div id="punto-partida-docente" class="box punto-partida-docente" style="display:none; border-color: var(--primary);"></div>
-<div class="comunicacion-2col" id="panel-chats" style="display: none; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+<div class="comunicacion-2col" id="panel-chats" style="display: none;">
+                    <div class="box" style="border-color: var(--ia);">
+                        <h3 style="color: var(--ia); margin-top: 0;">🤖 Recorrido de aprendizaje: Alumno ↔ IA</h3>
+                        <p class="text-muted" style="font-size:.85rem;">Estos registros requieren interpretación pedagógica. Las dudas, contradicciones y revisiones pueden orientar tu intervención y la enseñanza.</p>
+                        <div id="chat-ia" class="chat-box"></div>
+                        <details id="como-ia-detalle" class="como-ia-detalle" data-fuera-del-boletin>
+                            <summary>🎭 Responder como IA</summary>
+                        <div id="como-ia-config" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; font-size:.85rem;">
+                            <label style="display:flex; gap:6px; align-items:center; margin:0;">
+                                <input type="checkbox" id="como-ia-activo" onchange="guardarComoIA({activo: this.checked})"{% if not modulos.docente_como_ia %} disabled{% endif %}>
+                                Responder como IA en esta actividad
+                            </label>
+                            <button type="button" class="ghost" id="btn-como-ia-revelar" onclick="revelarComoIA()" style="font-size:.8rem;">Blanquear: mostrar qué respuestas fueron mías</button>
+{% if not modulos.docente_como_ia %}                            <small class="text-muted" style="flex-basis:100%;">Responder como IA está apagado en esta instalación.</small>
+{% endif %}                            <small class="text-muted" id="como-ia-estado" style="flex-basis:100%;">Apagado. Al prenderlo, cada estudiante de la actividad ve un aviso de que podés responder en lugar de la IA, sin saber cuándo.</small>
+                        </div>
+                        <div class="chat-inputs" id="como-ia-inputs" style="display:none;">
+                            <input aria-label="Escribir como si fueras la IA" id="msg-dios" type="text" placeholder="🎭 Escribí como IA...">
+                            <button type="button" class="secondary" onclick="sendModoDios()">Enviar</button>
+                        </div>
+                        </details>
+                    </div>
                     <div class="box" style="border-color: var(--docente);">
                         <h3 style="color: var(--docente); margin-top: 0;">🧑‍🏫 Chat Docente</h3>
                         <div id="chat-docente" class="chat-box"></div>
@@ -250,29 +299,17 @@
                             <button type="button" class="warning" onclick="sendDocente()">Enviar</button>
                         </div>
                     </div>
-                    <div class="box" style="border-color: var(--ia);">
-                        <h3 style="color: var(--ia); margin-top: 0;">🤖 Monitor: Alumno ↔ IA</h3>
-                        <div id="chat-ia" class="chat-box"></div>
-                        <div id="como-ia-config" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; font-size:.85rem;">
-                            <label style="display:flex; gap:6px; align-items:center; margin:0;">
-                                <input type="checkbox" id="como-ia-activo" onchange="guardarComoIA({activo: this.checked})">
-                                Responder como IA en esta actividad
-                            </label>
-                            <button type="button" class="ghost" id="btn-como-ia-revelar" onclick="revelarComoIA()" style="font-size:.8rem;">Blanquear: mostrar qué respuestas fueron mías</button>
-                            <small class="text-muted" id="como-ia-estado" style="flex-basis:100%;">Apagado. Al prenderlo, cada estudiante de la actividad ve un aviso de que podés responder en lugar de la IA, sin saber cuándo.</small>
-                        </div>
-                        <div class="chat-inputs" id="como-ia-inputs" style="display:none;">
-                            <input aria-label="Escribir como si fueras la IA" id="msg-dios" type="text" placeholder="🎭 Escribí como IA...">
-                            <button type="button" class="secondary" onclick="sendModoDios()">Enviar</button>
-                        </div>
-                    </div>
+                </div>
+                </section>
+
+                <section class="ficha-seccion solo-avanzado" data-seccion="pares">
                     <div class="box solo-avanzado" style="border-color: var(--success);">
                         <h3 style="color: var(--success); margin-top: 0;">📋 Rúbricas de Pares</h3>
                         <div id="chat-pares" class="chat-box"></div>
                         <div id="panel-evaluacion-coeval" style="display:none; margin-top:12px; border-top:1px solid var(--border); padding-top:12px;">
                             <h4 style="margin:0 0 8px 0; color:var(--success);">Evaluar cómo este estudiante coevaluó</h4>
                             <div id="coeval-enviada-preview" class="alert info" style="margin-bottom:10px;"></div>
-                            <div class="resumen-grid-v3" style="margin-top:0;">
+                            <div class="eval-filas">
                                 <label>Pertinencia <input type="number" min="0" max="5" id="coeval-pertinencia" value="0"></label>
                                 <label>Fundamentación <input type="number" min="0" max="5" id="coeval-fundamentacion" value="0"></label>
                                 <label>Tono <input type="number" min="0" max="5" id="coeval-tono" value="0"></label>
@@ -281,8 +318,8 @@
                             <div style="font-weight:800; color:var(--success); margin:8px 0;">Nota coevaluación: <span id="coeval-total">0</span> / 10</div>
                             <label style="font-weight:600;">Devolución sobre su coevaluación</label>
                             <textarea aria-label="Devolución sobre su coevaluación" id="coeval-devolucion" rows="3" style="margin:6px 0 10px 0;" placeholder="Qué hizo bien al evaluar y qué podría mejorar al dar feedback."></textarea>
-                            <label style="font-weight:600;">Notas internas</label>
-                            <textarea aria-label="Notas internas de la coevaluación" id="coeval-observaciones" rows="2" style="margin:6px 0 10px 0;"></textarea>
+                            <label style="font-weight:600;" data-fuera-del-boletin>Notas internas</label>
+                            <textarea aria-label="Notas internas de la coevaluación" id="coeval-observaciones" data-fuera-del-boletin rows="2" style="margin:6px 0 10px 0;"></textarea>
                             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                                 <button type="button" onclick="guardarEvaluacionCoevalDocente('borrador')" class="ghost">💾 Guardar borrador</button>
                                 <button type="button" onclick="guardarEvaluacionCoevalDocente('cerrada')" style="background:var(--success);">✅ Cerrar evaluación de coevaluación</button>
@@ -290,26 +327,43 @@
                             <div id="coeval-estado-docente" class="text-muted" style="margin-top:8px;"></div>
                         </div>
                     </div>
-                </div>
+                </section>
 
+                <section class="ficha-seccion" data-seccion="diagnostico">
                 <h3 class="flujo-docente-titulo">2. Diagnóstico y preguntas para intervenir</h3>
+                <div data-fuera-del-boletin>
+<p class="text-muted evid-nota">El análisis lee el diálogo con la IA y las etapas registradas; no lee la entrega final.</p>
+{% if analisis_estudiante_activo %}                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
+                    <input aria-label="Foco del análisis" type="text" id="analisis-foco" placeholder="🎯 Foco del análisis (ej: riesgos, actitud...)" style="flex: 1;">
+                    <button type="button" onclick="analizarAlumno()" class="secondary" id="btn-analizar">✨ Analizar Historial</button>
+                </div>{% else %}<p class="text-muted" style="margin-top:15px;">El análisis con IA del recorrido de cada estudiante está desactivado en esta instalación.</p>{% endif %}
+                </div>
 <div id="panel-analisis" style="display: none; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px;">
                     <h3 style="color: var(--docente);">🧠 Lectura pedagógica para revisión docente</h3>
                     <div id="analisis-contenido"></div>
                 </div>
+                </section>
 
-{% if analisis_estudiante_activo %}<div id="panel-juicio" style="display: none; border: 1px solid #6c5ce7; border-radius: var(--radius-sm, 8px); padding: 12px 14px; margin-bottom: 15px; background: #faf9ff;">
+{% if analisis_estudiante_activo %}                <section class="ficha-seccion" data-seccion="juicio" data-fuera-del-boletin>
+<div id="panel-juicio" style="display: none; border: 1px solid #6c5ce7; border-radius: var(--radius-sm, 8px); padding: 12px 14px; margin-bottom: 15px; background: #faf9ff;">
                     <h3 style="color: #4b3fb8; margin: 0 0 4px 0;">⚖️ Juicio docente: conversar con la IA sobre este recorrido</h3>
-                    <p class="text-muted" style="font-size:.85rem; margin:0 0 10px 0;">La IA tiene delante el caso, la rúbrica, las evidencias, el diálogo (completo, salvo en recorridos muy largos, y entonces lo avisa), la entrega y, si existe, la reconstrucción de Rebuild. Sirve para examinar evidencias y contrastar tu lectura; no pone nota ni reemplaza tu criterio. Se filtran identificadores y el diálogo queda registrado para el equipo docente de la actividad.</p>
+                    <p class="text-muted" style="font-size:.85rem; margin:0 0 10px 0;">La IA tiene delante el caso, la rúbrica, las evidencias, el diálogo (completo, salvo en recorridos muy largos, y entonces lo avisa), la entrega y, si existe, la reconstrucción de Rebuild. Sirve para examinar evidencias y contrastar tu lectura; se le indica que no ponga nota y no reemplaza tu criterio. Se filtran identificadores reconocibles, sin garantizar anonimato, y el diálogo queda registrado para el equipo docente de la actividad.</p>
                     <div id="juicio-mensajes" style="display:flex; flex-direction:column; gap:8px; max-height: 420px; overflow:auto;"></div>
+                    <div id="juicio-sugeridas" class="juicio-sugeridas" style="display:none;">
+                        <strong>Preguntas sugeridas</strong>
+                        <div class="juicio-botones"></div>
+                        <select id="juicio-criterio" aria-label="Preguntar por un criterio"><option value="">Preguntar por un criterio…</option></select>
+                    </div>
                     <div style="display:flex; gap:10px; align-items:flex-start; margin-top:10px;">
                         <textarea aria-label="Tu mensaje para la IA sobre este estudiante" id="juicio-input" rows="2" placeholder="Ej.: ¿Qué evidencia hay de que contrastó fuentes? ¿Mi lectura de la entrega se sostiene con el diálogo?" style="flex:1;"></textarea>
                         <button type="button" id="btn-juicio" onclick="enviarJuicio()">Preguntar</button>
                     </div>
                     <div style="margin-top:6px;"><button type="button" class="ghost" onclick="reiniciarJuicio()" style="font-size:.85rem;">Empezar de nuevo</button></div>
-                </div>{% endif %}
+                </div>
+                </section>{% endif %}
 
-                <h3 class="flujo-docente-titulo">3. Evidencias del proceso</h3>
+                <section class="ficha-seccion solo-avanzado" data-seccion="registros">
+                <h3 class="flujo-docente-titulo">3. Registros para interpretar</h3>
 <div id="panel-grafico" class="solo-avanzado" style="display: none; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px;">
                     <h3>📊 Nivel de Participación</h3>
                     <div style="height: 180px; width: 100%;"><canvas id="actividadChart"></canvas></div>
@@ -317,10 +371,13 @@
 
 <div id="panel-eventos" class="solo-avanzado" style="display: none; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px;">
                     <h3 style="color: #6c5ce7;">📌 Registro Pedagógico</h3>
+                    <label class="evid-nota" data-fuera-del-boletin><input type="checkbox" id="ver-conexiones"> Mostrar conexiones y desconexiones</label>
                     <div id="lista-eventos" style="max-height: 200px; overflow-y: auto;"></div>
                     <p class="text-muted" style="font-size:.85rem;">Las clasificaciones automáticas no validadas no son evidencia de conducta ni fundamento de una nota. Los registros originales se conservan para revisión administrativa.</p>
                 </div>
+                </section>
 
+                <section class="ficha-seccion" data-seccion="entrega">
 <div id="panel-entrega-final" style="display: none; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px;">
                     <h3 style="color: var(--success);">📤 Entrega Final y Trazabilidad</h3>
                     <div id="info-entrega"></div>
@@ -335,64 +392,86 @@
                         </div>
                         <label for="val-correspondencia"><strong>Correspondencia con la producción entregada</strong></label>
                         <select id="val-correspondencia" style="margin:6px 0 10px;"><option value="sin_evaluar">Sin evaluar</option><option value="alta">Alta</option><option value="parcial">Parcial</option><option value="baja">Baja</option></select>
-                        <label for="val-observaciones"><strong>Observaciones docentes</strong></label>
-                        <textarea id="val-observaciones" rows="3" placeholder="Qué pudo explicar, reconstruir o aplicar por sí mismo..."></textarea>
+                        <label for="val-observaciones" data-fuera-del-boletin><strong>Observaciones docentes</strong></label>
+                        <textarea id="val-observaciones" data-fuera-del-boletin rows="3" placeholder="Qué pudo explicar, reconstruir o aplicar por sí mismo..."></textarea>
                         <button type="button" class="warning" onclick="guardarValidacionDocente()">Guardar validación</button>
                         <span id="val-estado" class="text-muted"></span>
                     </div>
                 </div>
+                </section>
 
+                <section class="ficha-seccion" data-seccion="evaluacion">
                 <h3 class="flujo-docente-titulo">4. Devolución, rúbrica y cierre</h3>
 <div id="panel-evaluacion-docente" style="display: none; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 15px;">
                     <h3 style="color:#6c5ce7;">🧾 Evaluación docente final</h3>
                     <div style="background:var(--bg-chat); border:1px solid var(--border); border-radius:var(--radius-md); padding:15px;">
-                        <div class="resumen-grid-v3" id="eval-legacy" style="margin-top: 0;">
-                            <label>Comprensión <input type="number" min="0" max="5" id="eval-comprension" value="0"></label>
-                            <label>Decisión justificada <input type="number" min="0" max="5" id="eval-decision" value="0"></label>
-                            <label>Uso de datos <input type="number" min="0" max="5" id="eval-datos" value="0"></label>
-                            <label>Riesgos IA <input type="number" min="0" max="5" id="eval-riesgos" value="0"></label>
-                            <label>Dimensión humana <input type="number" min="0" max="5" id="eval-humana" value="0"></label>
-                            <label>Uso crítico IA <input type="number" min="0" max="5" id="eval-uso-ia" value="0"></label>
-                            <label>Claridad <input type="number" min="0" max="5" id="eval-claridad" value="0"></label>
-                        </div>
-                        <div class="resumen-grid-v3" id="eval-rubrica" style="margin-top: 0; display: none;"></div>
-                        <details id="eval-rubrica-ayuda" style="display: none; margin-top: 8px;"></details>
-                        <div style="margin:10px 0; font-weight:800; color:#6c5ce7; font-size: 1.2rem;">Puntaje total: <span id="eval-total">0</span> / <span id="eval-max">10</span><span id="eval-nota10"></span><small id="eval-modo" style="display:block"></small></div>
-                        
-                        <label style="font-weight:600;">Devolución al estudiante</label>
-                        <textarea aria-label="Devolución al estudiante" id="eval-devolucion" rows="4" style="margin:6px 0 10px 0;"></textarea>
-                        
-                        <label style="font-weight:600;">Notas internas</label>
-                        <textarea aria-label="Notas internas de la evaluación" id="eval-observaciones" rows="2" style="margin:6px 0 10px 0;"></textarea>
-                        <input type="hidden" id="eval-sugerencia-ia" value="">
-
-                        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px;">
-{% if analisis_estudiante_activo %}                            <button type="button" onclick="sugerirEvaluacionIntegralV8()" class="ghost" style="color:#7950f2; border-color: #7950f2;">🤖 Evidencias por criterio (IA)</button>{% endif %}
-{% if analisis_estudiante_activo %}                            <button type="button" onclick="sugerirDevolucionDocenteV2()" class="ghost" style="color:#6c5ce7; border-color: #6c5ce7;">✨ Sugerir Devolución IA</button>{% endif %}
-                            <button type="button" onclick="guardarEvaluacionDocenteV2('borrador')" class="ghost">💾 Guardar borrador</button>
-                            <button type="button" onclick="reabrirEvaluacionDocenteV81()" class="ghost" style="color:var(--docente); border-color: var(--docente);">🔓 Reabrir cerrada</button>
-                            <button type="button" onclick="guardarEvaluacionDocenteV2('cerrada')" style="background:#6c5ce7;">✅ Cerrar evaluación</button>
-                        </div>
-                        <p class="text-muted" style="font-size:.85rem;margin-top:10px;">La IA recibe el caso, una muestra reciente del diálogo con IA y la entrega. No se envían el chat con el docente ni el de pares. Se filtran identificadores reconocibles, sin garantizar anonimato. Las evidencias por criterio no traen puntajes ni nivel y no guardan la evaluación: requieren contrastar el recorrido completo.</p>
-                        <div id="eval-estado-docente" class="text-muted" style="margin-top:10px;"></div>
-
-                        <div id="sugerencia-evaluacion-ia-v8" class="alert info" style="display:none; margin-top: 15px; border-color: #7950f2;">
-                            <strong>🤖 Evidencias por criterio (IA)</strong>
-                            <p class="text-muted" style="font-size:.85rem; margin:4px 0 0 0;">La IA señala evidencias; no califica. Los puntajes y el cierre de la evaluación son tuyos.</p>
-                            <div id="sug-v8-contenido" style="margin-top:10px; font-size: 0.9rem;"></div>
+{% if analisis_estudiante_activo %}                        <section class="eval-bloque" data-fuera-del-boletin>
+                            <h4>Ayuda de la IA para leer el recorrido <small>(opcional)</small></h4>
+                            <p class="text-muted evid-nota" id="eval-ayuda-ia">Busca, criterio por criterio, pasajes del registro y propone qué comprobar. No dice si están bien o mal.</p>
+                            <button type="button" id="btn-evid-ia" onclick="sugerirEvaluacionIntegralV8()" class="ghost" style="color:#7950f2; border-color: #7950f2;">🤖 Evidencias por criterio (IA)</button>
+                            <details class="evid-nota"><summary>Qué recibe la IA</summary><p class="text-muted">La IA recibe el caso, una muestra reciente del diálogo con IA y la entrega. No se envían el chat con el docente ni el de pares. Se filtran identificadores reconocibles, sin garantizar anonimato. Las evidencias por criterio no traen puntajes ni nivel y no guardan la evaluación: requieren contrastar el recorrido completo.</p></details>
+                            <div id="eval-evidencias-estado" class="text-muted" role="status"></div>
+                        <div id="sugerencia-evaluacion-ia-v8" class="evid-panel" data-fuera-del-boletin style="display:none;">
+                            <h5>Evidencias para revisar</h5>
+                            <p class="text-muted evid-nota" id="eval-nota-ia">La IA señala posibles evidencias; no califica. Interpretás los registros, orientás la devolución y fundamentás el juicio evaluativo.</p>
+                            <div id="sug-v8-contenido"></div>
                             <input type="hidden" id="sug-v8-id" value="">
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px;">
+                        </div>
+                        </section>{% endif %}
+                        <p id="eval-sin-registro" class="evid-limites revisar" data-fuera-del-boletin style="display:none;"><strong>Todavía no hay mensajes ni entrega del estudiante.</strong> La ayuda de la IA queda deshabilitada: no hay nada que analizar.</p>
+                        <section class="eval-bloque">
+                            <h4>Cuadro de evaluación</h4>
+                        <table class="eval-cuadro">
+                            <thead><tr><th scope="col">Criterio</th><th scope="col" class="evid-columna" data-fuera-del-boletin>Evidencia (IA)</th><th scope="col">Peso</th><th scope="col">Puntaje</th><th scope="col">Ponderado</th></tr></thead>
+                            <tbody id="eval-legacy">
+                                <tr data-criterio-fila="comprension_problema"><th scope="row">Comprensión<small>comprensión del problema del caso</small></th><td class="evid-celda" data-etiqueta="Evidencia (IA)" data-fuera-del-boletin></td><td class="eval-peso" data-etiqueta="Peso"></td><td data-etiqueta="Puntaje"><input type="number" min="0" max="5" id="eval-comprension" value="0" aria-label="Puntaje: Comprensión"></td><td class="eval-ponderado" data-etiqueta="Ponderado"></td></tr>
+                                <tr data-criterio-fila="decision_justificada"><th scope="row">Decisión justificada<small>decisión fundamentada</small></th><td class="evid-celda" data-etiqueta="Evidencia (IA)" data-fuera-del-boletin></td><td class="eval-peso" data-etiqueta="Peso"></td><td data-etiqueta="Puntaje"><input type="number" min="0" max="5" id="eval-decision" value="0" aria-label="Puntaje: Decisión justificada"></td><td class="eval-ponderado" data-etiqueta="Ponderado"></td></tr>
+                                <tr data-criterio-fila="uso_datos"><th scope="row">Uso de datos<small>uso de los datos del caso</small></th><td class="evid-celda" data-etiqueta="Evidencia (IA)" data-fuera-del-boletin></td><td class="eval-peso" data-etiqueta="Peso"></td><td data-etiqueta="Puntaje"><input type="number" min="0" max="5" id="eval-datos" value="0" aria-label="Puntaje: Uso de datos"></td><td class="eval-ponderado" data-etiqueta="Ponderado"></td></tr>
+                                <tr data-criterio-fila="riesgos_ia"><th scope="row">Riesgos IA<small>riesgos y límites de la IA</small></th><td class="evid-celda" data-etiqueta="Evidencia (IA)" data-fuera-del-boletin></td><td class="eval-peso" data-etiqueta="Peso"></td><td data-etiqueta="Puntaje"><input type="number" min="0" max="5" id="eval-riesgos" value="0" aria-label="Puntaje: Riesgos IA"></td><td class="eval-ponderado" data-etiqueta="Ponderado"></td></tr>
+                                <tr data-criterio-fila="dimension_humana"><th scope="row">Dimensión humana<small>personas, equipos y efectos humanos</small></th><td class="evid-celda" data-etiqueta="Evidencia (IA)" data-fuera-del-boletin></td><td class="eval-peso" data-etiqueta="Peso"></td><td data-etiqueta="Puntaje"><input type="number" min="0" max="5" id="eval-humana" value="0" aria-label="Puntaje: Dimensión humana"></td><td class="eval-ponderado" data-etiqueta="Ponderado"></td></tr>
+                                <tr data-criterio-fila="uso_critico_ia"><th scope="row">Uso crítico IA<small>uso crítico de la IA durante el trabajo</small></th><td class="evid-celda" data-etiqueta="Evidencia (IA)" data-fuera-del-boletin></td><td class="eval-peso" data-etiqueta="Peso"></td><td data-etiqueta="Puntaje"><input type="number" min="0" max="5" id="eval-uso-ia" value="0" aria-label="Puntaje: Uso crítico IA"></td><td class="eval-ponderado" data-etiqueta="Ponderado"></td></tr>
+                                <tr data-criterio-fila="claridad"><th scope="row">Claridad<small>claridad de la entrega</small></th><td class="evid-celda" data-etiqueta="Evidencia (IA)" data-fuera-del-boletin></td><td class="eval-peso" data-etiqueta="Peso"></td><td data-etiqueta="Puntaje"><input type="number" min="0" max="5" id="eval-claridad" value="0" aria-label="Puntaje: Claridad"></td><td class="eval-ponderado" data-etiqueta="Ponderado"></td></tr>
+                            </tbody>
+                            <tbody id="eval-rubrica" style="display: none;"></tbody>
+                        </table>
+                        <details id="eval-rubrica-ayuda" style="display: none; margin-top: 8px;"></details>
+                        <div style="margin:10px 0; font-weight:800; color:#6c5ce7; font-size: 1.2rem;">Puntaje total: <span id="eval-total">0</span> / <span id="eval-max">10</span><span id="eval-nota10"></span><small id="eval-exacto" style="display:block"></small><small id="eval-modo" style="display:block"></small></div>
+{% if analisis_estudiante_activo %}
+                            <div id="evid-acciones" class="evid-acciones" data-fuera-del-boletin style="display:none;">
+                            <button type="button" id="btn-puntajes-ia" onclick="sugerirPuntajesV10()" style="display:none; background:#7950f2;">🔢 Proponer puntajes (IA)</button>
                                 <button type="button" class="ghost" onclick="copiarEvidenciasAObservacionesV8()">📋 Copiar a notas internas</button>
                                 <button type="button" class="ghost" onclick="marcarSugerenciaRevisadaV8()">✔ Marcar como revisada</button>
                                 <button type="button" class="ghost" onclick="descartarSugerenciaV8()" style="color:var(--danger); border-color:var(--danger);">✖ Descartar</button>
-                            </div>
+                            </div>{% endif %}
+                        
+                        </section>
+                        <section class="eval-bloque">
+                        <h4>Devolución y notas</h4>
+                        <label style="font-weight:600;">Devolución al estudiante</label>
+                        <textarea aria-label="Devolución al estudiante" id="eval-devolucion" rows="4" style="margin:6px 0 10px 0;"></textarea>
+{% if analisis_estudiante_activo %}                            <button type="button" id="btn-devol-ia" onclick="sugerirDevolucionDocenteV2()" class="ghost" data-fuera-del-boletin style="color:#6c5ce7; border-color: #6c5ce7; margin-bottom:10px;">✨ Sugerir Devolución IA</button>{% endif %}
+                        
+                        <label style="font-weight:600; display:block;" data-fuera-del-boletin>Notas internas</label>
+                        <textarea aria-label="Notas internas de la evaluación" id="eval-observaciones" data-fuera-del-boletin rows="2" style="margin:6px 0 10px 0;"></textarea>
+                        <p id="eval-base-devolucion" class="text-muted evid-nota" data-fuera-del-boletin style="display:none;"></p>
+                        <input type="hidden" id="eval-sugerencia-ia" value="">
+                        </section>
+
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px;">
+                            <button type="button" onclick="guardarEvaluacionDocenteV2('borrador')" class="ghost">💾 Guardar borrador</button>
+                            <button type="button" id="btn-reabrir" onclick="reabrirEvaluacionDocenteV81()" class="ghost" style="color:var(--docente); border-color: var(--docente);">🔓 Reabrir cerrada</button>
+                            <button type="button" onclick="guardarEvaluacionDocenteV2('cerrada')" style="background:#6c5ce7;">✅ Cerrar evaluación</button>
                         </div>
+                        <div id="eval-estado-docente" class="text-muted" style="margin-top:10px;"></div>
+
                     </div>
                 </div>
+                </section>
 
             </div>
         </div>
     </div>
+
 
     <div id="pestana-aula" class="pestana">
         <h2 class="section-title">🌐 Debate Grupal</h2>
@@ -403,7 +482,9 @@
               <button type="button" class="warning" onclick="enviarGrupal()">Enviar a Todos</button>
             </div>
             <div style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px; text-align: right;">
-                <button type="button" class="ghost" id="btn-analizar-grupal" onclick="analizarChatGrupal()">🧠 Sintetizar Debate con IA</button>
+{% if modulos.debate_grupal_ia %}                <button type="button" class="ghost" id="btn-analizar-grupal" onclick="analizarChatGrupal()">🧠 Sintetizar Debate con IA</button>
+{% else %}                <small class="text-muted">El resumen del debate con IA está apagado en esta instalación.</small>
+{% endif %}
             </div>
             <div id="resultado-grupal" class="alert info" style="display: none; margin-top: 15px;"></div>
         </div>
@@ -429,7 +510,21 @@
     </div>
 
     <div id="pestana-admin" class="pestana">
+        <h2 class="section-title">🧩 Módulos de la instalación</h2>
+        <div class="box" id="modulos-instalacion-panel">
+            <p style="margin-top:0;">El diálogo con IA y el seguimiento docente son parte de la base. Estos módulos valen para <strong>toda la instalación</strong>; los que se activan por actividad se siguen eligiendo en cada una.</p>
+            <p class="text-muted" id="modulos-permiso" hidden>Solo las cuentas de administración pueden cambiarlos.</p>
+            <div class="alert info" id="modulos-aviso" hidden>Cambio guardado. El aviso de privacidad se actualizó y se volverá a pedir su lectura. <button type="button" class="ghost" id="modulos-recargar">Recargar el panel</button></div>
+            <div id="modulos-lista">Cargando…</div>
+        </div>
         <h2 class="section-title">📚 Banco de Casos</h2>
+        {% if request.args.get('aviso') == 'caso_no_aplicado' %}
+        <p class="alert info" role="status">La actividad abierta no cambió de caso porque ya tiene estudiantes o no podés administrarla. El caso está en el banco de casos.</p>
+        {% elif request.args.get('aviso') == 'copia_en_banco' %}
+        <p class="alert info" role="status">La copia quedó en el banco de casos. La actividad abierta no cambió porque ya tiene estudiantes o no podés administrarla. Para editar la copia, abrí una actividad sin estudiantes y elegila con «Usar en esta actividad».</p>
+        {% elif request.args.get('aviso') == 'caso_en_uso' %}
+        <p class="alert info" role="status">El caso no se archivó porque lo usa al menos una actividad. Sus estudiantes y su enlace de invitación dependen de él.</p>
+        {% endif %}
         <div class="box" style="border-color: var(--primary); background: var(--bg-chat);">
             {% if es_admin %}
             <form method="POST" action="{{ url_for('docente_modo_caso') }}" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 1rem;">
@@ -441,20 +536,17 @@
             {% endif %}
 
             {% if es_admin %}
-            <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:12px; margin-bottom:1.5rem;">
-                <form method="POST" action="{{ url_for('docente_activar_caso') }}" style="display:flex; gap:10px;">
-                    <select aria-label="Caso" name="caso_id" style="flex:1;">
+            <div class="banco-acciones" style="display:grid; grid-template-columns: 3fr 1fr; gap:12px; margin-bottom:1.5rem;">
+                <form method="POST" action="{{ url_for('docente_activar_caso') }}" style="display:flex; flex-wrap:wrap; gap:10px;">
+                    <select aria-label="Caso" name="caso_id" style="flex:1 1 220px; min-width:0;">
                         {% for caso in casos %}<option value="{{ caso.id }}" {% if caso_activo and caso.id == caso_activo.id %}selected{% endif %}>{{ caso.titulo }}</option>{% endfor %}
                     </select>
-                    <button type="submit">Usar como defecto</button>
+                    <button type="submit">Usar en esta actividad</button>
+                    <button type="submit" class="ghost" style="color: var(--danger); border-color: var(--danger);" formaction="{{ url_for('docente_archivar_caso') }}" onclick="return confirm('¿Archivar el caso «' + this.form.caso_id.selectedOptions[0].textContent.trim() + '»?');">Archivar el elegido</button>
                 </form>
                 <form method="POST" action="{{ url_for('docente_duplicar_caso') }}">
                     <input type="hidden" name="caso_id" value="{{ caso_activo.id if caso_activo else '' }}">
                     <button type="submit" class="ghost btn-block">Duplicar</button>
-                </form>
-                <form method="POST" action="{{ url_for('docente_archivar_caso') }}" onsubmit="return confirm('¿Archivar este caso?');">
-                    <input type="hidden" name="caso_id" value="{{ caso_activo.id if caso_activo else '' }}">
-                    <button type="submit" class="ghost btn-block" style="color: var(--danger); border-color: var(--danger);">Archivar</button>
                 </form>
             </div>
             {% elif caso_activo %}
@@ -495,11 +587,19 @@
                 <label>Instrucciones IA</label>
                 <textarea aria-label="Instrucciones para la IA" name="prompt_ia" id="caso_prompt_ia" rows="3" style="margin-bottom:1rem;">{{ caso_activo.prompt_ia if caso_activo else '' }}</textarea>
                 <label>Rúbrica</label>
-                <textarea aria-label="Rúbrica" name="rubrica" id="caso_rubrica" rows="3" style="margin-bottom:1rem;">{{ caso_activo.rubrica if caso_activo else '' }}</textarea>
+                <textarea aria-label="Rúbrica" name="rubrica" id="caso_rubrica" rows="3" style="margin-bottom:.5rem;">{{ caso_activo.rubrica if caso_activo else '' }}</textarea>
+                <details id="editor-criterios" class="editor-criterios" data-criterios="{{ ((caso_activo.rubrica if caso_activo else '')|criterios_rubrica)|tojson|forceescape }}">
+                    <summary>⚖️ Armar la rúbrica con pesos</summary>
+                    <p class="text-muted">Un renglón por criterio, con qué evalúa. Si ponés pesos, tienen que sumar 100 y cada criterio se puntúa de 0 a 4; sin pesos, todos valen lo mismo y se puntúan de 0 a 5.</p>
+                    <div id="editor-criterios-filas"></div>
+                    <p id="editor-criterios-aviso" role="status"></p>
+                    <button type="button" class="ghost" id="btn-criterio-nuevo">Agregar criterio</button>
+                    <button type="button" class="secondary" id="btn-criterio-aplicar">Pasar a la rúbrica</button>
+                </details>
                 
                 {% if es_admin or caso_editable %}
-                <div style="display:flex; justify-content: space-between; align-items: center;">
-                    {% if es_admin %}<label><input type="checkbox" name="activar_caso" value="1" checked> Guardar y usar como defecto</label>{% else %}<span></span>{% endif %}
+                <div class="caso-guardar" style="display:flex; justify-content: space-between; align-items: center;">
+                    {% if es_admin %}<label><input type="checkbox" name="activar_caso" value="1" checked> Guardar y usar en esta actividad (si no tiene estudiantes)</label>{% else %}<span></span>{% endif %}
                     <div style="display:flex; gap:10px;">
                         <button type="button" class="ghost" onclick="nuevoCaso()">Limpiar (Crear nuevo)</button>
                         <button type="submit">Guardar Caso</button>
@@ -520,7 +620,7 @@
             <textarea id="reglas-ia" rows="3" placeholder="Puede formular preguntas y ofrecer categorías; no puede redactar la entrega...">{{ sesion_activa.reglas_ia if sesion_activa else '' }}</textarea>
             <label for="reglas-estudiante"><strong>Qué lee el estudiante sobre la IA</strong> <small class="text-muted">(versión corta; si queda vacío ve un texto general)</small></label>
             <textarea id="reglas-estudiante" rows="2" placeholder="Ej.: Vas a conversar con Martín, el dueño del comercio. Te va a preguntar y objetar; no te va a resolver el trabajo.">{{ (sesion_activa.diseno_actividad or {}).get('reglas_estudiante', '') if sesion_activa else '' }}</textarea>
-            <label for="criterios-aprendizaje"><strong>Criterios para decidir si hubo aprendizaje</strong></label>
+            <label for="criterios-aprendizaje"><strong>Criterios de evaluación compartidos con estudiantes</strong></label>
             <textarea id="criterios-aprendizaje" rows="3" placeholder="Justifica con evidencia, compara alternativas, transfiere el criterio...">{{ sesion_activa.criterios_aprendizaje if sesion_activa else '' }}</textarea>
             <h4 style="margin:12px 0 6px;">Autenticidad de la consigna</h4>
             <div class="comunicacion-2col" id="checklist-autenticidad">
@@ -540,6 +640,8 @@
             <div class="comunicacion-2col" style="margin:14px 0;">
                 <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="requiere-fuentes" {% if sesion_activa and sesion_activa.requiere_fuentes %}checked{% endif %}><span><strong>Exigir contrastación de fuentes</strong><br><small class="text-muted">Antes de entregar, el alumno registra qué afirmación contrastó, con qué fuente y qué cambió.</small></span></label>
                 <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="requiere-declaracion" {% if sesion_activa and sesion_activa.requiere_declaracion %}checked{% endif %}><span><strong>Exigir declaración de autoría y uso de IA</strong><br><small class="text-muted">Incluye herramientas externas, usos, decisiones y confirmación responsable.</small></span></label>
+                <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="diseno-sugerir_puntaje" {% if sesion_activa and sesion_activa.diseno_actividad and sesion_activa.diseno_actividad.get('sugerir_puntaje') %}checked{% endif %}><span><strong>Puntaje sugerido por la IA</strong><br><small class="text-muted">Al evaluar, podés pedir que la IA proponga un puntaje por criterio junto al pasaje que lo respalda. Aceptás o cambiás cada uno; la nota la decidís vos. Apagado por defecto.</small></span></label>
+                <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="diseno-hitos" {% if sesion_activa and sesion_activa.diseno_actividad and sesion_activa.diseno_actividad.get('hitos') %}checked{% endif %}><span><strong>Hitos del diálogo</strong><br><small class="text-muted">El estudiante marca 3 intercambios, explica por qué y responde cómo aprendió; el sistema suma 1 al azar. Sirve para saber por dónde empezar a leer.</small></span></label>
                 <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="analizar-diversidad" {% if sesion_activa and sesion_activa.analizar_diversidad %}checked{% endif %}><span><strong>Analizar diversidad colectiva</strong><br><small class="text-muted">Calcula coincidencias entre entregas como señal exploratoria; no determina plagio.</small></span></label>
             </div>
             <label for="retencion-dias"><strong>Comprobaciones diferidas sin IA</strong></label>
@@ -627,24 +729,26 @@
             <p class="text-muted">El proyecto todavía no se inició. La exportación de investigación está desactivada y los registros históricos quedan excluidos. La enseñanza y la evaluación continúan normalmente.</p>
             <a class="quick-card" href="/docente/investigacion/borrador" style="text-decoration:none;display:inline-flex;">Revisar borrador de participación voluntaria</a>
         </div>
-        <div class="box alert danger">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
+        {% if puede_vaciar %}<div class="box alert danger">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;">
                 <div>
                     <strong>⚠️ Zona peligrosa</strong>
                     <p style="margin: 0; font-size: 0.85rem;">Vaciar la sesión activa borra chats y entregas actuales. No borra casos.</p>
                 </div>
                 <button type="button" class="ghost" id="btn-borrar-seguro" style="border-color: var(--danger); color: var(--danger); background: white;">Vaciar sesión activa</button>
             </div>
-        </div>
+        </div>{% endif %}
     </div>
 
   </div>
 
-  <script src="{{ url_for('static', filename='js/docente_core.js') }}?v=actividad-inicial-20261126"></script>
+  <script src="{{ url_for('static', filename='js/docente_core.js') }}?v=sugiere-20261129"></script>
+  <script src="{{ url_for('static', filename='js/lista_curso.js') }}?v=sugiere-20261129" defer></script>
   <script src="{{ url_for('static', filename='js/docente_voz.js') }}?v=voz-20261121" defer></script>
+  <script src="{{ url_for('static', filename='js/modulos.js') }}?v=modulos-20261129" defer></script>
   <script src="{{ url_for('static', filename='js/chat_sync.js') }}?v=chat-fix-20260907"></script>
   <p style="text-align:center;padding:16px"><a href="/rebuild">Rebuild · Configurar reconstrucción opcional</a></p>
 {% include '_browser_privacy.html' %}
-<script src="{{ url_for('static', filename='js/security_actions.js') }}"></script>
+<script src="{{ url_for('static', filename='js/security_actions.js') }}?v=sugiere-20261129"></script>
 </body>
 </html>

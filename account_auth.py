@@ -222,8 +222,17 @@ class AccountSocketIO(SocketIO):
     def __init__(self,*args,**kwargs):
         self._auth_expirations={}
         self._auth_lock=threading.Lock()
+        # Gunicorn usa un worker con threads: serializa conexión y cambio de salas.
+        self.permissions_lock=threading.RLock()
         self._auth_watch_started=False
         super().__init__(*args,**kwargs)
+
+    def synchronized_permissions(self, handler):
+        @wraps(handler)
+        def locked(*args,**kwargs):
+            with self.permissions_lock:
+                return handler(*args,**kwargs)
+        return locked
 
     def _expire_connections(self,now=None):
         with self._auth_lock:
@@ -255,4 +264,9 @@ class AccountSocketIO(SocketIO):
                         self._auth_watch_started=True
                         self.start_background_task(self._auth_watch)
             return result
+        if message=='connect':
+            # Incluye el alta en auth:<token>; una revocación no puede perder
+            # una conexión que leyó permisos antes del commit pero aún no se unió.
+            with self.permissions_lock:
+                return super()._handle_event(checked,message,namespace,sid,*args)
         return super()._handle_event(checked,message,namespace,sid,*args)

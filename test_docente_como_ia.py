@@ -1,4 +1,5 @@
 """Docente como IA, pausa de la IA, borrado grupal, asignación de pares y contexto del juicio docente."""
+from testing_utils import same_origin_client
 import json
 import os
 import tempfile
@@ -80,7 +81,7 @@ class ModuloTests(unittest.TestCase):
         os.remove(_SQLITE)
 
     def cliente(self, email):
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         with A.app.test_request_context("/"):
             with A.DBConn() as c:
                 cuenta = dict(c.execute("SELECT * FROM auth_accounts WHERE email=?", (email,)).fetchone())

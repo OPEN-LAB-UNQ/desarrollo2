@@ -3,166 +3,161 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <meta name="description" content="Desarrollo2 en una página: un asistente de metacognición con acompañamiento docente. La IA pregunta y pide fundamentos; el estudiante conduce; el docente ve el recorrido y decide.">
-  <meta name="theme-color" content="#b01c2e">
-  <title>Desarrollo2 en una página · Usar IA no es el problema. Dejar de pensar, sí.</title>
-  <link rel="canonical" href="https://desarrollo2.com/resumen">
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="es_AR">
-  <meta property="og:title" content="Desarrollo2 · Usar IA no es el problema. Dejar de pensar, sí.">
-  <meta property="og:description" content="Un asistente de metacognición con acompañamiento docente: la IA pregunta y pide fundamentos, el estudiante conduce y el docente decide.">
-  <meta property="og:url" content="https://desarrollo2.com/resumen">
-  <link rel="stylesheet" href="{{ url_for('static', filename='presentacion.css') }}?v=20261123-acompanamiento2">
+  <title>Desarrollo2 en una carilla · Edición LATAM</title>
+  <meta name="description" content="Qué es Desarrollo2, cómo funciona y qué no hace, en una carilla A4.">
+  <link rel="canonical" href="https://desarrollo2.com/latam/resumen">
+  <style>
+    :root { --ink:#2e292a; --soft:#574f51; --line:#e5dadd; --bg:#faf5f6; --accent:#b01c2e; --deep:#831525; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#eee9ea; color:var(--ink); font:11pt/1.42 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .barra { max-width:210mm; margin:0 auto; padding:10px 4mm; display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; }
+    .barra a { color:var(--deep); font-weight:600; }
+    .barra button { background:var(--accent); color:#fff; border:0; border-radius:7px; padding:8px 14px; font:inherit; font-weight:700; cursor:pointer; }
+    .barra button:focus-visible, a:focus-visible { outline:3px solid #f2b8c0; outline-offset:2px; }
+    .hoja { width:210mm; max-width:100%; min-height:297mm; margin:0 auto 20px; background:#fff; padding:8mm 12mm 6.5mm; box-shadow:0 8px 28px rgba(68,31,37,.14); display:flex; flex-direction:column; gap:2mm; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:2.5px solid var(--accent); padding-bottom:2.6mm; }
+    .marca { display:flex; align-items:center; gap:3mm; }
+    .sello { display:grid; place-items:center; width:11mm; height:11mm; border-radius:3mm; background:var(--accent); color:#fff; font-weight:800; font-size:11pt; letter-spacing:-.05em; }
+    .marca strong { display:block; font-size:14pt; line-height:1.15; }
+    .marca span { display:block; font-size:8.4pt; color:var(--soft); }
+    header img { width:34mm; height:auto; }
+    h1 { margin:0; font-size:21.5pt; line-height:1.12; letter-spacing:-.025em; }
+    .entrada { margin:1.4mm 0 0; font-size:11.4pt; color:var(--soft); }
+    h2 { margin:0 0 1.8mm; font-size:9.4pt; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); }
+    p { margin:0; }
+    .pregunta { border-left:3.5px solid var(--accent); background:var(--bg); border-radius:2mm; padding:1.9mm 3.2mm; }
+    .novedad { font-size:10.1pt; line-height:1.36; }
+    .tres { display:grid; grid-template-columns:repeat(3,1fr); gap:2.6mm; }
+    .paso { border:1px solid var(--line); border-radius:2.4mm; padding:2mm 2.8mm; }
+    .paso b { display:block; margin-bottom:.8mm; }
+    .paso i { font-style:normal; display:inline-grid; place-items:center; width:5.2mm; height:5.2mm; margin-right:1.4mm; border-radius:1.4mm; background:#f6e4e7; color:var(--deep); font-size:8.4pt; font-weight:800; }
+    .paso p, .caja p, .caja li { font-size:10pt; color:var(--soft); }
+    .dos { display:grid; grid-template-columns:1.15fr 1fr; gap:2.4mm; }
+    .caja { border:1px solid var(--line); border-radius:2.4mm; padding:2mm 3.2mm; }
+    ul { margin:0; padding-left:4.2mm; }
+    li { margin:0 0 .5mm; }
+    .nota { font-size:8.6pt !important; color:var(--soft); margin-top:1.2mm; }
+    .cifras { display:grid; grid-template-columns:repeat(4,1fr); gap:2.6mm; }
+    .cifra { background:var(--bg); border-radius:2.4mm; padding:2mm 2.8mm; }
+    .cifra strong { display:block; font-size:19pt; line-height:1.15; color:var(--accent); }
+    .cifra span { font-size:8.8pt; color:var(--soft); display:block; line-height:1.25; }
+    footer { margin-top:auto; border-top:1px solid var(--line); padding-top:2.8mm; font-size:9pt; color:var(--soft); }
+    footer a { color:var(--deep); text-decoration:none; font-weight:600; }
+    .enlaces { display:grid; grid-template-columns:1.25fr 1fr; gap:.8mm 4mm; margin-bottom:1.8mm; }
+    .enlaces a { white-space:nowrap; }
+    @media (max-width:760px) {
+      .hoja { min-height:0; padding:18px 16px; box-shadow:none; }
+      .tres, .dos, .enlaces { grid-template-columns:1fr; }
+      .enlaces a { white-space:normal; overflow-wrap:anywhere; }
+      .cifras { grid-template-columns:1fr 1fr; }
+      header img { width:90px; }
+    }
+    @page { size:A4; margin:0; }
+    @media print {
+      body { background:#fff; }
+      .barra { display:none; }
+      .hoja { width:210mm; max-width:none; height:296mm; min-height:0; margin:0; box-shadow:none; overflow:hidden; }
+      .tres { grid-template-columns:repeat(3,1fr); }
+      .dos { grid-template-columns:1.15fr 1fr; }
+      .enlaces { grid-template-columns:1.25fr 1fr; }
+      .cifras { grid-template-columns:repeat(4,1fr); }
+    }
+  </style>
 </head>
 <body>
-  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <nav class="barra" aria-label="Opciones del resumen">
+    <a href="/latam/presentacion">Ver la presentación completa</a>
+    <button type="button" onclick="window.print()">Imprimir o guardar en PDF</button>
+  </nav>
 
-  <header class="site-header">
-    <div class="wrap header-row">
-      <a class="brand" href="{{ url_for('resumen') }}" aria-label="Desarrollo2, en una página">
-        <span class="brand-mark" aria-hidden="true">D2</span>
-        <span><strong>Desarrollo2</strong><small>OPEN LAB · Universidad Nacional de Quilmes</small></span>
-      </a>
-      <a class="unq-logo" href="https://www.unq.edu.ar/" target="_blank" rel="noopener noreferrer" aria-label="Universidad Nacional de Quilmes, sitio oficial">
-        <img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Universidad Nacional de Quilmes" width="1949" height="815">
-      </a>
-      <nav class="site-nav" aria-label="Navegación principal">
-        <a href="#idea">La idea</a>
-        <a href="#recorrido-en-tres-tiempos">El recorrido</a>
-        <a href="#confianza">Quién decide</a>
-        <a href="#uso">En uso</a>
-        <a href="#preguntas">Preguntas</a>
-        <a href="{{ url_for('presentacion') }}">Presentación completa</a>
-        <a class="nav-login" href="{{ url_for('login') }}">Ingresar</a>
-      </nav>
+  <main class="hoja">
+    <header>
+      <div class="marca">
+        <div class="sello" aria-hidden="true">D2</div>
+        <div><strong>Desarrollo2</strong><span>OPEN LAB · Universidad Nacional de Quilmes · Edición Latinoamérica</span></div>
+      </div>
+      <img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Universidad Nacional de Quilmes" width="1949" height="815">
+    </header>
+
+    <div>
+      <h1>Comprender los aprendizajes para orientar la enseñanza.</h1>
+      <p class="entrada">Evaluación e IA: mediaciones para la construcción del conocimiento. Un entorno tecnopedagógico para diseñar situaciones de enseñanza y evaluación con IA, con interpretación e intervención docente.</p>
     </div>
-  </header>
 
-  <main id="contenido">
-    {# 1 · Inicio #}
-    <section class="hero" id="inicio" aria-labelledby="titulo-principal">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow">Actividades con IA y acompañamiento docente</p>
-          <h1 id="titulo-principal">Usar IA no es el problema. <em>Dejar de pensar, sí.</em></h1>
-          <p class="hero-lead">Desarrollo2 es un asistente de metacognición con acompañamiento docente: una IA que pregunta y pide fundamentos para que el estudiante vuelva sobre su propio razonamiento, y un docente que ve el recorrido y decide.</p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="{{ url_for('demostracion') }}">Ver una demostración</a>
-            <a class="button button-light" href="{{ url_for('presentacion') }}#prueba-institucional">Sumar mi materia a un piloto</a>
-            <a class="button button-light" href="{{ url_for('presentacion') }}">Ver la presentación completa</a>
-          </div>
-        </div>
-        <figure class="video-card">
-          <a class="video-facade" href="https://www.youtube.com/watch?v=on5Kw0AFCoE" target="_blank" rel="noopener noreferrer">
-            <img src="{{ url_for('static', filename='video/on5Kw0AFCoE.jpg') }}" alt="" width="1280" height="720" loading="eager">
-            <span class="video-play" aria-hidden="true"></span>
-            <span class="oculto">Ver en YouTube el video «La aplicación por dentro» (se abre en otra pestaña)</span>
-          </a>
-          <figcaption><strong>La aplicación por dentro</strong> Las pantallas de Desarrollo2 con una cuenta de estudiante y una actividad de prueba. Video grabado antes de actualizar algunos términos. <span class="video-ext">Ver en YouTube ↗</span></figcaption>
-        </figure>
-      </div>
-      <div class="wrap">
-        <p class="hero-context">Una propuesta argentina desarrollada desde OPEN LAB · Universidad Nacional de Quilmes, en proceso: hoy se usa en pilotos en esta universidad y en la Universidad Santo Tomás, sede Bogotá. No se ofrece en la Unión Europea ni en Estados Unidos.</p>
+    <p class="pregunta">Producciones y huellas del recorrido requieren <strong>interpretación docente</strong>. Preguntar, contrastar, fundamentar y revisar permite trabajar sobre la construcción del conocimiento.</p>
+
+    <section aria-labelledby="como">
+      <h2 id="como">Cómo funciona</h2>
+      <div class="tres">
+        <div class="paso"><b><i>1</i>El docente diseña</b><p>Diseña la situación, comparte objetivos y criterios, y orienta a la IA. Puede pedir primero una idea propia, sin IA.</p></div>
+        <div class="paso"><b><i>2</i>El estudiante conduce</b><p>Problematiza, contrasta perspectivas, fundamenta decisiones y revisa conocimientos con la IA.</p></div>
+        <div class="paso"><b><i>3</i>El docente acompaña</b><p>Interpreta los registros, devuelve, interviene y revisa su enseñanza. Conserva el juicio evaluativo y la calificación.</p></div>
       </div>
     </section>
 
-    {# 2 · La idea #}
-    <section class="section how-section" id="idea" aria-labelledby="idea-titulo">
-      <div class="wrap">
-        <div class="section-heading">
-          <div><p class="eyebrow">La idea</p><h2 id="idea-titulo">Mirar cómo se piensa, no solo qué se entrega.</h2></div>
-          <p>Cuando una IA puede producir la respuesta, el resultado final deja de ser evidencia suficiente.</p>
-        </div>
-        <div class="statement" id="problema">Un trabajo terminado no cuenta toda la historia. La pregunta cambia: de <strong>«¿Usó IA?»</strong> a <strong>«¿Qué hizo intelectualmente mientras la usaba?»</strong></div>
-        <p>Si una IA puede resolver sola la tarea, el problema no es la IA: es la consigna. Por eso los casos de Desarrollo2 traen actores, datos que no cierran y decisiones que hay que fundamentar.</p>
-        <p>La IA puede ser oxígeno o atajo. Es oxígeno cuando amplía el recorrido del estudiante; es atajo cuando lo reemplaza. La diferencia no está en la herramienta, sino en quién sigue respirando.</p>
+    <p class="pregunta novedad"><strong>Nuevo · Hitos del diálogo.</strong> El estudiante elige tres momentos de su diálogo, explica por qué (se suma uno al azar) y cuenta cómo aprendió ‡. En la lista del curso, el docente define qué mirar y la IA señala citas y qué comprobar, sin calificar *. Puede equivocarse, también al citar. Todavía sin uso con un curso.</p>
 
-        <div class="roles-grid">
-          <article class="role-card teacher-card"><span class="role-number">01 / Diseña y acompaña</span><h3>El docente</h3><p>Define el caso, los criterios y cómo debe acompañar la IA. Mira el recorrido, puede intervenir y decide.</p></article>
-          <article class="role-card student-card"><span class="role-number">02 / Conduce</span><h3>El estudiante</h3><p>Lee el caso, pregunta, contrasta, toma posición y fundamenta una propuesta propia. Dirige la conversación.</p></article>
-          <article class="role-card ai-card"><span class="role-number">03 / Acompaña</span><h3>La inteligencia artificial</h3><p>Formula preguntas, pide evidencias, problematiza supuestos o representa a los actores del caso. No resuelve la actividad: ante un «haceme el trabajo», devuelve una pregunta.</p></article>
-        </div>
+    <div class="dos">
+      <section class="caja" aria-labelledby="incluye">
+        <h2 id="incluye">Qué incluye</h2>
+        <p><strong>Programa base:</strong> diseñar, acompañar y documentar procesos: casos, actividades, permisos, entregas y registros.</p>
+        <p style="margin-top:1.2mm"><strong>Módulos:</strong></p>
+        <ul>
+          <li>Mediación dialógica con IA y actores del caso</li>
+          <li>Aprendizaje y evaluación colaborativa</li>
+          <li>Análisis del proceso y de las producciones *</li>
+          <li>Apoyo a la interpretación y al juicio docente *</li>
+          <li>Conexión con Moodle (LTI 1.3), probada en entorno de prueba †</li>
+          <li>Reconstrucción y transferencia: Rebuild ‡</li>
+          <li>Voz y apoyo multimodal ‡</li>
+        </ul>
+        <p class="nota">* Se habilita según la instalación. † Se acuerda y configura con cada institución. ‡ Optativo; Rebuild es una primera versión, todavía sin uso con estudiantes.</p>
+      </section>
+
+      <div style="display:flex; flex-direction:column; gap:2.4mm">
+        <section class="caja" aria-labelledby="limites">
+          <h2 id="limites">Lo que no hace</h2>
+          <ul>
+            <li>No asigna ni modifica calificaciones.</li>
+            <li>No certifica autoría ni detecta fraude, texto pegado u otra IA.</li>
+            <li>No diagnostica ni clasifica emociones.</li>
+            <li>Puede equivocarse: el docente revisa y puede descartar lo que produce la IA.</li>
+          </ul>
+        </section>
+        <section class="caja" aria-labelledby="datos">
+          <h2 id="datos">Datos</h2>
+          <p>Los textos se envían a un proveedor (OpenAI o la pasarela Renderix), que puede tratarlos fuera de Argentina. Se usan seudónimos y se retiran correos y números rotulados de documento o teléfono. No es anonimización. La IA local está en validación.</p>
+        </section>
       </div>
-    </section>
+    </div>
 
-    {# 3 · El recorrido #}
-    <section class="section examples-section" id="recorrido-en-tres-tiempos" aria-labelledby="recorrido3-titulo">
-      <div class="wrap">
-        <div class="section-heading">
-          <div><p class="eyebrow">El recorrido</p><h2 id="recorrido3-titulo">Antes, durante y después de la IA.</h2></div>
-          <p>Así se ve cómo cambia el pensamiento, y no solo cómo termina.</p>
-        </div>
-        <div class="roles-grid">
-          <article class="role-card"><span class="role-number">01 / Antes</span><h3>Primero, sin IA</h3><p>El estudiante escribe su primera idea, con sus dudas incluidas. La aplicación la conserva para compararla después con lo que cambie.</p></article>
-          <article class="role-card"><span class="role-number">02 / Durante</span><h3>Con la IA, a la vista</h3><p>Conversa con la IA, que pregunta y pide fundamentos. El docente ve el diálogo en vivo y puede sumar una pregunta por el chat del docente. Cada intervención queda registrada.</p></article>
-          <article class="role-card"><span class="role-number">03 / Después</span><h3>De nuevo, sin IA</h3><p>Un caso nuevo para comprobar si el criterio se sostiene sin acompañamiento. Con Rebuild, un módulo opcional en su primera versión, reconstruye su decisión sin tener delante la entrega ni el chat. El docente puede pedir fuentes, una defensa oral o una nueva producción.</p></article>
-        </div>
-        <p>Lo que queda visible son decisiones, argumentos, procedimientos y revisiones.</p>
+    {% if uso %}
+    <section aria-labelledby="uso">
+      <h2 id="uso">En uso · Universidad Nacional de Quilmes y Universidad Santo Tomás, sede Bogotá</h2>
+      <div class="cifras">
+        <div class="cifra"><strong>{{ uso.estudiantes }}</strong><span>estudiantes con actividad registrada</span></div>
+        <div class="cifra"><strong>{{ "{:,}".format(uso.interacciones).replace(",", ".") }}</strong><span>interacciones escritas por estudiantes</span></div>
+        <div class="cifra"><strong>{{ uso.entregas }}</strong><span>entregas finales registradas</span></div>
+        <div class="cifra"><strong>{{ uso.evaluaciones }}</strong><span>evaluaciones hechas por docentes</span></div>
       </div>
+      <p class="nota">Cifras acumuladas{% if uso.desde %} del {{ uso.desde }}{% endif %} al {{ uso.corte }}; pueden incluir pruebas y entregas sucesivas. Son registros de uso, no de impacto. Investigación formal aún no iniciada.</p>
     </section>
+    {% else %}
+    <section aria-labelledby="uso">
+      <h2 id="uso">En uso</h2>
+      <p>Hoy se usa en pilotos en la Universidad Nacional de Quilmes y en la Universidad Santo Tomás, sede Bogotá.</p>
+    </section>
+    {% endif %}
 
-    {# 4 · Quién decide #}
-    <section class="section how-section" id="confianza" aria-labelledby="confianza-titulo">
-      <div class="wrap">
-        <div class="section-heading">
-          <div><p class="eyebrow">Quién decide</p><h2 id="confianza-titulo">La decisión es del docente.</h2></div>
-          <p>La IA acompaña y puede equivocarse. Por eso el docente mira y decide.</p>
-        </div>
-        <div class="roles-grid">
-          <article class="role-card"><span class="role-number">Decisión</span><h3>La nota la pone el docente</h3><p>Cuando el docente lo pide, la IA puede preparar una lectura del recorrido y sugerir preguntas, pero no pone notas. Un registro no demuestra por sí solo comprensión ni autoría: vuelve visible el proceso para que el docente evalúe con más elementos.</p></article>
-          <article class="role-card"><span class="role-number">Límites</span><h3>Lo que no hace</h3><p>No asigna ni modifica calificaciones. No certifica autoría ni detecta fraude. No clasifica estados emocionales. Puede equivocarse: el docente revisa sus respuestas y puede descartarlas.</p></article>
-          <article class="role-card"><span class="role-number">Datos</span><h3>A dónde van los textos</h3><p>Se envían, con seudónimo, a un proveedor de IA (hoy OpenAI o la pasarela Renderix), que puede tratarlos fuera de Argentina. Una IA local en el servidor de la institución está en validación. <a href="{{ url_for('privacidad') }}">Leer el aviso de privacidad</a>.</p></article>
-        </div>
-        <div class="statement">Usándola aprendimos que una etiqueta automática calificaba de «excelente» a <strong>203 de 210 entregas</strong>. La retiramos: la IA señala evidencias, pero la valoración es del docente.</div>
+    <footer>
+      <div class="enlaces">
+        <div>Demostración sin cuenta: <a href="/latam/demo">desarrollo2.com/latam/demo</a></div>
+        <div>Presentación: <a href="/latam/presentacion">desarrollo2.com/latam/presentacion</a></div>
+        <div>Código abierto, licencia MIT: <a href="https://github.com/OPEN-LAB-UNQ/desarrollo2">github.com/OPEN-LAB-UNQ/desarrollo2</a></div>
+        <div>Contacto: <a href="mailto:maximiliano.perez@unq.edu.ar">maximiliano.perez@unq.edu.ar</a></div>
       </div>
-    </section>
-
-    {# 5 · En uso #}
-    <section class="section faq-section" id="uso-seccion" aria-labelledby="uso-titulo">
-      <div class="wrap">
-        {% if uso %}
-        <div class="usage-heading" id="uso"><div><p class="eyebrow">En uso</p><h2 id="uso-titulo">La aplicación ya tiene recorrido.</h2></div><p>Cifras acumuladas al {{ uso.corte }}.</p></div>
-        <div class="usage-grid">
-          <div class="usage-item"><strong>{{ uso.casos }}</strong><span>casos en el catálogo</span></div>
-          <div class="usage-item"><strong>{{ uso.estudiantes }}</strong><span>estudiantes con actividad registrada</span></div>
-          <div class="usage-item"><strong>{{ "{:,}".format(uso.interacciones).replace(",", ".") }}</strong><span>interacciones escritas por estudiantes</span></div>
-          {% if uso.entregas is defined %}<div class="usage-item"><strong>{{ uso.entregas }}</strong><span>entregas finales registradas</span></div>
-          <div class="usage-item"><strong>{{ uso.evaluaciones }}</strong><span>evaluaciones hechas por docentes</span></div>{% endif %}
-        </div>
-        <p class="usage-note">Desde el {{ uso.desde }}. Cuenta consultas a la IA y mensajes escritos por estudiantes, no respuestas automáticas; los identificadores de acceso pueden incluir pruebas. Son cifras de uso, no de impacto.</p>
-        {% else %}
-        <div class="usage-heading" id="uso"><div><p class="eyebrow">En uso</p><h2 id="uso-titulo">La aplicación ya tiene recorrido.</h2></div></div>
-        {% endif %}
-        <p>Se integra con Moodle mediante LTI 1.3 (probado en un entorno de prueba): los estudiantes entran sin crear otra cuenta y la nota que pone el docente vuelve al libro de calificaciones. El código es abierto, con licencia MIT, en <a href="https://github.com/OPEN-LAB-UNQ/desarrollo2" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
-
-        <div class="faq-grid" id="preguntas">
-          <div class="faq-intro"><p class="eyebrow">Preguntas frecuentes</p><h2 id="preguntas-titulo">Lo esencial, sin vueltas.</h2><p><a class="text-link" href="{{ url_for('presentacion') }}#preguntas">Ver todas las preguntas <span aria-hidden="true">→</span></a></p></div>
-          <div class="faq-list">
-            <details><summary>¿Sanciona al estudiante por usar IA?</summary><div><p>No. El uso de IA puede ser parte explícita de la actividad: el docente establece cuándo y para qué se utiliza. Lo que interesa es si el estudiante conserva la responsabilidad de lo que sostiene.</p></div></details>
-            <details><summary>¿Por qué no usar simplemente ChatGPT?</summary><div><p>Un chat abierto puede ser útil, pero por sí solo no establece una consigna compartida, un recorrido configurable ni un espacio donde el docente observe e intervenga.</p></div></details>
-            <details><summary>¿Qué modelos de IA puede utilizar?</summary><div><p>Hoy funciona con GPT-4o mini de OpenAI mediante su API. Puede integrarse con otros modelos, comerciales o abiertos, incluidos modelos locales (la IA local está en validación).</p></div></details>
-            <details><summary>¿De quién es Desarrollo2 y cuánto cuesta?</summary><div><p>Es un desarrollo de OPEN LAB, proyecto de extensión de la Universidad Nacional de Quilmes, publicado como código abierto con licencia MIT: cualquier institución puede instalarlo sin pagar licencias. OPEN LAB no vende el software ni servicios comerciales: lo desarrolla, lo publica y acompaña pilotos y colaboraciones académicas.</p></div></details>
-            <details><summary>¿Cómo lo pruebo?</summary><div><p>Mirá la <a href="{{ url_for('demostracion') }}">demostración</a>, que usa un caso ficticio, o sumá tu materia a un piloto: acordamos una actividad acotada, sus criterios y el acompañamiento docente.</p></div></details>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    {# 6 · Cierre #}
-    <section class="section pilot-section" id="piloto" aria-labelledby="piloto-titulo">
-      <div class="wrap pilot-panel">
-        <div><p class="eyebrow">Pilotos y colaboración académica · OPEN LAB</p><h2 id="piloto-titulo">¿Querés sumar tu materia a la experiencia de OPEN LAB?</h2><p>Acordamos con la institución y sus docentes una actividad acotada, sus objetivos y criterios, y el acompañamiento docente. Es una actividad de extensión universitaria, con información clara para los estudiantes.</p></div>
-        <div class="hero-actions">
-          <a class="button button-primary" href="{{ url_for('presentacion') }}#prueba-institucional">Escribinos</a>
-          <a class="button button-light" href="{{ url_for('demostracion') }}">Ver una demostración</a>
-        </div>
-      </div>
-    </section>
+      <p>Software gratuito de OPEN LAB. Pilotaje LATAM, basado en EDID (Pérez y Gómez Reyes, 2025); no se ofrece en la Unión Europea ni en Estados Unidos.</p>
+    </footer>
   </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-grid"><div><strong>Desarrollo2</strong><p>OPEN LAB · Proyecto de extensión de la Universidad Nacional de Quilmes</p></div><div><a href="{{ url_for('presentacion') }}">Presentación completa</a><a href="{{ url_for('login') }}">Ingresar a la aplicación</a><a href="{{ url_for('privacidad') }}">Privacidad</a><a href="{{ url_for('privacidad_sitio') }}">Privacidad del sitio</a><a href="{{ url_for('bitacora') }}">Bitácora</a></div></div>
-  </footer>
 </body>
 </html>

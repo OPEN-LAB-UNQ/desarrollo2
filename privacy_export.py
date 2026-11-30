@@ -15,12 +15,13 @@ SUBJECT_TABLES = {
     'accesos_por_codigo': ('alumno_id',), 'rebuild_attempts': ('alumno_id',),
     'privacy_acknowledgments': ('username',), 'decisiones_docentes': ('alumno_id',),
     'eventos_pedagogicos': ('actor',), 'cleanup_coevaluaciones_duplicadas': ('alumno_id',),
-    'juicio_docente_dialogos': ('alumno_id',),
+    'juicio_docente_dialogos': ('alumno_id',), 'hitos_dialogo': ('alumno_id',),
+    'hitos_aprendizaje': ('alumno_id',), 'lista_evidencias': ('alumno_id',),
 }
 FORBIDDEN = {'password_hash', 'token_hash', 'password_version', 'auth_token', 'codigo',
              'codigo_acceso', 'api_key', 'smtp_password', 'secret', 'secret_key'}
 REVIEW_FIELDS = {'mensaje', 'contenido_entrega', 'devolucion', 'observaciones', 'detalle',
-                 'payload_json', 'metadatos', 'questions', 'answers', 'feedback', 'sugerencia_ia'}
+                 'payload_json', 'metadatos', 'questions', 'answers', 'feedback', 'sugerencia_ia', 'motivo', 'ayudo', 'distinto'}
 
 
 def _clean(record):

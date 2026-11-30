@@ -28,13 +28,6 @@
     "sha256": "ecc3cd1eeb8c34d2178e3f59fd63ec5a3d84358c11730af0b9958dc886d7652a"
   },
   {
-    "file": "html2pdf-0.10.1.bundle.min.js",
-    "url": "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js",
-    "resolved_url": "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js",
-    "bytes": 905956,
-    "sha256": "85e6ee9ce246e3ae4424313f7e46a5ed860a28d757811de8dc9c43f306049d65"
-  },
-  {
     "file": "socket.io-LICENSE.txt",
     "url": "https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/LICENSE",
     "resolved_url": "https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/LICENSE",
@@ -61,13 +54,6 @@
     "resolved_url": "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/LICENSE.md",
     "bytes": 1093,
     "sha256": "41a84aa2caba645f966a18d9c2056b73e6d3a81d80bc0046bc0011a2634d4cce"
-  },
-  {
-    "file": "html2pdf-LICENSE.txt",
-    "url": "https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/LICENSE",
-    "resolved_url": "https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/LICENSE",
-    "bytes": 1074,
-    "sha256": "8ad8643de802761474f3db9d44441ff9d46848a166ed27a8b721831c7a277459"
   },
   {
     "file": "inter-OFL.txt",
@@ -110,5 +96,33 @@
     "resolved_url": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYMZg.ttf",
     "bytes": 327324,
     "sha256": "eec66af7f2337bd34fe6e801cf92ededcb57a20c0d7bc40a61d4eefcbe3dd40c"
+  },
+  {
+    "file": "jspdf-4.2.1.umd.min.js",
+    "url": "https://registry.npmjs.org/jspdf/-/jspdf-4.2.1.tgz",
+    "resolved_url": "https://registry.npmjs.org/jspdf/-/jspdf-4.2.1.tgz",
+    "bytes": 420165,
+    "sha256": "e6551fcdc32f09d6853b2c5126d18d01d9447e0da618a41a11ebeee0f6c20d54"
+  },
+  {
+    "file": "jspdf-LICENSE.txt",
+    "url": "https://registry.npmjs.org/jspdf/-/jspdf-4.2.1.tgz",
+    "resolved_url": "https://registry.npmjs.org/jspdf/-/jspdf-4.2.1.tgz",
+    "bytes": 1142,
+    "sha256": "dc388ec35ff463288cdde3588a36fd4ed12a45deff053243b37309acc9ef583b"
+  },
+  {
+    "file": "html2canvas-1.4.1.min.js",
+    "url": "https://registry.npmjs.org/html2canvas/-/html2canvas-1.4.1.tgz",
+    "resolved_url": "https://registry.npmjs.org/html2canvas/-/html2canvas-1.4.1.tgz",
+    "bytes": 198689,
+    "sha256": "e87e550794322e574a1fda0c1549a3c70dae5a93d9113417a429016838eab8cb"
+  },
+  {
+    "file": "html2canvas-LICENSE.txt",
+    "url": "https://registry.npmjs.org/html2canvas/-/html2canvas-1.4.1.tgz",
+    "resolved_url": "https://registry.npmjs.org/html2canvas/-/html2canvas-1.4.1.tgz",
+    "bytes": 1061,
+    "sha256": "86200ce4e92d9a22c41c8647a55f7a5fddff304ff89b4d36ecc699ed8c123d2c"
   }
 ]

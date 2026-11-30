@@ -7,6 +7,7 @@
 
 Doble llave, apagada por defecto: VOZ_ACTIVA=1 en la instalación y el docente la habilita por actividad.
 """
+import modulos
 import os
 
 from db import get_config, set_config
@@ -20,7 +21,7 @@ EXTENSIONES = {
 
 
 def activa_en_la_instalacion():
-    return os.getenv("VOZ_ACTIVA", "0").strip() == "1"
+    return modulos.activo("voz")
 
 
 def _clave(session_id):

@@ -1,4 +1,5 @@
 """Aviso de datos sensibles: el detector (qué sí y qué no) y su uso en los chats del estudiante."""
+from testing_utils import same_origin_client
 import os
 import tempfile
 import unittest
@@ -118,7 +119,7 @@ class ChatsTests(unittest.TestCase):
         os.remove(_SQLITE)
 
     def socket(self):
-        cliente = A.app.test_client()
+        cliente = same_origin_client(A.app)
         with A.app.test_request_context("/"):
             with A.DBConn() as c:
                 cuenta = dict(c.execute("SELECT * FROM auth_accounts WHERE email=?", (ALUMNO,)).fetchone())

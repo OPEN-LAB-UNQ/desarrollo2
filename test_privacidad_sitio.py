@@ -1,4 +1,5 @@
 """Página pública de privacidad del sitio (visitantes, formulario de contacto, alcance y otros países)."""
+from testing_utils import same_origin_client
 import os
 import tempfile
 import unittest
@@ -26,7 +27,7 @@ class PrivacidadSitioTests(unittest.TestCase):
         os.remove(_SQLITE)
 
     def setUp(self):
-        self.c = A.app.test_client()
+        self.c = same_origin_client(A.app)
 
     def test_publica_sin_sesion(self):
         r = self.c.get("/privacidad-sitio")

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Alumno – Chat IA</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=a11y-20261121">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=metacognicion-20261128">
   <script src="{{ url_for('static',filename='vendor/socket.io-4.7.2.min.js') }}"></script>
   <script src="{{ url_for('static',filename='vendor/marked-15.0.12.min.js') }}"></script>
   <script src="{{ url_for('static',filename='vendor/purify-3.5.0.min.js') }}"></script>
@@ -109,12 +109,13 @@
                 <div class="caso-contenido" style="margin-top: 10px;">{{ caso_activo.consigna|formatear_caso|safe }}</div>
             </details>
             {% endif %}
+            {% if recorrido and (recorrido.diseno_actividad or {}).get('sugerir_puntaje') %}<p class="alert info" style="margin-top:16px;">En esta actividad, al evaluar, tu docente puede pedirle a la IA una propuesta de puntaje por criterio. La nota la decide tu docente.</p>{% endif %}
             {% if recorrido and (recorrido.objetivos_aprendizaje or recorrido.reglas_ia or recorrido.criterios_aprendizaje) %}
             <details open style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
                 <summary style="cursor:pointer;font-weight:700;">Acuerdo de trabajo y aprendizaje</summary>
                 {% if recorrido.objetivos_aprendizaje %}<p><strong>Qué vas a aprender:</strong><br>{{ recorrido.objetivos_aprendizaje }}</p>{% endif %}
                 <p><strong>Cómo te acompaña la IA:</strong><br>{{ (recorrido.diseno_actividad or {}).get('reglas_estudiante') or 'La IA te acompaña con preguntas: no hace el trabajo por vos ni te pone la nota. Lo que decidas y escribas es tuyo.' }}</p>
-                {% if recorrido.criterios_aprendizaje %}<p><strong>Qué evidencias se observarán:</strong><br>{{ recorrido.criterios_aprendizaje }}</p>{% endif %}
+                {% if recorrido.criterios_aprendizaje %}<p><strong>Criterios de evaluación:</strong><br>{{ recorrido.criterios_aprendizaje }}</p>{% endif %}
             </details>
             {% endif %}
         </div>
@@ -210,6 +211,9 @@
                     <input aria-label="Tu mensaje para la IA" id="msg-ia" type="text" placeholder="{% if es_caso_direccion_general or es_caso_galvan %}Respondé como Director/a General...{% elif es_caso_emprendedorismo or es_caso_origen_cercano_2 %}Consultá al actor seleccionado...{% else %}Preguntale a la IA...{% endif %}" {% if recorrido and not recorrido.ia_habilitada %}disabled{% endif %}>
                     <button type="button" class="secondary" id="btn-ia" {% if recorrido and not recorrido.ia_habilitada %}disabled{% endif %}>Enviar</button>
                 </div>
+                {% if recorrido and recorrido.hitos_activos and not recorrido.hitos_marcados %}
+                <p class="alert info" style="margin:8px 0 0; font-size:.9rem;">📍 Cuando termines de conversar, <a href="#entrega" data-ir-a-hitos>elegí tus 3 hitos en la etapa Entrega</a>.</p>
+                {% endif %}
                 <p class="text-muted" id="aviso-ia-falible" style="margin:8px 0 0; font-size:.85rem;">Las respuestas de la IA pueden equivocarse{% if interlocutores_caso %}, también cuando representa a un actor del caso{% endif %}: contrastalas con los datos y pedile fundamentos.</p>
                 <p class="text-muted aviso-datos-sensibles" style="margin:6px 0 0; font-size:.85rem;">🔒 No escribas datos sensibles (de salud, documentos, tarjetas, contraseñas ni de otras personas): la IA y tu docente pueden leer lo que escribas. Si lo hacés, el mensaje no se envía.</p>
             </div>
@@ -237,6 +241,15 @@
             {% if sin_asignacion %}
             <div class="alert info">Necesitás tener un caso asignado antes de enviar una entrega.</div>
             {% else %}
+            {% if recorrido.hitos_activos %}
+            <div class="evidencia-etapa {% if recorrido.hitos_marcados %}completa{% endif %}" id="hitos-etapa">
+                <div class="badge alumno">Hitos del diálogo</div>
+                <h3>Las huellas de tu recorrido</h3>
+                <p class="text-muted">Elegí 3 momentos de tu diálogo con la IA que hayan cambiado o afirmado tu forma de pensar, y contá por qué. Después respondé dos preguntas sobre cómo aprendiste. Al confirmar, el sistema suma 1 momento al azar. Tu docente empieza a leer por esos momentos y puede ver el diálogo completo. Una vez confirmados no se pueden cambiar: hacelo cuando hayas terminado de conversar.</p>
+                <div id="hitos-contenido" aria-live="polite"><em>Cargando tu diálogo...</em></div>
+            </div>
+            {% endif %}
+
             {% if recorrido.requiere_fuentes %}
             <div class="evidencia-etapa {% if recorrido.fuentes %}completa{% endif %}">
                 <div class="badge" style="background:var(--warning);color:#713f12;">Evidencia · Contrastación de fuentes</div>
@@ -426,7 +439,8 @@
 
   <script>window.chatStudentContext = {user: {{ username|tojson }}, caso_id: {{ caso_id_actual|tojson }}, session_id: {{ session_id_actual|tojson }}};</script>
   {% if voz_habilitada %}<script>window.vozConfig = {max: 60};</script><script src="{{ url_for('static', filename='js/voz.js') }}?v=voz-20261121" defer></script>{% endif %}
-  <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=sensibles-20261121"></script>
+  <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=medias-20261129"></script>
+  {% if recorrido and recorrido.hitos_activos %}<script src="{{ url_for('static', filename='js/hitos.js') }}?v=metacognicion-20261128" defer></script>{% endif %}
   <script src="{{ url_for('static', filename='js/chat_sync.js') }}?v=chat-fix-20260907"></script>
   {% if rebuild_enabled %}<p style="text-align:center;padding:16px"><a href="/rebuild">Rebuild · Reconstrucción (actividad complementaria)</a></p>{% endif %}
 {% include '_browser_privacy.html' %}

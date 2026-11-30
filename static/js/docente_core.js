@@ -116,7 +116,41 @@ window.irASeccionAlumno = function(id) {
     const destino = el(id);
     if(!destino) return;
     abrirPestana(null, "supervision");
-    destino.scrollIntoView({behavior: "smooth", block: "start"});
+    const seccion = destino.closest(".ficha-seccion");
+    if(!seccion) return destino.scrollIntoView({behavior: "smooth", block: "start"});
+    mostrarFicha(seccion.dataset.seccion);
+    const ficha = el("ficha-alumno-nav");
+    if(ficha && ficha.getBoundingClientRect().top < 0) ficha.scrollIntoView({block: "start"});
+}
+
+// La ficha del estudiante muestra una parte a la vez; la elegida se recuerda al cambiar de estudiante.
+window.mostrarFicha = function(clave) {
+    const area = el("area-reporte");
+    if(!area) return;
+    const buscar = c => area.querySelector(`.ficha-seccion[data-seccion="${c}"]`);
+    let destino = buscar(clave);
+    if(!destino || (document.body.classList.contains("vista-basica") && destino.classList.contains("solo-avanzado"))) {
+        clave = "interaccion"; destino = buscar(clave);
+    }
+    if(!destino) return;
+    area.querySelectorAll(".ficha-seccion").forEach(s => s.classList.toggle("activa", s === destino));
+    area.querySelectorAll(".ficha-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ficha === clave)));
+    window.fichaSeccion = clave;
+    try { sessionStorage.setItem("docente-ficha-seccion", clave); } catch(e) {}
+    destino.querySelectorAll(".chat-box").forEach(c => c.scrollTop = c.scrollHeight);
+}
+
+function fichaGuardada() {
+    try { return sessionStorage.getItem("docente-ficha-seccion") || "interaccion"; } catch(e) { return "interaccion"; }
+}
+
+function marcarFichaConAlumno() {
+    el("area-reporte")?.classList.toggle("con-alumno", !!window.alumnoActual);
+}
+
+function fechaCorta(valor) {
+    const m = String(valor || "").match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}` : String(valor || "");
 }
 
 window.copiarEnlaceSeguimiento = async function() {
@@ -138,12 +172,20 @@ function restaurarScrollDocente() {
     if(y > 0) setTimeout(() => window.scrollTo({top: y, behavior: "auto"}), 250);
 }
 
+function estadoInicialPanel() {
+    // Entrada limpia al panel (dirección sin parámetros): abre el estudiante predeterminado de la cuenta.
+    const inicial = el("alumno-select")?.dataset.inicial;
+    if(window.location.search || !inicial) return estadoDocenteURL();
+    return {tab: "supervision", alumno: inicial, sessionId: el("alumno-select").dataset.inicialSesion || ""};
+}
+
 // ==========================================
 // INICIALIZACIÓN (On DOM Ready)
 // ==========================================
 document.addEventListener("DOMContentLoaded", () => {
-    const estadoInicial = estadoDocenteURL();
+    const estadoInicial = estadoInicialPanel();
     abrirPestana(null, estadoInicial.tab, {silent: true});
+    mostrarFicha(fichaGuardada());
     cargarSesionesDocenteV1();
     cargarResumenSesionV3(); cargarCoevaluacionesAsignadas();
     cargarLimpiezaVisualV5();
@@ -157,6 +199,8 @@ document.addEventListener("DOMContentLoaded", () => {
     cargarMetricasEDID();
 
     el("alumno-select")?.addEventListener("change", handleAlumnoSelect);
+    el("ver-conexiones")?.addEventListener("change", pintarEventos);
+    iniciarEditorCriterios();
     el("caso-alumno-select")?.addEventListener("change", handleCasoAlumnoSelect);
     el("mecanismo-edid")?.addEventListener("change", actualizarAyudaMecanismoEDID);
     window.addEventListener("beforeunload", guardarScrollDocente);
@@ -214,6 +258,7 @@ socket.on("chat_ia_update", data => {
     if (!perteneceASesionActiva(data)) return;
     if (data.from === "Alumno" && data.alumno_id !== window.alumnoActual) { noLeidos.add(data.alumno_id); renderRadar(); }
     if (data.alumno_id === window.alumnoActual) {
+        if (data.from === "Alumno") marcarRegistroV10(true);
         pintar(el("chat-ia"), data.from, data.msg); 
         if(chartActividad) { 
             if(data.from === 'IA') chartActividad.data.datasets[0].data[1]++; 
@@ -279,7 +324,8 @@ function renderChart(stats) {
     chartActividad = new Chart(ctx, { 
         type: 'bar', 
         data: { labels: ['🗣️ Alumno', '🤖 IA', '🧑‍🏫 Doc/Pares'], datasets: [{ label: 'Mensajes', data: [stats.alumno, stats.ia, stats.docente], backgroundColor: ['#3b82f6', '#0d9488', '#ea580c'], borderRadius: 4 }] }, 
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } } 
+        // Sin animación: el PDF copia el gráfico apenas se redibuja, aunque su pestaña esté oculta.
+        options: { animation: false, responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } } 
     });
 }
 
@@ -429,31 +475,10 @@ window.cargarTrabajosContactos = async function() {
 }
 
 window.activarTrabajoContacto = async function(sessionId) {
+    // Supervisar es abrir esa actividad en este panel: se recarga entero, sin mezclar dos actividades.
     if(!sessionId) return;
-    try {
-        const res = await fetch("/api/docente/trabajos_contactos/activar", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({session_id: sessionId})
-        });
-        const data = await res.json();
-        if(!res.ok) throw new Error(data.error || "No se pudo seleccionar el trabajo");
-        aplicarMecanismoSesionActiva(data.activa || {});
-        window.alumnoActual = "";
-        actualizarURLDocente({tab: "supervision", alumno: "", sessionId: ""});
-        noLeidos.clear();
-        renderRadar();
-        if(el("alumno-select")) el("alumno-select").value = "";
-        await cargarResumenSesionV3();
-        await cargarAlumnos();
-        await cargarTrabajosContactos();
-        await cargarDiversidadColectiva();
-        await cargarCodigoAcceso();
-        await cargarMetricasEDID();
-        alert("Trabajo seleccionado para supervisión. Los demás siguen habilitados para sus estudiantes.");
-    } catch(e) {
-        alert("Error: " + e.message);
-    }
+    const url = new URL(location.href); url.searchParams.set("tab", "supervision"); history.replaceState(null, "", url);
+    await window.cambiarActividadDocente(sessionId);
 }
 
 
@@ -539,13 +564,13 @@ window.cargarFichaEstadoAlumno = async function() {
         const evCoeval = data.evaluacion_coevaluacion || {};
         const coeval = data.coevaluacion_enviada || {};
         const recibidas = data.coevaluaciones_recibidas || {};
-        cont.innerHTML = `
-            <div class="resumen-card-v3 ok"><small>Entrega final</small><strong>${data.entrega?.ok ? "Lista" : "Pendiente"}</strong>${fichaBadge(data.entrega?.ok, "entregada", "sin entrega")}</div>
-            <div class="resumen-card-v3 purple"><small>Corrección trabajo</small><strong>${evTrabajo.nota_10 ?? "—"}/10</strong>${fichaBadge(evTrabajo.estado === "cerrada", "cerrada", evTrabajo.estado || "pendiente")}</div>
-            <div class="resumen-card-v3"><small>Coevaluación enviada</small><strong>${coeval.ok ? "Sí" : "No"}</strong><small>${esc(coeval.evaluado || "")}</small></div>
-            <div class="resumen-card-v3 purple"><small>Corrección coeval.</small><strong>${evCoeval.nota_10 ?? "—"}/10</strong>${fichaBadge(evCoeval.estado === "cerrada", "cerrada", evCoeval.estado || "pendiente")}</div>
-            <div class="resumen-card-v3"><small>Mirada recibida</small><strong>${recibidas.cantidad || 0}</strong>${fichaBadge((recibidas.cantidad || 0) > 0, "recibida", "sin recibir")}</div>
-        `;
+        const dato = (nombre, valor) => `<div class="ficha-dato"><small>${nombre}</small> <strong>${valor}</strong></div>`;
+        const correccion = ev => ev.nota_10 == null ? esc(ev.estado || "pendiente") : `${esc(ev.nota_10)}/10 · ${esc(ev.estado || "pendiente")}`;
+        cont.innerHTML = dato("Entrega final", data.entrega?.ok ? "entregada" : "pendiente")
+            + dato("Corrección del trabajo", correccion(evTrabajo))
+            + dato("Coevaluó", coeval.ok ? `sí${coeval.evaluado ? ` · ${esc(coeval.evaluado)}` : ""}` : "no")
+            + dato("Corrección de su coevaluación", correccion(evCoeval))
+            + dato("Miradas recibidas", Number(recibidas.cantidad || 0));
     } catch(e) {
         cont.innerHTML = `<span class="text-muted">No se pudo cargar el estado de la ficha.</span>`;
     }
@@ -620,7 +645,7 @@ async function cargarPanelAlumnoActual() {
     const pp = el("punto-partida-docente");
     if(pp) {
         pp.innerHTML = textos.produccion_inicial
-            ? `<strong>✍️ Punto de partida</strong> <small class="text-muted">${esc(textos.produccion_inicial_t || "")}</small><div style="white-space:pre-wrap;margin-top:6px;">${esc(textos.produccion_inicial)}</div>`
+            ? `<strong>✍️ Punto de partida</strong> <small class="text-muted">${esc(fechaCorta(textos.produccion_inicial_t))}</small><div style="white-space:pre-wrap;margin-top:6px;">${esc(textos.produccion_inicial)}</div>`
             : `<strong>✍️ Punto de partida:</strong> <span class="text-muted">todavía no lo escribió.</span>`;
         pp.style.display = "block";
     }
@@ -630,26 +655,38 @@ async function cargarPanelAlumnoActual() {
         exploracion_flexible: "Exploración flexible"
     }[ev.mecanismo] || ev.mecanismo;
     const evidenciaBox = (titulo, contenido, fecha) => contenido
-        ? `<details open class="evidencia-etapa completa"><summary><strong>${esc(titulo)}</strong> <small>${esc(fecha || "")}</small></summary><div style="white-space:pre-wrap;margin-top:10px;">${esc(contenido)}</div></details>`
+        ? `<details open class="evidencia-etapa completa"><summary><strong>${esc(titulo)}</strong> <small>${esc(fechaCorta(fecha))}</small></summary><div style="white-space:pre-wrap;margin-top:10px;">${esc(contenido)}</div></details>`
         : `<div class="evidencia-etapa"><strong>${esc(titulo)}:</strong> <span class="text-muted">pendiente o no requerida.</span></div>`;
     const retenciones = (ev.retenciones || []).map(r => evidenciaBox(`Retención a ${r.dias} días`, r.contenido, r.t)).join("");
     const entregaTexto = ent.error ? "" : (ent.contenido_entrega || "");
-    const filaMatriz = (momento, contenido, estado) => `<tr><td>${esc(momento)}</td><td>${estado ? '<span class="badge ok">Registrada</span>' : '<span class="text-muted">Pendiente</span>'}</td><td>${String(contenido || "").length}</td></tr>`;
+    const filaMatriz = (momento, contenido, estado, sePide = true) => `<tr><td>${esc(momento)}</td><td>${estado ? '<span class="badge ok">Registrada</span>' : `<span class="text-muted">${sePide ? "Pendiente" : "No se pide en esta actividad"}</span>`}</td><td>${sePide || estado ? String(contenido || "").length : "—"}</td></tr>`;
+    const etapaFinal = (titulo, contenido, fecha) => ev.recorrido_simple && !contenido
+        ? `<div class="evidencia-etapa"><strong>${esc(titulo)}:</strong> <span class="text-muted">no se pide en esta actividad.</span></div>`
+        : evidenciaBox(titulo, contenido, fecha);
     const matriz = `<div class="box" style="border-color:#6c5ce7;"><h3 style="color:#6c5ce7;">Matriz comparativa del aprendizaje</h3><div style="overflow-x:auto;"><table class="guia-table"><thead><tr><th>Momento</th><th>Estado</th><th>Caracteres</th></tr></thead><tbody>
         ${filaMatriz("Antes de la IA", textos.produccion_inicial, !!textos.produccion_inicial)}
         ${filaMatriz("Producción final", entregaTexto, !!entregaTexto)}
-        ${filaMatriz("Reflexión metacognitiva", textos.reflexion_metacognitiva, !!textos.reflexion_metacognitiva)}
-        ${filaMatriz("Transferencia sin IA", textos.comprobacion_posterior, !!textos.comprobacion_posterior)}
+        ${filaMatriz("Reflexión metacognitiva", textos.reflexion_metacognitiva, !!textos.reflexion_metacognitiva, !ev.recorrido_simple)}
+        ${filaMatriz("Transferencia sin IA", textos.comprobacion_posterior, !!textos.comprobacion_posterior, !ev.recorrido_simple)}
         ${(ev.retenciones || []).map(r => filaMatriz(`Retención ${r.dias} días`, r.contenido, r.completada)).join("")}
         </tbody></table></div></div>`;
     const dec = ev.declaracion || {};
     const declaracion = ev.requiere_declaracion ? evidenciaBox("Declaración de autoría y uso de IA", dec.confirmacion_autoria ? `Herramientas: ${dec.herramientas || ""}\nUsos: ${dec.usos || ""}\nDecisiones: ${dec.decisiones || ""}` : "", dec.t) : "";
-    divEnt.insertAdjacentHTML("afterbegin", `<div class="alert info"><strong>Estrategia:</strong> ${esc(mecanismo)}</div>${matriz}
+    const hitoHTML = h => `<div class="hito-item"><span class="badge ${h.origen === "azar" ? "hito-azar" : "alumno"}">${h.origen === "azar" ? "Al azar (no lo eligió el estudiante)" : "Elegido por el estudiante"}</span> <strong>Intercambio ${esc(h.numero)}</strong>
+        <div class="hito-texto"><strong>Estudiante: </strong>${esc(h.estudiante)}<div class="hito-respuesta"><strong>${h.respondio_docente ? "Respuesta (con intervención docente)" : "IA"}:</strong><div class="markdown-body">${DOMPurify.sanitize(marked.parse(String(h.respuesta || "")), cleanConfig)}</div></div></div>
+        ${h.motivo ? `<div class="hito-motivo"><strong>Por qué es un hito: </strong>${esc(h.motivo)}</div>` : ""}</div>`;
+    const hitos = ev.hitos
+        ? `<div class="box hitos-docente"><h3>📍 Hitos del diálogo: por dónde empezar a leer</h3>
+            <p class="text-muted">Confirmados el ${esc(String(ev.hitos.t || "").slice(0, 16).replace("T", " "))}, con ${esc(ev.hitos.intercambios)} intercambios.${ev.hitos.posteriores ? ` Después hubo ${esc(ev.hitos.posteriores)} más.` : ""} El diálogo completo está en «Recorrido de aprendizaje: Alumno ↔ IA».</p>
+            ${ev.hitos.lista.map(hitoHTML).join("")}
+            ${(ev.hitos.aprendizaje || []).length ? `<div class="hito-item hitos-aprendizaje"><h4>Cómo aprendió, en sus palabras</h4>${ev.hitos.aprendizaje.map(a => `<strong>${esc(a.pregunta)}</strong><p class="hito-motivo">${esc(a.respuesta)}</p>`).join("")}</div>` : ""}</div>`
+        : (ev.hitos_activos ? '<div class="evidencia-etapa"><strong>Hitos del diálogo:</strong> <span class="text-muted">el estudiante todavía no los marcó.</span></div>' : "");
+    divEnt.insertAdjacentHTML("afterbegin", `<div class="alert info"><strong>Estrategia:</strong> ${esc(mecanismo)}</div>${hitos}${matriz}
         ${evidenciaBox("Punto de partida", textos.produccion_inicial, textos.produccion_inicial_t)}
         ${ev.requiere_fuentes ? evidenciaBox("Contrastación de fuentes", textos.fuentes_contrastadas, textos.fuentes_contrastadas_t) : ""}
         ${declaracion}
-        ${evidenciaBox("Reflexión metacognitiva", textos.reflexion_metacognitiva, textos.reflexion_metacognitiva_t)}
-        ${evidenciaBox("Comprobación posterior sin IA", textos.comprobacion_posterior, textos.comprobacion_posterior_t)}
+        ${etapaFinal("Reflexión metacognitiva", textos.reflexion_metacognitiva, textos.reflexion_metacognitiva_t)}
+        ${etapaFinal("Comprobación posterior sin IA", textos.comprobacion_posterior, textos.comprobacion_posterior_t)}
         ${retenciones}`);
     aplicarValidacionDocente(ev.validacion_docente || {});
 }
@@ -661,7 +698,7 @@ window.aplicarValidacionDocente = function(v) {
     if(el("val-preguntas")) el("val-preguntas").checked = !!v.preguntas_comprobacion;
     if(el("val-correspondencia")) el("val-correspondencia").value = v.correspondencia || "sin_evaluar";
     if(el("val-observaciones")) el("val-observaciones").value = v.observaciones || "";
-    if(el("val-estado")) el("val-estado").textContent = v.actualizado_en ? `Guardada: ${v.actualizado_en}` : "Sin validación registrada.";
+    if(el("val-estado")) el("val-estado").textContent = v.actualizado_en ? `Guardada: ${fechaCorta(v.actualizado_en)}` : "Sin validación registrada.";
 }
 
 window.guardarValidacionDocente = async function() {
@@ -685,6 +722,7 @@ window.guardarValidacionDocente = async function() {
 
 async function handleAlumnoSelect(e) {
     window.alumnoActual = e.target.value;
+    marcarFichaConAlumno();
     if(window.alumnoActual) actualizarURLDocente({tab: "supervision", alumno: window.alumnoActual, sessionId: "", replace: !!e.restaurando});
     const pChats = el('panel-chats'), pGrafico = el('panel-grafico'), pEntrega = el('panel-entrega-final');
     const btnPdf = el('btn-pdf'), titRep = el('titulo-reporte');
@@ -722,20 +760,38 @@ async function handleAlumnoSelect(e) {
     } catch(err) { console.error(err); }
 }
 
+let eventosFicha = [];
+
 async function cargarEventos(alumno_id) {
     const panel = el('panel-eventos'), lista = el('lista-eventos');
     if(!panel || !lista) return;
     panel.style.display = 'block'; lista.innerHTML = '<em>Cargando eventos...</em>';
     try {
-        const res = await fetch(`/api/docente/eventos/${encodeURIComponent(alumno_id)}${qsCasoAlumno()}`); 
+        const res = await fetch(`/api/docente/eventos/${encodeURIComponent(alumno_id)}${qsCasoAlumno()}`);
         const eventos = await res.json();
-        if(eventos.length === 0) { lista.innerHTML = '<em class="text-muted">No hay eventos.</em>'; return; }
-        lista.innerHTML = eventos.map(ev => {
-            const date = new Date(ev.t).toLocaleString('es-AR', {hour12: false});
-            let color = ev.clasificacion_automatica ? "#777" : (ev.tipo.includes("ALERTA") ? "var(--danger)" : (ev.tipo.includes("EVALUACION") ? "var(--success)" : "var(--primary)"));
-            return `<div style="padding:8px 12px; border-left:4px solid ${color}; background:white; margin-bottom:6px; box-shadow:var(--shadow-sm);"><span class="text-muted" style="font-size:0.8rem;">${date} | ${esc(ev.actor)}</span><br><strong>[${esc(ev.tipo)}]</strong> ${esc(ev.detalle)}</div>`;
-        }).join('');
+        if (window.alumnoActual !== alumno_id) return;
+        eventosFicha = eventos;
+        pintarEventos();
     } catch(e) { lista.innerHTML = '<em>Error al cargar eventos.</em>'; }
+}
+
+window.pintarEventos = function() {
+    const lista = el('lista-eventos');
+    if(!lista) return;
+    const esConexion = ev => /_(des)?conectado$/i.test(ev.tipo || "");
+    const ver = !!el("ver-conexiones")?.checked;
+    const visibles = eventosFicha.filter(ev => ver || !esConexion(ev));
+    const ocultos = eventosFicha.length - visibles.length;
+    const filas = visibles.map(ev => {
+        const date = new Date(ev.t).toLocaleString('es-AR', {hour12: false});
+        const tipo = String(ev.tipo || "");
+        let color = ev.clasificacion_automatica ? "#777" : (tipo.includes("ALERTA") ? "var(--danger)" : (tipo.includes("EVALUACION") ? "var(--success)" : "var(--primary)"));
+        const nombre = tipo.replace(/_/g, " ").toLowerCase();
+        return `<div class="ficha-evento" style="border-left-color:${color};"><span class="text-muted">${date} · ${esc(ev.actor)} · ${esc(nombre)}</span><br>${esc(ev.detalle)}</div>`;
+    }).join('');
+    const vacio = eventosFicha.length ? "Solo hay conexiones y desconexiones." : "No hay eventos.";
+    lista.innerHTML = (filas || `<em class="text-muted">${vacio}</em>`)
+        + (ocultos ? `<p class="text-muted evid-nota">${ocultos === 1 ? "Hay 1 conexión o desconexión sin mostrar." : `Hay ${ocultos} conexiones y desconexiones sin mostrar.`}</p>` : "");
 }
 
 window.analizarAlumno = async function() {
@@ -872,6 +928,7 @@ window.actualizarComoIA = function(cfg, sessionId) {
     cfg = cfg || {activo: false, revelado: false};
     const chk = el("como-ia-activo"); if (chk) chk.checked = !!cfg.activo;
     const inputs = el("como-ia-inputs"); if (inputs) inputs.style.display = cfg.activo ? "" : "none";
+    const detalle = el("como-ia-detalle"); if (detalle && cfg.activo) detalle.open = true;  // prendido, se ve
     const btn = el("btn-como-ia-revelar"); if (btn) btn.disabled = !!cfg.revelado;
     const estado = el("como-ia-estado");
     if (estado) estado.textContent = cfg.revelado
@@ -895,13 +952,117 @@ window.enviarGrupal = function() {
     socket.emit("chat_grupal", {message: i.value.trim()}); i.value = ""; i.focus(); 
 }
 window.borrarMensajeGrupal = function(id) { if(confirm("¿Eliminar este mensaje?")) socket.emit("borrar_mensaje_grupal", {id: id}); }
-window.usarSugerencia = function(txt) { el("msg-docente").value = txt; el("msg-docente").focus(); }
+window.usarSugerencia = function(txt) { el("msg-docente").value = txt; irASeccionAlumno("panel-chats"); el("msg-docente").focus(); }
+
+// Preguntas para empezar el juicio: llevan a mirar el registro, no a pedir un veredicto.
+const PREGUNTAS_JUICIO = [
+    "¿Qué pasajes del registro muestran cómo llegó a su decisión?",
+    "¿En qué momento cambió de posición y por qué?",
+    "¿De qué criterios no aparece nada en el registro?",
+    "¿Qué le preguntaría para comprobar que lo comprende?"
+];
+function pintarPreguntasJuicio(criterios) {
+    const caja = el("juicio-sugeridas");
+    if(!caja?.querySelector) return;
+    caja.style.display = "";
+    caja.querySelector(".juicio-botones").innerHTML = PREGUNTAS_JUICIO.map(p => `<button type="button" class="ghost" data-security-action="pregunta" data-security-value="${esc(p)}">${esc(p)}</button>`).join("");
+    const lista = el("juicio-criterio");
+    lista.innerHTML = '<option value="">Preguntar por un criterio…</option>' + criterios.map(c => `<option>${esc(c)}</option>`).join("");
+    lista.onchange = () => { if(lista.value) usarPreguntaJuicio(`¿Qué pasajes del registro hablan de «${lista.value}» y qué convendría comprobar?`); lista.value = ""; };
+}
+window.usarPreguntaJuicio = function(texto) {
+    const campo = el("juicio-input");
+    if(!campo) return;
+    campo.value = texto; campo.focus();
+}
+
+// ---- Criterios y pesos al armar el caso: se escriben en la rúbrica con un formato que la aplicación lee.
+function rubricaDesdeCriterios(filas) {
+    const limpias = filas.map(f => ({ nombre: String(f.nombre || "").replace(/:/g, " -").replace(/\s+/g, " ").trim(),
+        descripcion: String(f.descripcion || "").replace(/\s+/g, " ").trim(), peso: String(f.peso ?? "").trim() }))
+        .filter(f => f.nombre || f.descripcion || f.peso);
+    if (limpias.length < 3) return { error: "Hacen falta al menos tres criterios." };
+    if (limpias.some(f => f.nombre.length < 3)) return { error: "Cada criterio necesita un nombre." };
+    if (limpias.some(f => f.nombre.length > 68)) return { error: "El nombre de cada criterio puede tener hasta 68 caracteres." };
+    if (new Set(limpias.map(f => f.nombre.toLowerCase())).size !== limpias.length) return { error: "Hay dos criterios con el mismo nombre." };
+    if (limpias.some(f => /^(total|puntaje|puntaje total|escala)$/i.test(f.nombre))) return { error: "«Total», «Puntaje» y «Escala» no pueden ser nombres de criterios." };
+    const conPeso = limpias.filter(f => f.peso !== "");
+    if (conPeso.length && conPeso.length !== limpias.length) return { error: "Poné el peso en todos los criterios, o en ninguno." };
+    if (conPeso.length) {
+        if (conPeso.some(f => !/^\d{1,3}$/.test(f.peso) || Number(f.peso) < 1)) return { error: "Cada peso es un número entero mayor que cero." };
+        const suma = conPeso.reduce((a, f) => a + Number(f.peso), 0);
+        if (suma !== 100) return { error: `Los pesos suman ${suma}; tienen que sumar 100.` };
+    }
+    // Sin «qué evalúa» se repite el nombre: así todos los renglones tienen la misma forma y el cuadro no lo muestra dos veces.
+    return { texto: limpias.map(f => `- ${f.nombre}${f.peso !== "" ? ` (peso ${f.peso})` : ""}: ${f.descripcion || f.nombre}`).join("\n") };
+}
+
+// Lee lo que ya está en la rúbrica. Los pesos expresados en puntos se muestran como porcentaje.
+function criteriosParaEditar(criterios) {
+    const conPeso = criterios.length && criterios.every(c => c.peso), total = conPeso ? criterios.reduce((a, c) => a + c.peso, 0) : 0;
+    let resto = 100;
+    return criterios.map((c, i) => {
+        let peso = "";
+        if (conPeso) { peso = i === criterios.length - 1 ? resto : Math.round(c.peso * 100 / total); resto -= peso; }
+        const descripcion = c.descripcion === c.nombre || /^\d+ de \d+ puntos$/.test(c.descripcion || "") ? "" : (c.descripcion || "");
+        return { nombre: c.nombre, descripcion, peso };
+    });
+}
+
+function criteriosDeTexto(texto) {
+    return String(texto || "").split("\n").map(l => l.match(/^\s*[-•*]\s*(.+?)(?:\s*\(\s*peso\s*(\d{1,3})\s*\))?\s*:\s*(\S.*)$/i))
+        .filter(Boolean).map(m => ({ nombre: m[1], descripcion: m[3], peso: m[2] ? Number(m[2]) : 0 }));
+}
+
+function filaCriterio(c = {}) {
+    const fila = document.createElement("div");
+    fila.className = "criterio-fila";
+    fila.innerHTML = `<input type="text" data-campo="nombre" aria-label="Nombre del criterio" placeholder="Criterio" maxlength="68">`
+        + `<input type="text" data-campo="descripcion" aria-label="Qué evalúa" placeholder="Qué evalúa">`
+        + `<input type="number" data-campo="peso" aria-label="Peso en porcentaje" placeholder="Peso %" min="1" max="100">`
+        + `<button type="button" class="ghost" aria-label="Quitar criterio">✖</button>`;
+    fila.querySelectorAll("input").forEach(i => { i.value = c[i.dataset.campo] ?? ""; i.addEventListener("input", sumarPesos); });
+    fila.querySelector("button").addEventListener("click", () => { fila.remove(); sumarPesos(); });
+    return fila;
+}
+function leerFilasCriterio() {
+    return [...document.querySelectorAll("#editor-criterios-filas .criterio-fila")].map(f => Object.fromEntries([...f.querySelectorAll("input")].map(i => [i.dataset.campo, i.value])));
+}
+function sumarPesos() {
+    const pesos = leerFilasCriterio().map(f => String(f.peso).trim()).filter(Boolean);
+    const aviso = el("editor-criterios-aviso");
+    if (aviso) aviso.textContent = pesos.length ? `Los pesos suman ${pesos.reduce((a, p) => a + (Number(p) || 0), 0)} de 100.` : "Sin pesos: todos los criterios valen lo mismo.";
+}
+function iniciarEditorCriterios() {
+    const editor = el("editor-criterios"), rubrica = el("caso_rubrica");
+    if (!editor?.addEventListener || !rubrica) return;
+    const original = rubrica.value;
+    editor.addEventListener("toggle", () => {
+        if (!editor.open) return;
+        let guardados = [];
+        try { guardados = JSON.parse(editor.dataset.criterios || "[]"); } catch (e) {}
+        const actuales = rubrica.value === original ? guardados : criteriosDeTexto(rubrica.value);
+        const filas = actuales.length ? criteriosParaEditar(actuales) : [{}, {}, {}];
+        el("editor-criterios-filas").replaceChildren(...filas.map(filaCriterio));
+        sumarPesos();
+    });
+    el("btn-criterio-nuevo").addEventListener("click", () => { el("editor-criterios-filas").append(filaCriterio()); sumarPesos(); });
+    el("btn-criterio-aplicar").addEventListener("click", () => {
+        const aviso = el("editor-criterios-aviso"), r = rubricaDesdeCriterios(leerFilasCriterio());
+        if (r.error) { aviso.textContent = r.error; return; }
+        if (rubrica.value.trim() && rubrica.value.trim() !== r.texto && !confirm("Esto reemplaza el texto actual de la rúbrica. ¿Seguir?")) return;
+        rubrica.value = r.texto;
+        aviso.textContent = "Listo: revisá la rúbrica y tocá «Guardar Caso». Si ya hay evaluaciones con este caso, cambiar los nombres deja sus puntajes sin correspondencia.";
+    });
+}
 
 // ==========================================
 // SESIONES Y CASOS
 // ==========================================
 window.nuevoCaso = function() {
     ['caso_id','caso_titulo','caso_eje','caso_descripcion','caso_consigna','caso_preguntas','caso_prompt_ia','caso_rubrica'].forEach(id => el(id).value = '');
+    const editor = el('editor-criterios');
+    if (editor) { editor.open = false; editor.dataset.criterios = '[]'; }
     el('caso_titulo').focus();
 }
 
@@ -929,7 +1090,7 @@ window.aplicarMecanismoSesionActiva = function(sesion) {
     if(el("criterios-aprendizaje")) el("criterios-aprendizaje").value = sesion.criterios_aprendizaje || "";
     let diseno = sesion.diseno_actividad || {};
     if(typeof diseno === "string") { try { diseno = JSON.parse(diseno); } catch(e) { diseno = {}; } }
-    ["contexto","decision","evidencia","alternativas","singularidad"].forEach(k => { if(el(`diseno-${k}`)) el(`diseno-${k}`).checked = !!diseno[k]; });
+    ["contexto","decision","evidencia","alternativas","singularidad","hitos","sugerir_puntaje"].forEach(k => { if(el(`diseno-${k}`)) el(`diseno-${k}`).checked = !!diseno[k]; });
     if(el("reglas-estudiante")) el("reglas-estudiante").value = diseno.reglas_estudiante || "";
     if(el("exportar-investigacion")) el("exportar-investigacion").href = `/docente/exportar_investigacion.csv?session_id=${encodeURIComponent(sesion.id)}`;
     actualizarAyudaMecanismoEDID();
@@ -952,7 +1113,7 @@ window.guardarMecanismoEDID = async function() {
                 reglas_ia: el("reglas-ia")?.value || "",
                 criterios_aprendizaje: el("criterios-aprendizaje")?.value || "",
                 diseno_actividad: Object.assign(
-                    Object.fromEntries(["contexto","decision","evidencia","alternativas","singularidad"].map(k => [k, !!el(`diseno-${k}`)?.checked])),
+                    Object.fromEntries(["contexto","decision","evidencia","alternativas","singularidad","hitos","sugerir_puntaje"].map(k => [k, !!el(`diseno-${k}`)?.checked])),
                     {reglas_estudiante: (el("reglas-estudiante")?.value || "").trim()})
             })
         });
@@ -993,6 +1154,7 @@ window.elegirVistaPanel = async function(vista, cerrar = false) {
     document.body.classList.add(`vista-${vista}`);
     document.querySelectorAll(".vista-panel button[data-vista]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vista === vista)));
     if (cerrar) el("dialogo-vista")?.close();
+    mostrarFicha(window.fichaSeccion);
     try { await fetch("/api/docente/vista", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({vista})}); }
     catch (e) { console.error(e); }
 };
@@ -1275,20 +1437,133 @@ window.pintarRubricaEvaluacionV9 = function(data) {
     window.evaluacionRubricaV9 = criterios.length ? criterios : null;
     const legacy = el('eval-legacy'), cont = el('eval-rubrica'), ayuda = el('eval-rubrica-ayuda');
     if(legacy) legacy.style.display = criterios.length ? 'none' : '';
-    if(ayuda) {
-        ayuda.style.display = criterios.length ? '' : 'none';
-        ayuda.innerHTML = criterios.length ? `<summary>Qué evalúa cada criterio (rúbrica del caso)</summary><ul>${criterios.map(c => `<li><strong>${esc(c.nombre)}:</strong> ${esc(c.descripcion)}</li>`).join('')}</ul>` : '';
-    }
+    if(ayuda) ayuda.style.display = 'none';  // la descripción de cada criterio ya está en el cuadro
     if(!cont) return;
     cont.style.display = criterios.length ? '' : 'none';
     const valores = data.criterios_rubrica_valores || {};
     const tope = nivelMaximoRubricaV11(criterios);
-    cont.innerHTML = criterios.map(c => `<label title="${escAttr(c.descripcion)}">${esc(c.nombre)}${c.peso ? ` <small>(peso ${c.peso})</small>` : ''} <input type="number" min="0" max="${tope}" data-criterio="${escAttr(c.id)}" value="${Math.max(0, Math.min(tope, parseInt(valores[c.id], 10) || 0))}"></label>`).join('');
+    cont.innerHTML = criterios.map(c => `<tr data-criterio-fila="${escAttr(c.id)}"><th scope="row">${esc(c.nombre)}<small>${esc(c.descripcion === c.nombre ? "" : (c.descripcion || ""))}</small></th>`
+        + `<td class="evid-celda" data-etiqueta="Evidencia (IA)" data-fuera-del-boletin></td><td class="eval-peso" data-etiqueta="Peso"></td>`
+        + `<td data-etiqueta="Puntaje"><input type="number" min="0" max="${tope}" data-criterio="${escAttr(c.id)}" aria-label="Puntaje: ${escAttr(c.nombre)}" value="${Math.max(0, Math.min(tope, parseInt(valores[c.id], 10) || 0))}"></td>`
+        + `<td class="eval-ponderado" data-etiqueta="Ponderado"></td></tr>`).join('');
+    pintarCeldasEvidencia();
     cont.querySelectorAll('input').forEach(i => i.addEventListener('input', calcularTotalEvaluacionDocenteV2));
     if(criterios.length && el('eval-modo')) el('eval-modo').textContent = tope === 4
         ? `Criterios con peso, nivel de 0 (sin evidencia) a 4 (destacado): cada uno aporta peso × nivel ÷ 4.`
         : `Criterios de la rúbrica del caso (0 a 5 cada uno), escalados a la escala total.`;
 };
+
+// Peso de cada criterio y cuánto aporta a la nota: el mismo cálculo del total, sin redondear.
+function ponderadosEvaluacion(filas, maximo) {
+    const total = filas.reduce((a, f) => a + f.peso, 0);
+    return filas.map(f => {
+        const parte = total ? f.peso / total : 0;
+        const valor = Math.max(0, Math.min(f.tope, f.valor || 0));
+        return { parte: parte * 100, aporte: f.tope ? valor / f.tope * parte * maximo : 0 };
+    });
+}
+
+function pintarPonderadosV10() {
+    const cuerpo = el(window.evaluacionRubricaV9 ? 'eval-rubrica' : 'eval-legacy');
+    if(!cuerpo?.querySelectorAll) return;
+    const filas = [...cuerpo.querySelectorAll('tr')];
+    if(!filas.length) return;
+    const pesos = Object.fromEntries((window.evaluacionRubricaV9 || []).map(c => [c.id, c.peso]));
+    const numero = x => x.toLocaleString('es-AR', {maximumFractionDigits: 2});
+    const calculo = ponderadosEvaluacion(filas.map(f => {
+        const campo = f.querySelector('input');
+        return { peso: pesos[f.dataset.criterioFila] || 1, tope: parseInt(campo.max, 10) || 5, valor: parseInt(campo.value, 10) || 0 };
+    }), parseInt(el('eval-max')?.textContent, 10) || 10);
+    filas.forEach((f, i) => {
+        f.querySelector('.eval-peso').textContent = `${numero(calculo[i].parte)} %`;
+        f.querySelector('.eval-ponderado').textContent = String(f.querySelector('input').value).trim() === "" ? "—" : numero(calculo[i].aporte);
+    });
+    const exacto = el('eval-exacto');
+    const faltan = sinPuntuarV10().length;
+    if(exacto) exacto.textContent = faltan
+        ? `Total parcial: ${faltan === 1 ? "falta puntuar 1 criterio" : `faltan puntuar ${faltan} criterios`} de ${filas.length}.`
+        : `Suma de la columna «Ponderado»: ${numero(calculo.reduce((a, c) => a + c.aporte, 0))}. La nota se redondea.`;
+    const columna = document.querySelector?.('.eval-cuadro thead th:nth-last-child(2)');
+    if(columna) columna.textContent = `Puntaje (0 a ${filas[0].querySelector('input').max})`;
+}
+
+// Criterios del cuadro sin puntaje: no es lo mismo que un cero.
+function sinPuntuarV10() {
+    const cuerpo = el(window.evaluacionRubricaV9 ? 'eval-rubrica' : 'eval-legacy');
+    if(!cuerpo?.querySelectorAll) return [];
+    return [...cuerpo.querySelectorAll('tr')].filter(f => String(f.querySelector('input').value).trim() === "").map(f => f.dataset.criterioFila);
+}
+
+// Sin mensajes ni entrega del estudiante no hay nada que la IA pueda mirar.
+function marcarRegistroV10(hay) {
+    const aviso = el("eval-sin-registro");
+    if(aviso) aviso.style.display = hay ? "none" : "";
+    ["btn-evid-ia", "btn-devol-ia"].forEach(id => { const b = el(id); if(b) b.disabled = !hay; });
+}
+
+function mostrarAccionesEvidencia(ver) {
+    const acciones = el("evid-acciones");
+    if(acciones) acciones.style.display = ver ? "flex" : "none";
+    const boton = el("btn-puntajes-ia");
+    if(boton) boton.style.display = ver && window.puntajeSugeridoActivo && [...(document.querySelectorAll?.(".eval-cuadro .evid-celda") || [])].some(td => td.innerHTML) ? "" : "none";
+}
+
+// Los textos de la ayuda dicen lo que la actividad tiene habilitado.
+function marcarPuntajeSugerido(activo) {
+    window.puntajeSugeridoActivo = !!activo;
+    const nota = el("eval-nota-ia"), ayuda = el("eval-ayuda-ia");
+    if(nota) nota.textContent = activo
+        ? "La IA señala pasajes y, si lo pedís, propone puntajes. La nota la decidís vos: revisá cada propuesta contra el registro."
+        : "La IA señala posibles evidencias; no califica. Interpretás los registros, orientás la devolución y fundamentás el juicio evaluativo.";
+    if(ayuda) ayuda.textContent = activo
+        ? "Busca, criterio por criterio, pasajes del registro y propone qué comprobar. En esta actividad también podés pedirle un puntaje por criterio; no se completa solo."
+        : "Busca, criterio por criterio, pasajes del registro y propone qué comprobar. No dice si están bien o mal.";
+}
+
+window.sugerirPuntajesV10 = async function() {
+    const datos = sugerenciaEvaluacionActualV8, aviso = el("eval-evidencias-estado"), boton = el("btn-puntajes-ia");
+    if (!datos || !window.alumnoActual) return;
+    const pedido = datos.pedido;
+    boton.disabled = true; aviso.textContent = "Pidiendo la propuesta de puntajes...";
+    try {
+        const res = await fetch(`/api/docente/sugerir_puntajes/${encodeURIComponent(window.alumnoActual)}${qsCasoAlumno()}`,
+            { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ sugerencia_id: datos.sugerencia_id }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "No se pudo obtener la propuesta.");
+        if (sugerenciaEvaluacionActualV8 !== datos || pedido !== window.alumnoActual + qsCasoAlumno()) return;
+        Object.assign(datos, { propuestas: data.propuestas || {}, tope: data.tope });
+        pintarCeldasEvidencia();
+        aviso.textContent = Object.keys(datos.propuestas).length
+            ? "Propuesta lista en el cuadro. Nada se completa solo: usá o cambiá cada puntaje."
+            : "La IA no propuso puntajes con este registro.";
+    } catch (e) { aviso.textContent = ""; alert("Error: " + e.message); }
+    finally { boton.disabled = false; }
+}
+
+window.usarPuntajeIA = function(cid) {
+    const propuesta = sugerenciaEvaluacionActualV8?.propuestas?.[cid];
+    const cuerpo = el(window.evaluacionRubricaV9 ? 'eval-rubrica' : 'eval-legacy');
+    const fila = [...(cuerpo?.querySelectorAll('tr') || [])].find(f => f.dataset.criterioFila === cid);
+    if (!propuesta || !fila) return;
+    fila.querySelector('input').value = propuesta.puntaje;
+    calcularTotalEvaluacionDocenteV2();
+}
+
+// Con evidencias pedidas, cada una va en la fila de su criterio. Devuelve false si los criterios no coinciden con el cuadro.
+function pintarCeldasEvidencia() {
+    const cuadro = document.querySelector?.('.eval-cuadro');
+    if(!cuadro) return false;
+    cuadro.querySelectorAll('.evid-celda').forEach(td => td.innerHTML = '');
+    const datos = sugerenciaEvaluacionActualV8;
+    if(!datos) return false;
+    const cuerpo = el(window.evaluacionRubricaV9 ? 'eval-rubrica' : 'eval-legacy');
+    const filas = Object.fromEntries([...cuerpo.querySelectorAll('tr')].map(f => [f.dataset.criterioFila, f]));
+    const { criterios } = ordenarEvidencias(datos);
+    if(!criterios.length || !criterios.every(c => filas[c.id])) return false;
+    criterios.forEach(c => filas[c.id].querySelector('.evid-celda').innerHTML = cuerpoEvidencia(c, datos.origenes || {})
+        + (datos.propuestas ? htmlPropuesta(c.id, datos.propuestas, datos.tope) : ""));
+    return true;
+}
 
 // Rúbricas con pesos (todos los criterios con peso): niveles 0 a 4. Sin pesos: 0 a 5, como siempre.
 function nivelMaximoRubricaV11(criterios) {
@@ -1325,6 +1600,7 @@ window.calcularTotalEvaluacionDocenteV2 = function() {
 // Toda nota se muestra sobre 10; las evaluaciones anteriores sobre 35 conservan su puntaje original al lado.
 function nota10(total, max) { return Math.floor((2 * (Number(total) || 0) * 10 + max) / (2 * max)); }
 function mostrarTotalEvaluacionV10(total, max) {
+    pintarPonderadosV10();
     if(el("eval-total")) el("eval-total").textContent = total;
     if(el("eval-nota10")) el("eval-nota10").textContent = max === 10 ? "" : ` · Nota: ${nota10(total, max)}/10`;
 }
@@ -1333,6 +1609,7 @@ window.cargarEvaluacionDocenteV2 = async function() {
     const panel = el("panel-evaluacion-docente");
     if (!panel || !window.alumnoActual) { if(panel) panel.style.display = "none"; return; }
     panel.style.display = "block";
+    ocultarEvidenciasAjenasV10();
     try {
         const res = await fetch(`/api/docente/evaluacion/${encodeURIComponent(window.alumnoActual)}${qsCasoAlumno()}`);
         const data = await res.json();
@@ -1349,20 +1626,34 @@ window.cargarEvaluacionDocenteV2 = async function() {
         el("eval-devolucion").value = data.devolucion || ""; el("eval-observaciones").value = data.observaciones || ""; el("eval-sugerencia-ia").value = data.sugerencia_ia || "";
         window.evaluacionDocenteEstadoV81 = data.estado || "";
         pintarRubricaEvaluacionV9(data);
+        const vacios = new Set(data.sin_puntuar || []);
+        const cuerpo = el(window.evaluacionRubricaV9 ? 'eval-rubrica' : 'eval-legacy');
+        cuerpo?.querySelectorAll?.('tr').forEach(f => { if(!data.existe || vacios.has(f.dataset.criterioFila)) f.querySelector('input').value = ""; });
         calcularTotalEvaluacionDocenteV2();
+        marcarRegistroV10(data.hay_registro !== false);
+        marcarPuntajeSugerido(data.sugerir_puntaje);
+        if (sugerenciaEvaluacionActualV8) mostrarAccionesEvidencia(true);
+        pintarPreguntasJuicio([...(cuerpo?.querySelectorAll?.('tr th') || [])].map(t => t.firstChild?.textContent.trim()).filter(Boolean));
+        if(el("btn-reabrir")) el("btn-reabrir").style.display = data.estado === "cerrada" ? "" : "none";
+        if(el("eval-base-devolucion")) el("eval-base-devolucion").style.display = "none";
         const original = data.puntaje_max && data.puntaje_max !== 10 ? ` (${data.puntaje_total}/${data.puntaje_max})` : "";
-        if(el("eval-estado-docente")) el("eval-estado-docente").textContent = data.existe ? `Estado: ${data.estado} · Nota ${data.nota_10}/10${original}` : "Sin evaluación guardada.";
+        if(el("eval-estado-docente")) el("eval-estado-docente").textContent = data.existe ? ((data.sin_puntuar || []).length ? `Estado: ${data.estado} · faltan puntajes` : `Estado: ${data.estado} · Nota ${data.nota_10}/10${original}`) : "Sin evaluación guardada.";
     } catch (e) { console.error(e); }
 };
 
 window.guardarEvaluacionDocenteV2 = async function(estadoEval) {
     if (!window.alumnoActual) return alert("Seleccioná un alumno primero.");
-    if (window.evaluacionDocenteEstadoV81 === "cerrada" && !confirm("La evaluación ya estaba cerrada. ¿Modificarla?")) return;
-    calcularTotalEvaluacionDocenteV2();
+    const faltan = sinPuntuarV10(), yaCerrada = window.evaluacionDocenteEstadoV81 === "cerrada";
+    if (estadoEval === "cerrada" && faltan.length) return alert(`Para cerrar falta puntuar ${faltan.length === 1 ? "1 criterio" : `${faltan.length} criterios`}. Un cero se escribe como 0.`);
+    const total = calcularTotalEvaluacionDocenteV2();
+    if (estadoEval === "cerrada") {
+        const maximo = parseInt(el("eval-max")?.textContent, 10) || 10, nota = Math.floor((20 * total + maximo) / (2 * maximo));
+        if (!confirm(`Vas a cerrar la evaluación con nota ${nota}/10.\nEl estudiante va a ver la nota y la devolución; si entró desde un aula virtual conectada, también se envían allí.${yaCerrada ? "\nEsta evaluación ya estaba cerrada." : ""}\n¿Cerrar?`)) return;
+    } else if (yaCerrada && !confirm("La evaluación ya estaba cerrada. ¿Modificarla?")) return;
     const payload = {
         comprension_problema: n("eval-comprension"), decision_justificada: n("eval-decision"), uso_datos: n("eval-datos"), riesgos_ia: n("eval-riesgos"),
         dimension_humana: n("eval-humana"), uso_critico_ia: n("eval-uso-ia"), claridad: n("eval-claridad"),
-        devolucion: el("eval-devolucion").value, observaciones: el("eval-observaciones").value, sugerencia_ia: el("eval-sugerencia-ia").value, estado: estadoEval || "borrador"
+        devolucion: el("eval-devolucion").value, observaciones: el("eval-observaciones").value, sugerencia_ia: el("eval-sugerencia-ia").value, estado: estadoEval || "borrador", sin_puntuar: faltan
     };
     if (window.evaluacionRubricaV9) {
         ["comprension_problema", "decision_justificada", "uso_datos", "riesgos_ia", "dimension_humana", "uso_critico_ia", "claridad"].forEach(k => delete payload[k]);
@@ -1373,7 +1664,7 @@ window.guardarEvaluacionDocenteV2 = async function(estadoEval) {
         const data = await res.json();
         if(!res.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la evaluación');
         window.evaluacionDocenteEstadoV81 = data.evaluacion.estado;
-        alert("Evaluación guardada."); cargarFichaEstadoAlumno(); setTimeout(cargarResumenSesionV3, 500); setTimeout(cargarAlumnos, 500);
+        alert("Evaluación guardada."); cargarEvaluacionDocenteV2(); cargarFichaEstadoAlumno(); setTimeout(cargarResumenSesionV3, 500); setTimeout(cargarAlumnos, 500);
     } catch (e) { alert("Error al guardar: " + e.message); }
 };
 
@@ -1385,6 +1676,11 @@ window.sugerirDevolucionDocenteV2 = async function() {
         const data = await res.json();
         if (!res.ok || data.error) { el("eval-estado-docente").textContent = ""; throw new Error(data.error || "No se pudo generar la sugerencia."); }
         el("eval-devolucion").value = data.devolucion || ""; el("eval-sugerencia-ia").value = data.sugerencia_ia || "";
+        const nota = el("eval-base-devolucion"), base = data.base;
+        if (nota && base) {
+            nota.textContent = `Borrador de la IA a partir de ${base.mensajes === 1 ? "1 mensaje" : `${base.mensajes} mensajes`} del estudiante y ${base.entrega ? "la entrega final" : "sin entrega final"}. Revisalo antes de guardar.`;
+            nota.style.display = "";
+        }
         el("eval-estado-docente").textContent = "Sugerencia lista.";
     } catch (e) { alert("Error: " + e.message); }
 };
@@ -1394,50 +1690,118 @@ window.reabrirEvaluacionDocenteV81 = async function() {
     if (window.evaluacionDocenteEstadoV81 !== "cerrada") return alert("No está cerrada.");
     if (!confirm("¿Reabrir como borrador?")) return;
     try {
-        await fetch(`/api/docente/evaluacion/${encodeURIComponent(window.alumnoActual)}/reabrir${qsCasoAlumno()}`, { method: "POST", headers: {"Content-Type": "application/json"}, body: "{}" });
+        const res = await fetch(`/api/docente/evaluacion/${encodeURIComponent(window.alumnoActual)}/reabrir${qsCasoAlumno()}`, { method: "POST", headers: {"Content-Type": "application/json"}, body: "{}" });
+        const data = await res.json().catch(() => ({}));
+        if(!res.ok || data.error) throw new Error(data.error || "No se pudo reabrir la evaluación.");
         window.evaluacionDocenteEstadoV81 = "borrador";
-        alert("Reabierta como borrador."); cargarEvaluacionDocenteV2();
+        alert("Reabierta como borrador."); cargarEvaluacionDocenteV2(); cargarFichaEstadoAlumno(); setTimeout(cargarResumenSesionV3, 500); setTimeout(cargarAlumnos, 500);
     } catch (e) { alert("Error: " + e.message); }
 };
 
 // Evidencias por criterio: la IA señala, no califica. Nada de esto toca puntajes ni estado de la evaluación.
 function textoEvidenciasV8(d) {
-    const partes = (d.nombres || []).map(c => {
-        const item = (d.criterios || {})[c.id] || {};
+    const { criterios } = ordenarEvidencias(d), origenes = d.origenes || {};
+    const partes = criterios.map(c => {
         const lineas = [`${c.nombre}:`];
-        (item.a_favor || []).forEach(t => lineas.push(`  + ${t}`));
-        (item.en_contra || []).forEach(t => lineas.push(`  − ${t}`));
-        if (item.comprobar) lineas.push(`  Comprobar: ${item.comprobar}`);
+        c.pasajes.forEach(p => lineas.push(`  • «${p.cita}»${origenes[p.cita] ? ` (${origenes[p.cita]})` : ""}`));
+        c.revisar.forEach(p => lineas.push(`  ⚠ «${p.cita}» ${p.avisos.join(" ")}`));
+        if (!c.pasajes.length && !c.revisar.length) lineas.push("  No se encontraron pasajes.");
+        if (c.comprobar) lineas.push(`  Comprobar: ${c.comprobar}`);
         return lineas.join("\n");
     });
     if (d.limites) partes.push(`Límites: ${d.limites}`);
-    return "Evidencias señaladas por la IA (revisar):\n" + partes.join("\n");
+    return "Pasajes señalados por la IA (revisar):\n" + partes.join("\n");
+}
+
+// Cada punto llega como «cita»: explicación, seguido de los avisos de la verificación de citas.
+function leerPuntoEvidencia(valor) {
+    const [cuerpo, ...avisos] = String(valor).split("⚠");
+    const limpio = cuerpo.trim(), partes = limpio.match(/^«([^»]+)»\s*[:.,;—-]?\s*([\s\S]*)$/);
+    return { cita: partes ? partes[1].trim() : "", texto: partes ? partes[2].trim() : limpio, avisos: avisos.map(a => a.trim()).filter(Boolean) };
+}
+
+// Los pasajes llegan sin calificar. Uno con aviso (no es del estudiante o no es textual) queda aparte.
+// Las evidencias guardadas con el formato anterior se leen igual: solo se toma la cita.
+function ordenarEvidencias(data) {
+    const criterios = (data.nombres || []).map(c => {
+        const item = (data.criterios || {})[c.id] || {};
+        const puntos = (item.pasajes || [...(item.a_favor || []), ...(item.en_contra || [])]).map(leerPuntoEvidencia).filter(p => p.cita);
+        const unicos = puntos.filter((p, i) => puntos.findIndex(q => q.cita === p.cita) === i);
+        return { id: c.id, nombre: c.nombre, comprobar: item.comprobar || "", pasajes: unicos.filter(p => !p.avisos.length),
+                 revisar: unicos.filter(p => p.avisos.length) };
+    });
+    return { criterios };
+}
+
+function cuerpoEvidencia(c, origenes = {}) {
+    const cita = p => `<span class="evid-cita">«${esc(p.cita)}»</span>`;
+    const pasajes = c.pasajes.length ? `<ul>${c.pasajes.map(p => `<li>${cita(p)}${origenes[p.cita] ? `<small class="evid-origen">${esc(origenes[p.cita])}</small>` : ""}</li>`).join("")}</ul>` : "";
+    const revisar = c.revisar.length ? `<div class="evid-revisar"><h6>Revisar antes de usar</h6><ul>${c.revisar.map(p =>
+        `<li>${cita(p)}${p.avisos.map(a => `<strong>⚠ ${esc(a)}</strong>`).join("")}</li>`).join("")}</ul></div>` : "";
+    const vacio = !c.pasajes.length && !c.revisar.length ? `<p class="text-muted">No se encontraron pasajes.</p>` : "";
+    return pasajes + revisar + vacio + (c.comprobar ? `<p class="evid-comprobar"><strong>Qué comprobar:</strong> ${esc(c.comprobar)}</p>` : "");
+}
+
+function htmlEvidencias(data, descripciones = {}, enCuadro = false) {
+    const { criterios } = ordenarEvidencias(data);
+    const marca = (texto, clase = "") => `<span class="evid-marca ${clase}">${texto}</span>`;
+    const tarjetas = criterios.map(c => {
+        const marcas = [marca(c.pasajes.length ? `Pasajes: ${c.pasajes.length}` : "Sin pasajes"),
+            c.revisar.length ? marca(`Cita para revisar: ${c.revisar.length}`, "revisar") : ""].join("");
+        return `<details class="evid-criterio"><summary><span class="evid-nombre">${esc(c.nombre)}</span><span class="evid-marcas">${marcas}</span></summary><div class="evid-cuerpo">`
+            + (descripciones[c.id] ? `<p class="text-muted">Qué evalúa: ${esc(descripciones[c.id])}</p>` : "")
+            + cuerpoEvidencia(c, data.origenes || {})
+            + `</div></details>`;
+    }).join("");
+    const total = criterios.reduce((suma, c) => suma + c.revisar.length, 0);
+    return (data.limites ? `<p class="evid-limites"><strong>Hasta dónde llega esta lectura:</strong> ${esc(data.limites)}</p>` : "")
+        + (total ? `<p class="evid-limites revisar"><strong>⚠ ${total === 1 ? "Hay 1 cita" : `Hay ${total} citas`} para revisar antes de usar.</strong> ${total === 1 ? "Está en el criterio marcado." : "Están en los criterios marcados."}</p>` : "")
+        + (enCuadro ? `<p class="evid-nota">Los pasajes están en el cuadro de abajo, junto a cada criterio.</p>` : `<div class="evid-controles"><button type="button" class="ghost" data-security-action="evidencias" data-security-value="abrir">Abrir todos</button><button type="button" class="ghost" data-security-action="evidencias" data-security-value="cerrar">Cerrar todos</button></div>`
+        + tarjetas);
+}
+
+// La propuesta de la IA va junto a sus pasajes y no completa nada: el docente toca «Usar» o escribe su puntaje.
+function htmlPropuesta(cid, propuestas, tope) {
+    const p = propuestas[cid];
+    if (!p) return `<p class="evid-propuesta text-muted">La IA no propone puntaje para este criterio.</p>`;
+    return `<div class="evid-propuesta"><span>Puntaje propuesto: <strong>${esc(p.puntaje)}</strong> de ${esc(tope)}</span> `
+        + `<button type="button" class="ghost" data-security-action="usar-puntaje" data-security-value="${esc(cid).replace(/"/g, "&quot;")}">Usar ${esc(p.puntaje)}</button>`
+        + `<small>${esc(p.motivo)}</small></div>`;
+}
+
+window.abrirEvidenciasV10 = function(abrir) {
+    document.querySelectorAll("#sug-v8-contenido details").forEach(d => d.open = abrir);
+};
+
+// Las evidencias son de un estudiante y una actividad: al cambiar de ficha dejan de mostrarse.
+function ocultarEvidenciasAjenasV10() {
+    const d = sugerenciaEvaluacionActualV8, aviso = el("eval-evidencias-estado");
+    if (d && d.pedido === window.alumnoActual + qsCasoAlumno()) return;
+    sugerenciaEvaluacionActualV8 = null;
+    pintarCeldasEvidencia();
+    mostrarAccionesEvidencia(false);
+    const box = el("sugerencia-evaluacion-ia-v8");
+    if (box) box.style.display = "none";
+    if (aviso) aviso.textContent = "";
 }
 
 window.sugerirEvaluacionIntegralV8 = async function() {
     if (!window.alumnoActual) return;
-    el("eval-estado-docente").textContent = "Buscando evidencias por criterio..."; el("sugerencia-evaluacion-ia-v8").style.display = "none";
+    const pedido = window.alumnoActual + qsCasoAlumno(), aviso = el("eval-evidencias-estado"), box = el("sugerencia-evaluacion-ia-v8");
+    const sigueAbierta = () => pedido === window.alumnoActual + qsCasoAlumno();
+    aviso.textContent = "Buscando evidencias por criterio..."; box.style.display = "none"; mostrarAccionesEvidencia(false);
     try {
         const res = await fetch(`/api/docente/sugerir_evaluacion_integral/${encodeURIComponent(window.alumnoActual)}${qsCasoAlumno()}`); const data = await res.json();
         if (!res.ok || data.error) throw new Error(data.error || "No se pudieron obtener las evidencias.");
-        sugerenciaEvaluacionActualV8 = data;
-        const box = el("sugerencia-evaluacion-ia-v8");
-        if(box) {
-            box.style.display = "block";
-            el("sug-v8-id").value = data.sugerencia_id;
-            const lista = (xs, vacio) => (xs && xs.length) ? `<ul style="margin:4px 0 0 0;">${xs.map(t => `<li>${esc(String(t))}</li>`).join("")}</ul>` : `<div class="text-muted">${vacio}</div>`;
-            const bloques = (data.nombres || []).map(c => {
-                const item = (data.criterios || {})[c.id] || {};
-                return `<details style="margin-bottom:8px;"><summary><strong>${esc(c.nombre)}</strong></summary>`
-                    + `<div style="margin-top:6px;"><strong>A favor</strong>${lista(item.a_favor, "Sin evidencia en el registro.")}</div>`
-                    + `<div style="margin-top:6px;"><strong>En contra o faltante</strong>${lista(item.en_contra, "Sin evidencia en el registro.")}</div>`
-                    + (item.comprobar ? `<div style="margin-top:6px;"><strong>Para comprobar:</strong> ${esc(item.comprobar)}</div>` : "")
-                    + `</details>`;
-            }).join("");
-            el("sug-v8-contenido").innerHTML = bloques + (data.limites ? `<div style="margin-top:10px;"><strong>Límites:</strong> ${esc(data.limites)}</div>` : "");
-        }
-        el("eval-estado-docente").textContent = "Evidencias listas para revisar.";
-    } catch (e) { el("eval-estado-docente").textContent = ""; alert("Error: " + e.message); }
+        if (!sigueAbierta()) return;
+        sugerenciaEvaluacionActualV8 = { ...data, pedido };
+        box.style.display = "block";
+        el("sug-v8-id").value = data.sugerencia_id;
+        const enCuadro = pintarCeldasEvidencia();
+        el("sug-v8-contenido").innerHTML = htmlEvidencias(data, Object.fromEntries((window.evaluacionRubricaV9 || []).map(c => [c.id, c.descripcion])), enCuadro);
+        mostrarAccionesEvidencia(true);
+        aviso.textContent = "Evidencias listas para revisar.";
+    } catch (e) { if (sigueAbierta()) { aviso.textContent = ""; alert("Error: " + e.message); } }
 }
 
 window.copiarEvidenciasAObservacionesV8 = function() {
@@ -1452,8 +1816,8 @@ async function resolverSugerenciaV8(decision) {
         const res = await fetch(`/api/docente/sugerencia_evaluacion/${d.sugerencia_id}/resolver`, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ decision }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "No se pudo registrar la decisión.");
-        el("sugerencia-evaluacion-ia-v8").style.display = "none"; sugerenciaEvaluacionActualV8 = null;
-        el("eval-estado-docente").textContent = decision === "revisada" ? "Evidencias marcadas como revisadas." : "Evidencias descartadas.";
+        el("sugerencia-evaluacion-ia-v8").style.display = "none"; sugerenciaEvaluacionActualV8 = null; pintarCeldasEvidencia(); mostrarAccionesEvidencia(false);
+        el("eval-evidencias-estado").textContent = decision === "revisada" ? "Evidencias marcadas como revisadas." : "Evidencias descartadas.";
     } catch(e) { alert("Error: " + e.message); }
 }
 
@@ -1517,6 +1881,7 @@ window.borrarAlumnoSeleccionadoDesdeBoton = async function(e) {
         if(el("alumno-select")) el("alumno-select").value = "";
         window.alumnoActual = "";
         window.casoAlumnoActual = null;
+        marcarFichaConAlumno();
         ["chat-docente", "chat-ia", "chat-pares", "analisis-contenido", "info-entrega", "lista-eventos"].forEach(id => { if(el(id)) el(id).innerHTML = ""; });
         await cargarLimpiezaVisualV5();
         await cargarAlumnos();
@@ -1529,7 +1894,9 @@ window.vaciarSesionSeguro = async function(e) {
     e.preventDefault();
     if(prompt("Escribí exactamente: BORRAR SESION") !== "BORRAR SESION") return;
     try {
-        await fetch("/docente/borrar", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({confirmacion: "BORRAR SESION", session_id: window.sesionActivaIdV9}) });
+        const res = await fetch("/docente/borrar", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({confirmacion: "BORRAR SESION", session_id: window.sesionActivaIdV9}) });
+        const data = await res.json().catch(() => ({}));
+        if(!res.ok) throw new Error(data.error || "No se pudo vaciar la sesión.");
         alert("Sesión vaciada."); location.reload();
     } catch(err) { alert("Error: " + err.message); }
 }
@@ -1602,9 +1969,82 @@ window.asignarPar = function() {
         else alert((ack && ack.error) || "No se pudo asignar.");
     });
 }
-window.generarPDF = function() {
-    el('titulo-reporte').style.display = 'block'; 
-    html2pdf().from(el('area-reporte')).save(`Boletin_${window.alumnoActual}.pdf`).then(()=>el('titulo-reporte').style.display='none');
+// Ajustes sobre la copia que dibuja el PDF (la pantalla no cambia).
+function prepararBoletin(doc, ancho) {
+    const area = doc.getElementById('area-reporte');
+    area.style.width = `${ancho}px`;
+    area.classList.add('boletin');  // el PDF lleva todas las partes de la ficha, no solo la que está a la vista
+    area.querySelectorAll('.dibujando').forEach(nodo => nodo.classList.remove('dibujando'));
+    // Botones y cajas para escribir mensajes no son parte del reporte.
+    area.querySelectorAll('button, .chat-inputs').forEach(nodo => nodo.remove());
+    // Sin análisis pedido, su título quedaría vacío: sale entero y los demás se renumeran.
+    const diagnostico = doc.getElementById('panel-analisis');
+    if(diagnostico?.style?.display === 'none') diagnostico.closest('.ficha-seccion')?.remove();
+    area.querySelectorAll('.flujo-docente-titulo').forEach((titulo, i) => { titulo.textContent = titulo.textContent.replace(/^\s*\d+\./, `${i + 1}.`); });
+    // Las notas internas son del equipo docente: el boletín puede llegar a manos del estudiante.
+    area.querySelectorAll('[data-fuera-del-boletin]').forEach(nodo => nodo.remove());
+    // html2canvas dibuja el contenido de un desplegable cerrado encima de lo que sigue.
+    area.querySelectorAll('details:not([open]) > :not(summary)').forEach(nodo => nodo.remove());
+    // Chats, registro y demás cajas con desplazamiento: enteros, no solo lo que se ve.
+    area.querySelectorAll('*').forEach(nodo => {
+        if(nodo.tagName === 'TEXTAREA' || !['auto', 'scroll'].includes(doc.defaultView.getComputedStyle(nodo).overflowY)) return;
+        Object.assign(nodo.style, {height: 'auto', maxHeight: 'none', overflow: 'visible'});
+    });
+    // Los cuadros de texto salen con el texto completo y sus renglones.
+    area.querySelectorAll('textarea').forEach(campo => {
+        const texto = doc.createElement('div');
+        texto.textContent = campo.value;
+        texto.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #e2e8f0;border-radius:6px;background:#fff;padding:12px 16px;margin:6px 0 10px;min-height:48px;flex:1;';
+        campo.replaceWith(texto);
+    });
+    // El gráfico entra entero en la hoja (ver generarPDF); con su ancho de pantalla se cortaba la última barra.
+    area.querySelectorAll('canvas').forEach(lienzo => Object.assign(lienzo.style, {width: '100%', height: 'auto'}));
+    return Math.ceil(area.getBoundingClientRect().height);
+}
+
+window.generarPDF = async function() {
+    const titulo = el('titulo-reporte');
+    titulo.style.display = 'block';
+    try {
+        // El boletín se dibuja con el ancho de una hoja A4 (210 mm = 794 px) y se reparte en páginas.
+        const ANCHO_HOJA = 794;
+        const pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
+        const ancho = pdf.internal.pageSize.getWidth(), alto = pdf.internal.pageSize.getHeight();
+        const altoHoja = Math.floor(ANCHO_HOJA * alto / ancho);
+        const altoTramo = altoHoja * 10, escala = Math.min(window.devicePixelRatio || 1, 2);
+        // El gráfico solo se dibuja si ocupa lugar: su pestaña se muestra fuera de la pantalla mientras dura el PDF.
+        el('actividadChart')?.closest('.ficha-seccion')?.classList.add('dibujando');
+        chartActividad?.resize(ANCHO_HOJA, 180);  // se redibuja a la medida de la hoja y después vuelve
+        chartActividad?.update('none');
+        // De a diez hojas: con los chats enteros, un solo lienzo puede superar el máximo que admite el navegador.
+        let total = altoHoja, pagina = 0;
+        for (let desde = 0; desde < total; desde += altoTramo) {
+            const imagen = await html2canvas(el('area-reporte'), {
+                scale: escala, y: desde, height: altoTramo,
+                windowWidth: Math.max(window.innerWidth, 980),  // misma disposición desde un celular que desde una computadora
+                onclone: (doc) => { total = prepararBoletin(doc, ANCHO_HOJA); }
+            });
+            for (let y = desde; y < Math.min(total, desde + altoTramo); y += altoHoja, pagina++) {
+                const tramo = document.createElement('canvas');
+                tramo.width = imagen.width;
+                tramo.height = Math.round(Math.min(altoHoja, total - y) * escala);
+                const lienzo = tramo.getContext('2d');
+                lienzo.fillStyle = '#ffffff';
+                lienzo.fillRect(0, 0, tramo.width, tramo.height);
+                lienzo.drawImage(imagen, 0, Math.round((y - desde) * escala), tramo.width, tramo.height, 0, 0, tramo.width, tramo.height);
+                if (pagina) pdf.addPage();
+                pdf.addImage(tramo.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, ancho, tramo.height * ancho / tramo.width);
+            }
+        }
+        pdf.save(`Boletin_${window.alumnoActual}.pdf`);
+    } catch (error) {
+        console.error(error);
+        alert('No se pudo generar el PDF. Probá nuevamente.');
+    } finally {
+        titulo.style.display = 'none';
+        document.querySelectorAll('.ficha-seccion.dibujando').forEach(s => s.classList.remove('dibujando'));
+        chartActividad?.resize();
+    }
 }
 
 // Panel colapsable de trabajos cargados.
@@ -1647,6 +2087,7 @@ window.cargarTableroClase = async function() {
             senales.push(f.punto_partida ? '<span>✍️ Punto de partida</span>' : '<span class="aviso">✍️ Sin punto de partida</span>');
             senales.push(`<span>💬 ${f.mensajes} mensajes</span>`);
             if(f.ia_por_estudiante && f.ia_por_estudiante >= 5 && f.mensajes >= 3) senales.push(`<span class="aviso">⚠️ La IA escribe ${Math.round(f.ia_por_estudiante)}× más</span>`);
+            if(f.hitos) senales.push('<span>📍 Marcó hitos</span>');
             if(f.entrego) senales.push('<span>📤 Entregó</span>');
             return `<button type="button" class="tarjeta-alumno${f.te_escribio ? " alerta" : ""}" data-alumno="${esc(f.alumno)}">
                 <span class="tarjeta-cabecera"><strong>${esc(f.alumno)}</strong><small class="text-muted">${esc(haceCuanto(f.ultimo_t))}</small></span>
