@@ -41,6 +41,13 @@ Desarrollo2 está en proceso, en etapa de pilotaje. La instancia que opera OPEN 
 
 Este repositorio publica el código, no un servicio: quien instale Desarrollo2 en otra institución o en otro país es responsable de su instancia y de cumplir la normativa de protección de datos y de inteligencia artificial que corresponda.
 
+## Inclusión, acceso e interoperabilidad
+
+- **Género:** la IA tiene la indicación de no suponer el género de quien escribe y de no reforzar estereotipos.
+- **Accesibilidad:** se corrigieron problemas de contraste, de campos y de avisos para lectores de pantalla en la vista de estudiantes. Falta probarla con lectores de pantalla y con personas usuarias.
+- **Trabajo sin conexión (opcional, apagado por defecto):** cada institución puede activarlo: la actividad se descarga, se escribe sin internet y el docente importa el trabajo. En este modo no hay IA ni seguimiento en vivo.
+- **Aula virtual:** integración con Moodle mediante LTI 1.3.
+
 ## Requisitos
 
 - Linux y **Python 3.11** (versión probada)

@@ -73,6 +73,10 @@ class DemoTests(unittest.TestCase):
             self.assertTrue(any(op["evidencia"] for op in turno["opciones"]))
             self.assertTrue(any(not op["evidencia"] for op in turno["opciones"]))
         self.assertTrue(caso["dialogo"]["cierre"].strip())
+        pedido = caso["dialogo"]["pedido_resolver"]
+        self.assertTrue(pedido["texto"].endswith("?"))
+        self.assertTrue(pedido["ia"].startswith("No, el trabajo no te lo hago"))
+        self.assertEqual(pedido["ia"].count("?"), 1)  # una sola pregunta, como en el resto del diálogo
         self.assertEqual({op["postura"] for op in caso["entrega"]["opciones"]}, set(caso["devolucion"]))
         self.assertEqual(set(caso["posturas"]), set(caso["devolucion"]))
         self.assertGreaterEqual(len(caso["notas_campo"]), 5)

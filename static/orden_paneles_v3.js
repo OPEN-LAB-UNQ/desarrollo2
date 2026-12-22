@@ -54,7 +54,7 @@
   function ordenarPaneles(contenedor) {
     const hijos = Array.from(contenedor.children);
 
-    const panelIA = hijos.find(h => contiene(h, "Charla con la IA") || contiene(h, "Monitor: Alumno") || contiene(h, "Alumno ↔ IA"));
+    const panelIA = hijos.find(h => contiene(h, "Charla con la IA") || contiene(h, "Monitor: Estudiante") || contiene(h, "Estudiante ↔ IA"));
     const panelDocente = hijos.find(h => contiene(h, "Chat con el Docente") || contiene(h, "Bandeja: Chat Directo"));
     const panelDevoluciones = hijos.find(h => contiene(h, "Devoluciones Recibidas") || contiene(h, "Rúbricas de Pares"));
 

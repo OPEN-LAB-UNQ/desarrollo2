@@ -33,6 +33,10 @@ Se cambia cuando quieras desde el encabezado. Si participás en más de una acti
 5. **Docentes de la actividad:** sumá codocentes que ya tengan cuenta.
 6. **Enlace para compartir con los estudiantes:** habilitá el acceso, definí vencimiento o cupo si querés, guardá y copiá el enlace.
 
+**Políticas y normativa de la institución** (solo administración): se cargan en el panel docente y se suman a toda consulta a la IA.
+
+**Trabajo sin conexión** (si la instalación lo activó): en **Administración**, descargá la actividad como un archivo, compartilo y después importá el archivo que te envíe cada estudiante. No hay IA ni seguimiento en vivo, la importación no reemplaza lo ya guardado y la aplicación no puede saber si el texto del archivo fue editado.
+
 ### 3. Seguir la clase (pestaña Tablero General)
 
 ![Tablero docente](capturas/docente-1-tablero.png)

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Alumno – Chat IA</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=metacognicion-20261128">
+  <title>Estudiante – Chat IA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=a11y-20261222">
   <script src="{{ url_for('static',filename='vendor/socket.io-4.7.2.min.js') }}"></script>
   <script src="{{ url_for('static',filename='vendor/marked-15.0.12.min.js') }}"></script>
   <script src="{{ url_for('static',filename='vendor/purify-3.5.0.min.js') }}"></script>
@@ -21,7 +21,7 @@
 
     {% set etapa = namespace(n=0) %}
     <nav class="quick-nav etapas" aria-label="Etapas de la actividad">
-        {% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn activo" onclick="abrirPestana(event, 'resumen')"><span class="etapa-num">{{ etapa.n }}</span> Caso<small>Leé la situación y la consigna</small></button>
+        {% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn activo" aria-current="step" onclick="abrirPestana(event, 'resumen')"><span class="etapa-num">{{ etapa.n }}</span> Caso<small>Leé la situación y la consigna</small></button>
         {% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn{% if recorrido and recorrido.inicial %} hecha{% endif %}" onclick="abrirPestana(event, 'partida')"><span class="etapa-num">{{ etapa.n }}</span> Punto de partida<small>Tu idea antes de la IA</small></button>
         {% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn{% if recorrido and recorrido.tutoria %} hecha{% endif %}" onclick="abrirPestana(event, 'individual')"><span class="etapa-num">{{ etapa.n }}</span> Diálogo con la IA<small>{% if interlocutores_caso %}Conversá con los actores{% else %}Pensá el caso con la IA{% endif %}</small></button>
         {% if not es_caso_emprendedorismo %}{% set etapa.n = etapa.n + 1 %}<button type="button" class="quick-card tab-btn" onclick="abrirPestana(event, 'debate')"><span class="etapa-num">{{ etapa.n }}</span> Debate grupal<small>Intercambiá con la clase</small></button>{% endif %}
@@ -87,8 +87,8 @@
 
         {% if sin_asignacion %}
         <div class="box" id="caso-activo-card" style="border-color: var(--warning);">
-            <div class="badge" style="background: var(--warning-light); color: var(--warning); margin-bottom: 8px;">Caso pendiente</div>
-            <h2 style="color: var(--warning); margin: 0 0 6px 0;">No tenés un caso asignado todavía</h2>
+            <div class="badge" style="background: var(--warning-light); color: #854d0e; margin-bottom: 8px;">Caso pendiente</div>
+            <h2 style="color: #854d0e; margin: 0 0 6px 0;">No tenés un caso asignado todavía</h2>
             <p class="text-muted" style="margin:0;">Ingresá con el mismo email o contacto que le pasaste al docente. Si ya lo hiciste, pedile que revise la asignación del trabajo.</p>
         </div>
         {% elif modo_caso_activo and caso_activo %}
@@ -109,7 +109,7 @@
                 <div class="caso-contenido" style="margin-top: 10px;">{{ caso_activo.consigna|formatear_caso|safe }}</div>
             </details>
             {% endif %}
-            {% if recorrido and (recorrido.diseno_actividad or {}).get('sugerir_puntaje') %}<p class="alert info" style="margin-top:16px;">En esta actividad, al evaluar, tu docente puede pedirle a la IA una propuesta de puntaje por criterio. La nota la decide tu docente.</p>{% endif %}
+            {% if recorrido and (recorrido.diseno_actividad or {}).get('sugerir_puntaje') %}<p class="alert info" style="margin-top:16px;">En esta actividad, al evaluar, tu docente puede usar la IA para sistematizar el proceso de evaluación, lo que incluye pedirle una propuesta de puntaje por criterio. La nota la decide tu docente.</p>{% endif %}
             {% if recorrido and (recorrido.objetivos_aprendizaje or recorrido.reglas_ia or recorrido.criterios_aprendizaje) %}
             <details open style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
                 <summary style="cursor:pointer;font-weight:700;">Acuerdo de trabajo y aprendizaje</summary>
@@ -206,7 +206,7 @@
                 </label>
                 {% endif %}
                 <div id="chat-ia" class="chat-box" aria-live="polite"></div>
-                <div id="typing-ia" class="typing" style="display: none;"><span>La IA está pensando</span><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+                <div role="status"><div id="typing-ia" class="typing" style="display: none;"><span>La IA está pensando</span><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>
                 <div class="chat-inputs">
                     <input aria-label="Tu mensaje para la IA" id="msg-ia" type="text" placeholder="{% if es_caso_direccion_general or es_caso_galvan %}Respondé como Director/a General...{% elif es_caso_emprendedorismo or es_caso_origen_cercano_2 %}Consultá al actor seleccionado...{% else %}Preguntale a la IA...{% endif %}" {% if recorrido and not recorrido.ia_habilitada %}disabled{% endif %}>
                     <button type="button" class="secondary" id="btn-ia" {% if recorrido and not recorrido.ia_habilitada %}disabled{% endif %}>Enviar</button>
@@ -384,7 +384,7 @@
         </div>
         <label>Comentario opcional<textarea id="feedback-comentario" rows="3" maxlength="1200" placeholder="¿Qué ayudó y qué convendría mejorar?"></textarea></label>
         <button type="button" class="ghost" onclick="guardarFeedbackPiloto()">Guardar valoración</button>
-        <span id="feedback-estado" class="text-muted"></span>
+        <span id="feedback-estado" class="text-muted" role="status"></span>
     </div>
     {% endif %}
 
@@ -439,7 +439,7 @@
 
   <script>window.chatStudentContext = {user: {{ username|tojson }}, caso_id: {{ caso_id_actual|tojson }}, session_id: {{ session_id_actual|tojson }}};</script>
   {% if voz_habilitada %}<script>window.vozConfig = {max: 60};</script><script src="{{ url_for('static', filename='js/voz.js') }}?v=voz-20261121" defer></script>{% endif %}
-  <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=medias-20261129"></script>
+  <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=a11y-20261222"></script>
   {% if recorrido and recorrido.hitos_activos %}<script src="{{ url_for('static', filename='js/hitos.js') }}?v=metacognicion-20261128" defer></script>{% endif %}
   <script src="{{ url_for('static', filename='js/chat_sync.js') }}?v=chat-fix-20260907"></script>
   {% if rebuild_enabled %}<p style="text-align:center;padding:16px"><a href="/rebuild">Rebuild · Reconstrucción (actividad complementaria)</a></p>{% endif %}

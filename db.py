@@ -340,6 +340,9 @@ def get_prompt_marco(session_id=None):
 def set_prompt_marco(v, session_id=None):
     if session_id:
         set_config(f"prompt_marco:{int(session_id)}", v)
+MAX_POLITICAS = 6000
+def get_politicas_institucionales(): return get_config("politicas_institucionales", "") or ""
+def set_politicas_institucionales(v): set_config("politicas_institucionales", (v or "").strip()[:MAX_POLITICAS])
 def get_prompt_coevaluacion(): return get_config("prompt_coevaluacion", "Evaluá si la devolución fue constructiva.")
 def set_prompt_coevaluacion(v): set_config("prompt_coevaluacion", v)
 

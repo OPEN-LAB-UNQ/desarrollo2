@@ -297,7 +297,7 @@ function pintar(element, de, texto) {
     const parser = window.marked?.parse ? window.marked.parse(texto) : esc(texto);
     const htmlLimpio = window.DOMPurify?.sanitize ? DOMPurify.sanitize(parser, cleanConfig) : esc(texto);
     const emisorLimpio = de.replace("📢 ", "").replace("🧑‍🎓 ", "");
-    div.innerHTML = `<div style="margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de)}:</strong></div> <div class="markdown-body">${htmlLimpio}</div>`;
+    div.innerHTML = `<div style="margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de === "Alumno" ? "Estudiante" : de)}:</strong></div> <div class="markdown-body">${htmlLimpio}</div>`;
     element.appendChild(div); autoscroll(element);
 }
 
@@ -306,7 +306,7 @@ window.pintarGrupal = function(element, msgId, de, texto) {
     const div = document.createElement("div"); div.className = "msg"; div.id = "msg-grupal-" + msgId;
     const htmlLimpio = DOMPurify.sanitize(marked.parse(texto), cleanConfig);
     const emisorLimpio = de.replace("📢 ", "").replace("🧑‍🎓 ", "");
-    div.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de)}:</strong><button type="button" class="ghost" style="padding: 2px 6px; font-size: 14px; border: none; color: var(--danger);" data-security-action="borrar-grupal" data-security-value="${Number(msgId)}" title="Eliminar">🗑️</button></div><div class="markdown-body">${htmlLimpio}</div>`;
+    div.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de === "Alumno" ? "Estudiante" : de)}:</strong><button type="button" class="ghost" style="padding: 2px 6px; font-size: 14px; border: none; color: var(--danger);" data-security-action="borrar-grupal" data-security-value="${Number(msgId)}" title="Eliminar">🗑️</button></div><div class="markdown-body">${htmlLimpio}</div>`;
     element.appendChild(div); autoscroll(element);
 }
 
@@ -323,7 +323,7 @@ function renderChart(stats) {
     if(chartActividad) chartActividad.destroy();
     chartActividad = new Chart(ctx, { 
         type: 'bar', 
-        data: { labels: ['🗣️ Alumno', '🤖 IA', '🧑‍🏫 Doc/Pares'], datasets: [{ label: 'Mensajes', data: [stats.alumno, stats.ia, stats.docente], backgroundColor: ['#3b82f6', '#0d9488', '#ea580c'], borderRadius: 4 }] }, 
+        data: { labels: ['🗣️ Estudiante', '🤖 IA', '🧑‍🏫 Doc/Pares'], datasets: [{ label: 'Mensajes', data: [stats.alumno, stats.ia, stats.docente], backgroundColor: ['#3b82f6', '#0d9488', '#ea580c'], borderRadius: 4 }] }, 
         // Sin animación: el PDF copia el gráfico apenas se redibuja, aunque su pestaña esté oculta.
         options: { animation: false, responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } } 
     });
@@ -381,7 +381,7 @@ window.cargarAlumnos = async function() {
             if(alumnos.some(a => a.id === valorActual)) sel.value = valorActual;
         });
         actualizarVisibilidadBotonBorrarAlumno();
-    } catch(e) { console.error("Error cargando alumnos", e); }
+    } catch(e) { console.error("Error cargando estudiantes", e); }
 }
 
 
@@ -607,7 +607,7 @@ async function cargarPanelAlumnoActual() {
         if(!resH.ok) throw new Error(dataH.error || "No se pudo cargar el historial");
     } catch(e) {
         if (!stillCurrent()) return;
-        pintar(el("chat-ia"), "Sistema", `No se pudo cargar la conversación Alumno ↔ IA: ${e.message}`);
+        pintar(el("chat-ia"), "Sistema", `No se pudo cargar la conversación Estudiante ↔ IA: ${e.message}`);
         pintar(el("chat-docente"), "Sistema", "No se pudo cargar el chat docente para este estudiante.");
         return;
     }
@@ -624,7 +624,7 @@ async function cargarPanelAlumnoActual() {
     });
     histIa.forEach(m => { const remitente = String(m.from || "Sistema"); pintar(el("chat-ia"), remitente, m.msg); if(remitente === 'IA') stats.ia++; else stats.alumno++; });
     if(!histDoc.length) pintar(el("chat-docente"), "Sistema", "Todavía no hay mensajes docentes para este caso.");
-    if(!histIa.length) pintar(el("chat-ia"), "Sistema", "Todavía no hay intercambio Alumno ↔ IA para este caso.");
+    if(!histIa.length) pintar(el("chat-ia"), "Sistema", "Todavía no hay intercambio Estudiante ↔ IA para este caso.");
     if(typeof renderChart === "function") renderChart(stats);
     if(typeof cargarEventos === "function") cargarEventos(window.alumnoActual);
     if(typeof cargarEvaluacionDocenteV2 === "function") cargarEvaluacionDocenteV2();
@@ -634,7 +634,7 @@ async function cargarPanelAlumnoActual() {
     if (!stillCurrent()) return;
     const divEnt = el('info-entrega');
     if(divEnt) {
-        if(ent.error) divEnt.innerHTML = `<div class="alert info">El alumno aún está trabajando en este caso. Revisá sus historiales.</div>`;
+        if(ent.error) divEnt.innerHTML = `<div class="alert info">El estudiante aún está trabajando en este caso. Revisá sus historiales.</div>`;
         else divEnt.innerHTML = `<div class="alert success entrega-panel" style="background:var(--success-light); border-color:var(--success);"><strong>Texto entregado</strong><div class="entrega-formateada">${formatearEntrega(ent.contenido_entrega)}</div><hr><div class="entrega-meta"><p><strong>Conceptos asimilados:</strong> ${esc((ent.conceptos_incorporados || []).join(", "))}</p><p><strong>Evidencia:</strong> ${esc(ent.evidencia_proceso || "")}</p></div></div>`;
     }
     const resEv = await fetch(`/api/docente/evidencias/${encodeURIComponent(window.alumnoActual)}${qsCasoAlumno()}`, {cache:"no-store"});
@@ -677,7 +677,7 @@ async function cargarPanelAlumnoActual() {
         ${h.motivo ? `<div class="hito-motivo"><strong>Por qué es un hito: </strong>${esc(h.motivo)}</div>` : ""}</div>`;
     const hitos = ev.hitos
         ? `<div class="box hitos-docente"><h3>📍 Hitos del diálogo: por dónde empezar a leer</h3>
-            <p class="text-muted">Confirmados el ${esc(String(ev.hitos.t || "").slice(0, 16).replace("T", " "))}, con ${esc(ev.hitos.intercambios)} intercambios.${ev.hitos.posteriores ? ` Después hubo ${esc(ev.hitos.posteriores)} más.` : ""} El diálogo completo está en «Recorrido de aprendizaje: Alumno ↔ IA».</p>
+            <p class="text-muted">Confirmados el ${esc(String(ev.hitos.t || "").slice(0, 16).replace("T", " "))}, con ${esc(ev.hitos.intercambios)} intercambios.${ev.hitos.posteriores ? ` Después hubo ${esc(ev.hitos.posteriores)} más.` : ""} El diálogo completo está en «Recorrido de aprendizaje: Estudiante ↔ IA».</p>
             ${ev.hitos.lista.map(hitoHTML).join("")}
             ${(ev.hitos.aprendizaje || []).length ? `<div class="hito-item hitos-aprendizaje"><h4>Cómo aprendió, en sus palabras</h4>${ev.hitos.aprendizaje.map(a => `<strong>${esc(a.pregunta)}</strong><p class="hito-motivo">${esc(a.respuesta)}</p>`).join("")}</div>` : ""}</div>`
         : (ev.hitos_activos ? '<div class="evidencia-etapa"><strong>Hitos del diálogo:</strong> <span class="text-muted">el estudiante todavía no los marcó.</span></div>' : "");
@@ -795,7 +795,7 @@ window.pintarEventos = function() {
 }
 
 window.analizarAlumno = async function() {
-    if(!window.alumnoActual) return alert("Seleccioná un alumno");
+    if(!window.alumnoActual) return alert("Seleccioná un estudiante");
     const foco = el("analisis-foco")?.value.trim() || "";
     const btn = el("btn-analizar"), panel = el("panel-analisis"), contenido = el("analisis-contenido");
     btn.textContent = "⏳ Analizando..."; btn.disabled = true; panel.style.display = "block";
@@ -1400,7 +1400,7 @@ window.cargarEvaluacionCoevalDocente = async function() {
 }
 
 window.guardarEvaluacionCoevalDocente = async function(estadoEval) {
-    if(!window.alumnoActual) return alert("Seleccioná un alumno primero.");
+    if(!window.alumnoActual) return alert("Seleccioná un estudiante primero.");
     calcularTotalCoevalDocente();
     const payload = {
         pertinencia: n("coeval-pertinencia"),
@@ -1642,7 +1642,7 @@ window.cargarEvaluacionDocenteV2 = async function() {
 };
 
 window.guardarEvaluacionDocenteV2 = async function(estadoEval) {
-    if (!window.alumnoActual) return alert("Seleccioná un alumno primero.");
+    if (!window.alumnoActual) return alert("Seleccioná un estudiante primero.");
     const faltan = sinPuntuarV10(), yaCerrada = window.evaluacionDocenteEstadoV81 === "cerrada";
     if (estadoEval === "cerrada" && faltan.length) return alert(`Para cerrar falta puntuar ${faltan.length === 1 ? "1 criterio" : `${faltan.length} criterios`}. Un cero se escribe como 0.`);
     const total = calcularTotalEvaluacionDocenteV2();
@@ -1669,7 +1669,7 @@ window.guardarEvaluacionDocenteV2 = async function(estadoEval) {
 };
 
 window.sugerirDevolucionDocenteV2 = async function() {
-    if (!window.alumnoActual) return alert("Seleccioná alumno.");
+    if (!window.alumnoActual) return alert("Seleccioná un estudiante.");
     el("eval-estado-docente").textContent = "Generando...";
     try {
         const res = await fetch(`/api/docente/sugerir_devolucion/${encodeURIComponent(window.alumnoActual)}${qsCasoAlumno()}`);
@@ -1833,7 +1833,7 @@ window.cargarLimpiezaVisualV5 = async function() {
         const res = await fetch("/api/docente/limpieza_alumnos" + qsSesionActiva()); const data = await res.json();
         limpiezaAlumnosV5 = data.alumnos || [];
         ['total','visibles','ocultos','sugeridos'].forEach(k => { if(el(`limpieza-${k}`)) el(`limpieza-${k}`).textContent = data[k]; });
-        if(!limpiezaAlumnosV5.length) { cont.innerHTML = "Sin alumnos."; return; }
+        if(!limpiezaAlumnosV5.length) { cont.innerHTML = "Sin estudiantes."; return; }
         const filas = limpiezaAlumnosV5.sort((a,b)=> (a.oculto?2:a.sugerido_prueba?0:1) - (b.oculto?2:b.sugerido_prueba?0:1)).map(al => {
             return `<div style="display:flex; justify-content:space-between; padding:8px; border-bottom:1px solid var(--border); ${al.oculto ? 'opacity:0.5' : (al.sugerido_prueba ? 'background:var(--warning-light)' : '')}"><span><strong>${al.id}</strong> (${al.oculto?'Oculto':'Visible'}) - ${al.motivo_oculto||al.motivo_sugerido||''}</span><button class="ghost" data-security-action="visibilidad" data-security-value="${encodeURIComponent(al.id)}" data-security-hidden="${!al.oculto}">${al.oculto?'Mostrar':'Ocultar'}</button></div>`;
         }).join("");
@@ -1877,7 +1877,7 @@ window.borrarAlumnoSeleccionadoDesdeBoton = async function(e) {
             body: JSON.stringify({alumno_id: alumno, session_id: sessionId})
         });
         const data = await res.json();
-        if(!res.ok) throw new Error(data.error || "No se pudo borrar el alumno");
+        if(!res.ok) throw new Error(data.error || "No se pudo borrar el estudiante");
         if(el("alumno-select")) el("alumno-select").value = "";
         window.alumnoActual = "";
         window.casoAlumnoActual = null;
@@ -1886,7 +1886,7 @@ window.borrarAlumnoSeleccionadoDesdeBoton = async function(e) {
         await cargarLimpiezaVisualV5();
         await cargarAlumnos();
         await cargarResumenSesionV3();
-        alert("Alumno borrado y ocultado del selector.");
+        alert("Estudiante borrado y ocultado del selector.");
     } catch(err) { alert("Error: " + err.message); }
 }
 

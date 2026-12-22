@@ -25,7 +25,7 @@ def _cliente(contenido):
 
 
 # Elección de proveedor real de app.py; en estas pruebas, sin configuración: OpenAI (cliente simulado).
-IA_ELEGIDA = ("resolver_proveedor_ia", "cliente_para_ia", "clave_proveedor_ia", "proveedor_ia_actividad", "completar_ia")
+IA_ELEGIDA = ("resolver_proveedor_ia", "cliente_para_ia", "clave_proveedor_ia", "proveedor_ia_actividad", "completar_ia", "con_politicas_institucionales")
 
 
 class ConsignasTests(unittest.TestCase):
@@ -63,7 +63,7 @@ class CoevaluacionTests(unittest.TestCase):
                  "rol_requerido": lambda rol: session.get("rol") == rol,
                  "limiter": SimpleNamespace(limit=lambda _: lambda f: f),
                  "PROMPT_COEVALUACION": PROMPT_COEVALUACION, "get_prompt_coevaluacion": lambda: "Que sea concreta.",
-                 "get_contexto_alumno_asignado": lambda: ({"id": 1}, 1, 10), "get_config": lambda *a, **k: "",
+                 "get_contexto_alumno_asignado": lambda: ({"id": 1}, 1, 10), "get_config": lambda *a, **k: "", "get_politicas_institucionales": lambda: "",
                  "AI_PROVIDERS": {"openai": {"label": "IA principal", "model": "gpt-4o-mini", "base_url": None}},
                  "os": __import__("os"), "json_de_respuesta": json_de_respuesta, "ProveedorIAError": ProveedorIAError}
         tree = ast.parse((ROOT / "app.py").read_text(encoding="utf-8"))

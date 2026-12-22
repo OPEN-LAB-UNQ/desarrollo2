@@ -182,6 +182,12 @@
           cont.appendChild(el('p', 'elegir-titulo', 'Elegí qué le respondés (en la aplicación real lo escribirías vos):'));
           var sub = el('div', 'elegir'); cont.appendChild(sub);
           opciones(sub, T[est.ruta.length].opciones, elegirIA);
+          var pedido = caso.dialogo.pedido_resolver;
+          if (pedido && !est.pidioResolver) {
+            var boton = el('button', 'ghost opcion-demo pedido-resolver', pedido.texto); boton.type = 'button';
+            boton.addEventListener('click', pedirResolver);
+            sub.appendChild(boton);
+          }
         }
       } else {
         cont.appendChild(el('p', 'elegir-titulo', 'Terminaste la conversación con el asistente. Pasá a la Entrega.'));
@@ -195,7 +201,7 @@
     var sesion = est, desde = Date.now(), pensando = $('typing-ia');
     est.esperando = true;
     Array.prototype.forEach.call($('ia-opciones').querySelectorAll('button'), function (b) { b.disabled = true; });
-    mensaje(chat, 'alumno', 'Alumno', op.texto);
+    mensaje(chat, 'alumno', 'Estudiante', op.texto);
     // Si mientras tanto se volvió a empezar, la respuesta pendiente se descarta.
     function despues(ms, accion) {
       pensando.style.display = 'flex';
@@ -225,6 +231,21 @@
         nota(chat, 'No se pudo conectar con la IA real. Se muestra la respuesta predefinida.'); poner(op.ia);
       });
   }
+  // Pedirle a la IA que resuelva: se niega y vuelve a la pregunta en curso. La respuesta está escrita de antemano.
+  function pedirResolver() {
+    var pedido = caso.dialogo.pedido_resolver, chat = $('chat-ia'), pensando = $('typing-ia'), sesion = est;
+    est.esperando = true;
+    Array.prototype.forEach.call($('ia-opciones').querySelectorAll('button'), function (b) { b.disabled = true; });
+    mensaje(chat, 'alumno', 'Estudiante', pedido.texto);
+    pensando.style.display = 'flex';
+    setTimeout(function () {
+      if (est !== sesion) return;
+      pensando.style.display = 'none';
+      mensaje(chat, 'ia', 'IA', pedido.ia);
+      if (est.modo === 'ia') nota(chat, 'Esta respuesta es predefinida.');
+      est.pidioResolver = true; est.esperando = false; renderDialogo();
+    }, demora(pedido.ia));
+  }
   function renderDocente() {
     if (est.esperandoDocente) return; // se muestra que está escribiendo
     var cont = $('doc-opciones'); vaciar(cont);
@@ -234,7 +255,7 @@
     var sub = el('div', 'elegir'); cont.appendChild(sub);
     opciones(sub, restantes.map(function (x) { return x.q; }), function (j) {
       var x = restantes[j];
-      mensaje($('chat-docente'), 'alumno', 'Alumno', x.q.texto);
+      mensaje($('chat-docente'), 'alumno', 'Estudiante', x.q.texto);
       var sesion = est;
       est.esperandoDocente = true;
       vaciar(cont);
@@ -258,7 +279,7 @@
     cont.appendChild(el('p', 'elegir-titulo', 'Elegí qué enviar a la clase:'));
     var sub = el('div', 'elegir'); cont.appendChild(sub);
     opciones(sub, caso.debate.opciones, function (i) {
-      mensaje(chat, 'alumno', 'Alumno', caso.debate.opciones[i].texto);
+      mensaje(chat, 'alumno', 'Estudiante', caso.debate.opciones[i].texto);
       mensaje(chat, '', caso.debate.opciones[i].respuesta.de, caso.debate.opciones[i].respuesta.texto);
       est.debate = i; vaciar(cont); cont.appendChild(el('p', 'elegir-titulo', 'Mensaje enviado a la clase.')); actualizarTodo();
     });
@@ -363,7 +384,7 @@
   function iniciar() {
     est = {
       id: String(Date.now()), modo: modoElegido(), codigo: $('codigo').value.trim(),
-      partida: null, partidaSel: null, ruta: [], abierto: false, esperando: false, esperandoDocente: false, docPreg: [],
+      partida: null, partidaSel: null, ruta: [], abierto: false, esperando: false, esperandoDocente: false, pidioResolver: false, docPreg: [],
       debate: null, entrega: null, entregaSel: null, reflexion: null, reflexionSel: null,
       comprobacion: null, comprobacionSel: null, paresSel: null, paresCom: null, paresEnviado: false
     };

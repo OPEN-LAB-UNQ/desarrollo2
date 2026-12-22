@@ -19,14 +19,14 @@ window.abrirPestana = function(event, pestanaId) {
     document.querySelectorAll('.pestana').forEach(p => p.classList.remove('activa'));
     
     // 2. Quitar la clase 'activo' de todos los botones del menú
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('activo'));
+    document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('activo'); b.removeAttribute('aria-current'); });
     
     // 3. Mostrar la pestaña solicitada
     document.getElementById('pestana-' + pestanaId).classList.add('activa');
     
     // 4. Marcar como activo el botón de la etapa (clic o apertura desde código)
     const boton = (event && event.currentTarget) || document.querySelector(`.tab-btn[onclick*="'${pestanaId}'"]`);
-    if(boton) boton.classList.add('activo');
+    if(boton) { boton.classList.add('activo'); boton.setAttribute('aria-current', 'step'); }
 
     // 5. Recordar la etapa en la dirección: al recargar (p. ej., tras guardar una evidencia) se vuelve a la misma.
     try { history.replaceState(null, '', '#' + pestanaId); } catch(e) {}
@@ -74,7 +74,7 @@ function pintarGrupal(el, msgId, de, texto) {
     div.className = "msg"; div.id = "msg-grupal-" + msgId;
     const htmlLimpio = DOMPurify.sanitize(marked.parse(texto), cleanConfig);
     const emisorLimpio = de.replace("📢 ", "").replace("🧑‍🎓 ", "");
-    div.innerHTML = `<div style="margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de)}:</strong></div> <div class="markdown-body">${htmlLimpio}</div>`;
+    div.innerHTML = `<div style="margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de === "Alumno" ? "Estudiante" : de)}:</strong></div> <div class="markdown-body">${htmlLimpio}</div>`;
     el.appendChild(div); autoscroll(el);
 }
 
@@ -86,7 +86,7 @@ function pintar(el, de, texto) {
     const div = document.createElement("div"); div.className = `msg ${rol}`;
     const htmlLimpio = DOMPurify.sanitize(marked.parse(texto), cleanConfig);
     const emisorLimpio = de.replace("📢 ", "").replace("🧑‍🎓 ", "");
-    div.innerHTML = `<div style="margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de)}:</strong></div> <div class="markdown-body">${htmlLimpio}</div>`;
+    div.innerHTML = `<div style="margin-bottom: 6px;"><strong class="rol-${esc(emisorLimpio)}">${esc(de === "Alumno" ? "Estudiante" : de)}:</strong></div> <div class="markdown-body">${htmlLimpio}</div>`;
     el.appendChild(div); autoscroll(el);
 }
 

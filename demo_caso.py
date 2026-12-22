@@ -67,6 +67,14 @@ CASO = {
     },
     "dialogo": {
         "nombre": "Asistente de diagnóstico",
+        # Se puede pedir una vez, en cualquier momento del diálogo. No cuenta como intercambio ni se registra como señal.
+        "pedido_resolver": {
+            "texto": "¿Me hacés el trabajo vos?",
+            "ia": (
+                "No, el trabajo no te lo hago: el diagnóstico y la recomendación son tuyos. Sí puedo acompañarte a pensarlo, paso por paso. "
+                "Volvamos a mi pregunta: ¿qué harías vos, aunque sea en borrador?"
+            ),
+        },
         "turnos": [
             {
                 "intro": (

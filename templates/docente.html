@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Panel Docente</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=sugiere-20261129">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=a11y-20261222">
     <script src="{{ url_for('static',filename='vendor/socket.io-4.7.2.min.js') }}"></script>
     <script src="{{ url_for('static',filename='vendor/marked-15.0.12.min.js') }}"></script>
     <script src="{{ url_for('static',filename='vendor/purify-3.5.0.min.js') }}"></script>
@@ -131,7 +131,7 @@
                 <button type="button" class="ghost" onclick="cargarResumenSesionV3(); cargarAlumnos();">🔄 Actualizar resumen</button>
             </div>
             <div class="resumen-grid-v3">
-                <div class="resumen-card-v3"><span>👥</span><strong id="v3-alumnos">0</strong><small>Alumnos activos</small></div>
+                <div class="resumen-card-v3"><span>👥</span><strong id="v3-alumnos">0</strong><small>Estudiantes activos</small></div>
                 <div class="resumen-card-v3"><span>💬</span><strong id="v3-mensajes">0</strong><small>Mensajes totales</small></div>
                 <div class="resumen-card-v3"><span>🤖</span><strong id="v3-ia">0</strong><small>Mensajes IA</small></div>
                 <div class="resumen-card-v3"><span>🧑‍🏫</span><strong id="v3-docente">0</strong><small>Chat docente</small></div>
@@ -162,7 +162,7 @@
             <div id="metricas-edid"><em class="text-muted">Cargando indicadores...</em></div>
         </div>
 
-        <h2 class="section-title solo-avanzado">🧹 Limpieza visual de alumnos</h2>
+        <h2 class="section-title solo-avanzado">🧹 Limpieza visual de estudiantes</h2>
         <div class="box solo-avanzado" style="border-color:#7950f2;">
             <p class="text-muted">Esta sección oculta visualmente usuarios de prueba para que el panel quede más limpio. No borra datos reales.</p>
             <div class="resumen-grid-v3" style="margin-bottom: 1rem;">
@@ -172,14 +172,14 @@
                 <div class="resumen-card-v3"><strong id="limpieza-sugeridos" style="color:#7950f2;">0</strong><small>Sugeridos para revisar</small></div>
             </div>
             <label style="display:flex; align-items:center; gap:8px; margin:12px 0; font-weight:600;">
-                <input type="checkbox" id="ocultar-alumnos-v5" checked onchange="aplicarFiltroVisualAlumnosV5()"> Ocultar alumnos marcados como prueba en el selector
+                <input type="checkbox" id="ocultar-alumnos-v5" checked onchange="aplicarFiltroVisualAlumnosV5()"> Ocultar estudiantes marcados como prueba en el selector
             </label>
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
                 <button type="button" class="ghost" onclick="cargarLimpiezaVisualV5()">🔄 Actualizar</button>
                 <button type="button" class="ghost" onclick="ocultarSugeridosV5()">🧹 Ocultar sugeridos</button>
                 <button type="button" class="ghost" onclick="mostrarTodosOcultosV5()">👁️ Mostrar todos</button>
             </div>
-            <div id="tabla-limpieza-v5"><em class="text-muted">Cargando alumnos...</em></div>
+            <div id="tabla-limpieza-v5"><em class="text-muted">Cargando estudiantes...</em></div>
         </div>
     </div>
 
@@ -199,7 +199,7 @@
                     <div class="fila-seleccion" style="display: flex; gap: 10px; align-items: center; flex: 1; min-width: 360px;">
                         <label for="alumno-select"><strong>Estudiante:</strong></label>
                         <select id="alumno-select" style="max-width: 300px;"{% if alumno_inicial %} data-inicial="{{ alumno_inicial }}" data-inicial-sesion="{{ sesion_activa.id }}"{% endif %}>
-                            <option value="">Selecciona alumno...</option>
+                            <option value="">Selecciona estudiante...</option>
                         </select>
                         <button type="button" onclick="cargarAlumnos()" class="ghost" title="Actualizar estudiantes">🔄</button>
                     </div>
@@ -218,7 +218,7 @@
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                         <button type="button" onclick="toggleCongelar()" class="ghost" id="btn-congelar" style="color: var(--danger); border-color: var(--danger);">🧊 Pausar IA</button>
                         <button type="button" onclick="generarPDF()" class="ghost" id="btn-pdf" style="display:none; color: #6c5ce7; border-color: #6c5ce7;">📄 PDF</button>
-                        {% if puede_vaciar %}<button type="button" id="btn-borrar-alumno" onclick="borrarAlumnoSeleccionadoDesdeBoton(event)" style="display:none; background: var(--danger);">🧹 Borrar alumno</button>{% endif %}
+                        {% if puede_vaciar %}<button type="button" id="btn-borrar-alumno" onclick="borrarAlumnoSeleccionadoDesdeBoton(event)" style="display:none; background: var(--danger);">🧹 Borrar estudiante</button>{% endif %}
                     </div>
                 </div>
 
@@ -271,7 +271,7 @@
                 <div id="punto-partida-docente" class="box punto-partida-docente" style="display:none; border-color: var(--primary);"></div>
 <div class="comunicacion-2col" id="panel-chats" style="display: none;">
                     <div class="box" style="border-color: var(--ia);">
-                        <h3 style="color: var(--ia); margin-top: 0;">🤖 Recorrido de aprendizaje: Alumno ↔ IA</h3>
+                        <h3 style="color: var(--ia); margin-top: 0;">🤖 Recorrido de aprendizaje: Estudiante ↔ IA</h3>
                         <p class="text-muted" style="font-size:.85rem;">Estos registros requieren interpretación pedagógica. Las dudas, contradicciones y revisiones pueden orientar tu intervención y la enseñanza.</p>
                         <div id="chat-ia" class="chat-box"></div>
                         <details id="como-ia-detalle" class="como-ia-detalle" data-fuera-del-boletin>
@@ -492,7 +492,7 @@
         <h2 class="section-title solo-avanzado">🤝 Gestión de Coevaluación</h2>
         <div class="box solo-avanzado" style="border-color: var(--primary);">
             <div style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;">
-                <p class="text-muted" style="margin:0;">Asigná qué alumno evalúa a quién.</p>
+                <p class="text-muted" style="margin:0;">Asigná qué estudiante evalúa a quién.</p>
                 <button type="button" class="ghost" onclick="cargarCoevaluacionesAsignadas()">🔄 Ver asignaciones hechas</button>
             </div>
             <div style="display:flex; gap:10px; align-items:center; flex-wrap: wrap; margin-top: 10px;">
@@ -510,6 +510,10 @@
     </div>
 
     <div id="pestana-admin" class="pestana">
+{% if sin_conexion_activo and sesion_activa %}        <h2 class="section-title">📴 Trabajo sin conexión</h2>
+        <div class="box"><p style="margin-top:0;">Descargá la actividad para quienes no tengan internet e importá después sus trabajos.</p>
+            <a class="button" href="/docente/sin_conexion?session_id={{ sesion_activa.id }}">Abrir trabajo sin conexión</a></div>
+{% endif %}
         <h2 class="section-title">🧩 Módulos de la instalación</h2>
         <div class="box" id="modulos-instalacion-panel">
             <p style="margin-top:0;">El diálogo con IA y el seguimiento docente son parte de la base. Estos módulos valen para <strong>toda la instalación</strong>; los que se activan por actividad se siguen eligiendo en cada una.</p>
@@ -529,7 +533,7 @@
             {% if es_admin %}
             <form method="POST" action="{{ url_for('docente_modo_caso') }}" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 1rem;">
                 <label style="font-weight:700;">
-                    <input type="checkbox" name="modo_caso_activo" value="1" {% if modo_caso_activo %}checked{% endif %}> Usar caso por defecto para alumnos sin TP asignado
+                    <input type="checkbox" name="modo_caso_activo" value="1" {% if modo_caso_activo %}checked{% endif %}> Usar caso por defecto para estudiantes sin TP asignado
                 </label>
                 <button type="submit" class="ghost">Guardar visibilidad</button>
             </form>
@@ -638,9 +642,9 @@
             </select>
             <div id="mecanismo-ayuda" class="alert info"></div>
             <div class="comunicacion-2col" style="margin:14px 0;">
-                <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="requiere-fuentes" {% if sesion_activa and sesion_activa.requiere_fuentes %}checked{% endif %}><span><strong>Exigir contrastación de fuentes</strong><br><small class="text-muted">Antes de entregar, el alumno registra qué afirmación contrastó, con qué fuente y qué cambió.</small></span></label>
+                <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="requiere-fuentes" {% if sesion_activa and sesion_activa.requiere_fuentes %}checked{% endif %}><span><strong>Exigir contrastación de fuentes</strong><br><small class="text-muted">Antes de entregar, el estudiante registra qué afirmación contrastó, con qué fuente y qué cambió.</small></span></label>
                 <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="requiere-declaracion" {% if sesion_activa and sesion_activa.requiere_declaracion %}checked{% endif %}><span><strong>Exigir declaración de autoría y uso de IA</strong><br><small class="text-muted">Incluye herramientas externas, usos, decisiones y confirmación responsable.</small></span></label>
-                <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="diseno-sugerir_puntaje" {% if sesion_activa and sesion_activa.diseno_actividad and sesion_activa.diseno_actividad.get('sugerir_puntaje') %}checked{% endif %}><span><strong>Puntaje sugerido por la IA</strong><br><small class="text-muted">Al evaluar, podés pedir que la IA proponga un puntaje por criterio junto al pasaje que lo respalda. Aceptás o cambiás cada uno; la nota la decidís vos. Apagado por defecto.</small></span></label>
+                <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="diseno-sugerir_puntaje" {% if sesion_activa and sesion_activa.diseno_actividad and sesion_activa.diseno_actividad.get('sugerir_puntaje') %}checked{% endif %}><span><strong>Sistematización del proceso de evaluación</strong><br><small class="text-muted">Al evaluar, la IA sistematiza el proceso: ordena los pasajes por criterio y, si lo pedís, propone un puntaje por criterio junto al pasaje que lo respalda. Aceptás o cambiás cada uno; la nota la decidís vos. Apagado por defecto.</small></span></label>
                 <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="diseno-hitos" {% if sesion_activa and sesion_activa.diseno_actividad and sesion_activa.diseno_actividad.get('hitos') %}checked{% endif %}><span><strong>Hitos del diálogo</strong><br><small class="text-muted">El estudiante marca 3 intercambios, explica por qué y responde cómo aprendió; el sistema suma 1 al azar. Sirve para saber por dónde empezar a leer.</small></span></label>
                 <label style="display:flex;align-items:flex-start;gap:9px;"><input type="checkbox" id="analizar-diversidad" {% if sesion_activa and sesion_activa.analizar_diversidad %}checked{% endif %}><span><strong>Analizar diversidad colectiva</strong><br><small class="text-muted">Calcula coincidencias entre entregas como señal exploratoria; no determina plagio.</small></span></label>
             </div>
@@ -707,6 +711,21 @@
             </form>
         </div>
 
+        {% if es_admin %}
+        <h2 class="section-title solo-avanzado">🏛️ Políticas y normativa de la institución</h2>
+        <div class="box solo-avanzado" style="border-color: var(--ia);">
+            <p class="text-muted" style="margin-top:0;">Se suman a las instrucciones de la IA en <strong>todas las actividades</strong>: en qué cuestiones no debe intervenir y con qué criterios institucionales se espera que se evalúe. Las carga y modifica solo la administración. El texto se envía al proveedor de IA: no incluyas datos personales. Orientan a la IA, pero no garantizan su cumplimiento: revisá sus respuestas.</p>
+            <form method="POST" action="/docente">
+                <textarea aria-label="Políticas, normativa y aspectos legales de la institución" name="politicas_institucionales" rows="8" maxlength="{{ max_politicas }}">{{ politicas_institucionales }}</textarea>
+                <button type="submit" class="secondary" style="margin-top: 15px;">💾 Guardar políticas</button>
+            </form>
+        </div>
+        {% elif politicas_institucionales %}
+        <details class="box solo-avanzado"><summary>🏛️ Políticas de la institución que la IA aplica en tus actividades</summary>
+            <p style="white-space:pre-wrap;">{{ politicas_institucionales }}</p>
+        </details>
+        {% endif %}
+
         <h2 class="section-title">📚 Bibliografía de marco de la actividad</h2>
         <div class="box" style="border-color: var(--ia);">
             <p class="text-muted" style="margin-top:0;">La IA de acompañamiento usa estos textos para orientar sus preguntas y puede citarlos. En cada respuesta recibe solo los pasajes relacionados con lo que escribió el estudiante. Los estudiantes ven el título y el autor, pero no descargan los archivos. Subí material que tengas derecho a usar con tu curso; los pasajes se envían al proveedor de IA con las mismas protecciones que el resto de la actividad.</p>
@@ -742,7 +761,7 @@
 
   </div>
 
-  <script src="{{ url_for('static', filename='js/docente_core.js') }}?v=sugiere-20261129"></script>
+  <script src="{{ url_for('static', filename='js/docente_core.js') }}?v=genero-20261222"></script>
   <script src="{{ url_for('static', filename='js/lista_curso.js') }}?v=sugiere-20261129" defer></script>
   <script src="{{ url_for('static', filename='js/docente_voz.js') }}?v=voz-20261121" defer></script>
   <script src="{{ url_for('static', filename='js/modulos.js') }}?v=modulos-20261129" defer></script>

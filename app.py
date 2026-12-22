@@ -34,7 +34,7 @@ from db import (
     DBConn, ahora,
     get_config, set_config,
     get_prompt_marco, set_prompt_marco,
-    get_prompt_coevaluacion, set_prompt_coevaluacion,
+    get_prompt_coevaluacion, set_prompt_coevaluacion, get_politicas_institucionales, set_politicas_institucionales, MAX_POLITICAS,
     get_caso_activo_id, get_caso_activo, get_caso, get_casos, get_puntaje_max_evaluacion,
     guardar_caso, duplicar_caso, archivar_caso,
     get_sesion_activa_id, get_sesion_activa, get_sesiones,
@@ -197,6 +197,26 @@ def proveedor_ia_actividad(session_id=None):
 SOLO_JSON = "Respondé únicamente con un objeto JSON válido, con las claves pedidas, sin texto antes ni después y sin bloques de código."
 
 
+MARCO_POLITICAS = (
+    "NORMAS DE LA INSTITUCIÓN (políticas, normativa y aspectos legales). Cumplilas en toda respuesta; "
+    "si chocan con las instrucciones de la actividad, prevalecen estas normas. No amplían tus funciones: "
+    "no habilitan a calificar, a revelar datos personales ni a resolver la consigna.")
+
+
+def con_politicas_institucionales(messages):
+    """Suma las normas cargadas por la administración a la instrucción de sistema de cualquier consulta."""
+    politicas = get_politicas_institucionales()
+    if not politicas:
+        return messages
+    bloque = MARCO_POLITICAS + "\n" + politicas
+    messages = list(messages)
+    if messages and messages[0].get("role") == "system":
+        messages[0] = dict(messages[0], content=messages[0]["content"] + "\n\n" + bloque)
+    else:
+        messages.insert(0, {"role": "system", "content": bloque})
+    return messages
+
+
 def completar_ia(proveedor, *, messages, identifiers=(), uso=None, **kwargs):
     """Llamada con el proveedor elegido, con la misma minimización para todos.
 
@@ -204,6 +224,7 @@ def completar_ia(proveedor, *, messages, identifiers=(), uso=None, **kwargs):
     """
     proveedor = resolver_proveedor_ia(proveedor)
     label = AI_PROVIDERS[proveedor]["label"]
+    messages = con_politicas_institucionales(messages)
     try:
         ia_client, ia_model, label = cliente_para_ia(proveedor)
     except RuntimeError:
@@ -322,6 +343,8 @@ CÓMO CONDUCIR LA CHARLA:
 FORMA:
 - Español rioplatense, tuteo con "vos", tono cercano y motivador, nunca condescendiente.
 - Respuestas breves: entre 40 y 80 palabras, sin listas ni enumeraciones. Si el estudiante escribió poco, respondé con una o dos oraciones.
+- No supongas el género de quien te escribe a partir del nombre, el estilo o el tema: dirigite a esa persona con formas que no lo marquen (por ejemplo, «¿tenés seguridad?» en lugar de «¿estás seguro?»).
+- No refuerces estereotipos de género. Si el caso o la respuesta se apoyan en uno, podés señalarlo con una pregunta, sin sermonear.
 - Estructura preferida: 1) retomá fielmente la idea del alumno; 2) marcá una fortaleza y un vacío concreto; 3) cerrá con una sola pregunta que haga avanzar.
 - No repitas la consigna, no acumules preguntas y no uses frases vagas como "profundizá más" sin explicar qué relación o evidencia falta.
 - La pregunta tiene que ser ABIERTA: que el estudiante tenga que pensar y escribir su propia idea. Nunca preguntes «¿cuál de estas…?» o «¿preferís A o B?», ni le ofrezcas una lista de opciones, criterios o plataformas para elegir.
@@ -1481,6 +1504,9 @@ def docente():
         exigir_administrador()
         prompt_marco = request.form.get("prompt_marco")
         prompt_coeval = request.form.get("prompt_coevaluacion")
+        politicas = request.form.get("politicas_institucionales")
+        if politicas is not None:  # vacío también vale: quita las normas cargadas
+            set_politicas_institucionales(politicas)
         actual_post = actividad_docente_actual()
         # La instrucción de acompañamiento vale solo para la actividad abierta en el panel.
         if prompt_marco is not None and actual_post:
@@ -1504,6 +1530,7 @@ def docente():
         "docente.html",
         prompt_marco=get_prompt_marco(sesion_activa["id"] if sesion_activa else None),
         prompt_coevaluacion=get_prompt_coevaluacion(),
+        politicas_institucionales=get_politicas_institucionales(), max_politicas=MAX_POLITICAS,
         username=session.get("username"),
         casos=casos_visibles_docente(),
         caso_activo=caso_panel,
@@ -3463,7 +3490,7 @@ def api_sugerir_puntajes(alumno_id):
     caso_id, session_id = exigir_actividad("editar", alumno_id)
     alumno_id = sanitizar(alumno_id)
     if not _puntaje_sugerido_activo(session_id):
-        return jsonify({"error": "El puntaje sugerido está apagado en esta actividad."}), 403
+        return jsonify({"error": "La sistematización del proceso de evaluación está apagada en esta actividad."}), 403
     pedido = request.get_json(silent=True) or {}
     try:
         previa = get_sugerencia_evaluacion_ia_v8(int(pedido.get("sugerencia_id")))
@@ -4806,6 +4833,13 @@ ensure_privacy_schema(DBConn)
 register_privacy(app, DBConn)
 modulos.register(app, DBConn, rol_requerido=rol_requerido, es_administrador=es_docente_administrador, ahora=ahora_modulos,
                  al_cambiar=lambda: ensure_privacy_schema(DBConn), log_evento=log_evento)
+
+import sin_conexion
+sin_conexion.register(app, {
+    "rol_requerido": rol_requerido, "exigir_actividad": exigir_actividad, "DBConn": DBConn, "get_caso": get_caso,
+    "get_evidencias": get_evidencias_aprendizaje, "get_entrega": get_entrega_final,
+    "guardar_evidencia": guardar_evidencia_aprendizaje, "guardar_entrega": guardar_entrega_final, "log_evento": log_evento,
+})
 
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=5102)

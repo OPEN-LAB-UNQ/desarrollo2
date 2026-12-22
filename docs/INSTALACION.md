@@ -246,7 +246,8 @@ Para desactivar una plataforma: `lti_admin.py desactivar --plataforma 1`.
 3. Reemplazar la imagen genérica `static/logo-unq-color-rgb-oficial.jpg` por el logo de su institución y ajustar su texto alternativo y enlace en las plantillas.
 4. Acordar el tratamiento de datos con el proveedor de IA y con el alojamiento.
 5. Decidir de forma expresa si se habilita el análisis por estudiante (`ANALISIS_POR_ESTUDIANTE=1`) y la voz (`VOZ_ACTIVA=1`).
-6. Informar a estudiantes y docentes que conversan con una IA y quién la supervisa.
+6. Decidir si se activa el trabajo sin conexión (`SIN_CONEXION=1`, apagado por defecto). El archivo que entrega cada estudiante contiene datos personales.
+7. Informar a estudiantes y docentes que conversan con una IA y quién la supervisa.
 
 ## 10. Problemas frecuentes
 

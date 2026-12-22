@@ -124,14 +124,14 @@ class RouteTests(unittest.TestCase):
             'socketio':Mock(),'contexto_socket':lambda:{},'get_validacion_docente':lambda *a,**k:{'observaciones':'SECRETO_VALIDACION'},
             'caso_contexto_texto':lambda _: 'Caso ficticio','get_caso_activo_id':lambda:1,'get_sesion_activa_id':lambda:10,'sesion_docente_actual_id':lambda:10,
             'get_caso_activo':lambda:{},'DBConn':DB,'analizar_chat_grupal':analizar_chat_grupal,
-            'get_config':lambda *a,**k:'','os':__import__('os'),'json_de_respuesta':json_de_respuesta,'ProveedorIAError':ProveedorIAError,
+            'get_config':lambda *a,**k:'','get_politicas_institucionales':lambda:'','os':__import__('os'),'json_de_respuesta':json_de_respuesta,'ProveedorIAError':ProveedorIAError,
             'AI_PROVIDERS':{'openai':{'label':'IA principal','model':'gpt-4o-mini','base_url':None}}}
         tree=ast.parse((ROOT/'app.py').read_text())
         names={'api_sugerir_devolucion_docente','api_sugerir_evaluacion_integral','seudonimo_ia','api_entregar','api_analizar_alumno','api_analizar_grupal',
             'api_resolver_sugerencia_evaluacion','_normalizar_sugerencia_eval','_texto_evidencia','_consigna_evidencias',
-            'resolver_proveedor_ia','cliente_para_ia','clave_proveedor_ia','proveedor_ia_actividad','completar_ia',
+            'resolver_proveedor_ia','cliente_para_ia','clave_proveedor_ia','proveedor_ia_actividad','completar_ia','con_politicas_institucionales',
             '_hay_trabajo_del_estudiante','_sin_revision_afirmada','_etapas_para_ia','_neutral','_neutral_en','_sin_ausencia_de_entrega','_armar_devolucion','_sin_preguntas_repetidas'}
-        constantes=('PROMPT_ANALISIS','PROMPT_EVALUAR_ENTREGA','CRITERIOS_EVAL_CLASICOS','MAX_EVIDENCIAS_POR_LISTA','MAX_TEXTO_EVIDENCIA','MUESTRA_RECIENTE',
+        constantes=('MARCO_POLITICAS','PROMPT_ANALISIS','PROMPT_EVALUAR_ENTREGA','CRITERIOS_EVAL_CLASICOS','MAX_EVIDENCIAS_POR_LISTA','MAX_TEXTO_EVIDENCIA','MUESTRA_RECIENTE',
             'SIN_REGISTRO','SIN_ENTREGA_IA','_REVISION_AFIRMADA','_ELOGIO','_VALORATIVAS','_JUICIO_ACTITUD','_CONCLUSION','_ACTITUD','_SIN_ENTREGA','_CLAUSULA_REGISTRO')
         self.scope['re']=__import__('re')
         nodes=[n for n in tree.body if (isinstance(n,ast.FunctionDef) and n.name in names) or
