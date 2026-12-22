@@ -439,7 +439,7 @@
 
   <script>window.chatStudentContext = {user: {{ username|tojson }}, caso_id: {{ caso_id_actual|tojson }}, session_id: {{ session_id_actual|tojson }}};</script>
   {% if voz_habilitada %}<script>window.vozConfig = {max: 60};</script><script src="{{ url_for('static', filename='js/voz.js') }}?v=voz-20261121" defer></script>{% endif %}
-  <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=a11y-20261222"></script>
+  <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=declaracion-20261222"></script>
   {% if recorrido and recorrido.hitos_activos %}<script src="{{ url_for('static', filename='js/hitos.js') }}?v=metacognicion-20261128" defer></script>{% endif %}
   <script src="{{ url_for('static', filename='js/chat_sync.js') }}?v=chat-fix-20260907"></script>
   {% if rebuild_enabled %}<p style="text-align:center;padding:16px"><a href="/rebuild">Rebuild · Reconstrucción (actividad complementaria)</a></p>{% endif %}

@@ -5,7 +5,7 @@ SUBJECT_TABLES = (
     'mensajes', 'estado_alumnos', 'entregas_finales', 'evidencias_aprendizaje',
     'comprobaciones_diferidas', 'declaraciones_autoria', 'hitos_dialogo', 'hitos_aprendizaje',
     'lista_evidencias', 'validaciones_docentes', 'evaluaciones_docentes',
-    'sugerencias_evaluacion_ia', 'juicio_docente_dialogos', 'feedback_piloto',
+    'sugerencias_evaluacion_ia', 'juicio_docente_dialogos', 'feedback_piloto', 'apoyo_ia_correccion',
     'cleanup_coevaluaciones_duplicadas', 'alumnos_visibilidad',
 )
 

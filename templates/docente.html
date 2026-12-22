@@ -449,6 +449,7 @@
                         <h4>Devolución y notas</h4>
                         <label style="font-weight:600;">Devolución al estudiante</label>
                         <textarea aria-label="Devolución al estudiante" id="eval-devolucion" rows="4" style="margin:6px 0 10px 0;"></textarea>
+                        <p id="eval-declaracion-ia" class="text-muted evid-nota" data-fuera-del-boletin style="display:none;"></p>
 {% if analisis_estudiante_activo %}                            <button type="button" id="btn-devol-ia" onclick="sugerirDevolucionDocenteV2()" class="ghost" data-fuera-del-boletin style="color:#6c5ce7; border-color: #6c5ce7; margin-bottom:10px;">✨ Sugerir Devolución IA</button>{% endif %}
                         
                         <label style="font-weight:600; display:block;" data-fuera-del-boletin>Notas internas</label>
@@ -520,6 +521,8 @@
             <p class="text-muted" id="modulos-permiso" hidden>Solo las cuentas de administración pueden cambiarlos.</p>
             <div class="alert info" id="modulos-aviso" hidden>Cambio guardado. El aviso de privacidad se actualizó y se volverá a pedir su lectura. <button type="button" class="ghost" id="modulos-recargar">Recargar el panel</button></div>
             <div id="modulos-lista">Cargando…</div>
+            <p><a href="{{ url_for('ficha_riesgo') }}" target="_blank" rel="noopener">📄 Ficha de autoevaluación de riesgo de la actividad abierta</a><br>
+            <small class="text-muted">Borrador para presentar ante un comité de ética, completado con la configuración actual.</small></p>
         </div>
         <h2 class="section-title">📚 Banco de Casos</h2>
         {% if request.args.get('aviso') == 'caso_no_aplicado' %}
@@ -761,7 +764,7 @@
 
   </div>
 
-  <script src="{{ url_for('static', filename='js/docente_core.js') }}?v=genero-20261222"></script>
+  <script src="{{ url_for('static', filename='js/docente_core.js') }}?v=declaracion-20261222"></script>
   <script src="{{ url_for('static', filename='js/lista_curso.js') }}?v=sugiere-20261129" defer></script>
   <script src="{{ url_for('static', filename='js/docente_voz.js') }}?v=voz-20261121" defer></script>
   <script src="{{ url_for('static', filename='js/modulos.js') }}?v=modulos-20261129" defer></script>

@@ -125,7 +125,7 @@ class RouteTests(unittest.TestCase):
             'caso_contexto_texto':lambda _: 'Caso ficticio','get_caso_activo_id':lambda:1,'get_sesion_activa_id':lambda:10,'sesion_docente_actual_id':lambda:10,
             'get_caso_activo':lambda:{},'DBConn':DB,'analizar_chat_grupal':analizar_chat_grupal,
             'get_config':lambda *a,**k:'','get_politicas_institucionales':lambda:'','os':__import__('os'),'json_de_respuesta':json_de_respuesta,'ProveedorIAError':ProveedorIAError,
-            'AI_PROVIDERS':{'openai':{'label':'IA principal','model':'gpt-4o-mini','base_url':None}}}
+            'declaracion_ia':Mock(texto=Mock(return_value='')),'AI_PROVIDERS':{'openai':{'label':'IA principal','model':'gpt-4o-mini','base_url':None}}}
         tree=ast.parse((ROOT/'app.py').read_text())
         names={'api_sugerir_devolucion_docente','api_sugerir_evaluacion_integral','seudonimo_ia','api_entregar','api_analizar_alumno','api_analizar_grupal',
             'api_resolver_sugerencia_evaluacion','_normalizar_sugerencia_eval','_texto_evidencia','_consigna_evidencias',

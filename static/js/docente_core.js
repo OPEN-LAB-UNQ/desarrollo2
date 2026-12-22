@@ -1623,7 +1623,7 @@ window.cargarEvaluacionDocenteV2 = async function() {
             el(["eval-comprension", "eval-decision", "eval-datos", "eval-riesgos", "eval-humana", "eval-uso-ia", "eval-claridad"][i]).max = window.evaluacionModoPuntaje === 'promedio_10' ? 10 : 5;
             el(["eval-comprension", "eval-decision", "eval-datos", "eval-riesgos", "eval-humana", "eval-uso-ia", "eval-claridad"][i]).value = data[k] || 0;
         });
-        el("eval-devolucion").value = data.devolucion || ""; el("eval-observaciones").value = data.observaciones || ""; el("eval-sugerencia-ia").value = data.sugerencia_ia || "";
+        mostrarDeclaracionIA(data.declaracion_ia); el("eval-devolucion").value = data.devolucion || ""; el("eval-observaciones").value = data.observaciones || ""; el("eval-sugerencia-ia").value = data.sugerencia_ia || "";
         window.evaluacionDocenteEstadoV81 = data.estado || "";
         pintarRubricaEvaluacionV9(data);
         const vacios = new Set(data.sin_puntuar || []);
@@ -1675,7 +1675,7 @@ window.sugerirDevolucionDocenteV2 = async function() {
         const res = await fetch(`/api/docente/sugerir_devolucion/${encodeURIComponent(window.alumnoActual)}${qsCasoAlumno()}`);
         const data = await res.json();
         if (!res.ok || data.error) { el("eval-estado-docente").textContent = ""; throw new Error(data.error || "No se pudo generar la sugerencia."); }
-        el("eval-devolucion").value = data.devolucion || ""; el("eval-sugerencia-ia").value = data.sugerencia_ia || "";
+        mostrarDeclaracionIA(data.declaracion_ia); el("eval-devolucion").value = data.devolucion || ""; el("eval-sugerencia-ia").value = data.sugerencia_ia || "";
         const nota = el("eval-base-devolucion"), base = data.base;
         if (nota && base) {
             nota.textContent = `Borrador de la IA a partir de ${base.mensajes === 1 ? "1 mensaje" : `${base.mensajes} mensajes`} del estudiante y ${base.entrega ? "la entrega final" : "sin entrega final"}. Revisalo antes de guardar.`;
@@ -2119,3 +2119,10 @@ socket.on("chat_ia_update", refrescarTableroPronto);
 socket.on("chat_docente_update", refrescarTableroPronto);
 setInterval(() => { if(document.visibilityState === "visible") cargarTableroClase(); }, 30000);
 setTimeout(cargarTableroClase, 1500);
+
+function mostrarDeclaracionIA(texto) {
+    const nota = document.getElementById("eval-declaracion-ia");
+    if (!nota) return;
+    nota.style.display = texto ? "block" : "none";
+    nota.textContent = texto ? "Al cerrar la evaluación, el estudiante también va a leer: «" + texto + "»" : "";
+}

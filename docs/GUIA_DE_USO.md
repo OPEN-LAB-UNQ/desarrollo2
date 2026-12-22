@@ -35,6 +35,8 @@ Se cambia cuando quieras desde el encabezado. Si participás en más de una acti
 
 **Políticas y normativa de la institución** (solo administración): se cargan en el panel docente y se suman a toda consulta a la IA.
 
+**Ficha de autoevaluación de riesgo:** en **Módulos de la instalación** hay un enlace que arma un borrador para presentar ante un comité de ética, con los módulos encendidos, los datos que se envían y el modelo. Sigue el Anexo IV de la Resolución (CS) 640/26 de la UNQ. Los cumplimientos, el responsable y las firmas los completa quien la presenta.
+
 **Trabajo sin conexión** (si la instalación lo activó): en **Administración**, descargá la actividad como un archivo, compartilo y después importá el archivo que te envíe cada estudiante. No hay IA ni seguimiento en vivo, la importación no reemplaza lo ya guardado y la aplicación no puede saber si el texto del archivo fue editado.
 
 ### 3. Seguir la clase (pestaña Tablero General)
@@ -63,6 +65,8 @@ El análisis del recorrido con IA (evidencias por criterio, borrador de devoluci
 ![Ficha con la evaluación cerrada](capturas/docente-4-evaluacion.png)
 
 En **Evaluación**, completá los criterios y la devolución. **Guardar borrador** la deja solo para vos; **Cerrar evaluación** la hace visible para el estudiante (y, si entró desde Moodle, envía la nota al libro de calificaciones). Una evaluación cerrada se puede reabrir.
+
+Si en esa corrección se usó la IA (análisis, pasajes, puntajes propuestos, borrador o juicio docente), el estudiante lee debajo de la devolución una declaración que lo dice. Vos la ves antes de cerrar.
 
 ### 6. Trabajo en grupo (pestaña Aula y Pares)
 

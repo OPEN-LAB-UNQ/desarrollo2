@@ -77,6 +77,8 @@ import juicio_docente
 import docente_como_ia
 import bibliografia
 import hitos
+import declaracion_ia
+import ficha_riesgo
 import lista_curso
 
 # ==============================================================================
@@ -1676,6 +1678,7 @@ def api_entregar():
             analisis = json_de_respuesta(r.choices[0].message.content)
             actualizar_analisis_entrega(entrega_id, analisis.get('conceptos_incorporados', []),
                                        analisis.get('evidencia_proceso', ''))
+            declaracion_ia.anotar(DBConn, username, caso_id, session_id, 'entrega', getattr(r, 'model', None))
     except Exception as e:
         logger.error("Análisis de entrega no disponible; se guarda sin análisis: %s", type(e).__name__)
         if isinstance(e, ProveedorIAError):
@@ -1891,6 +1894,7 @@ def api_mis_coevaluaciones_recibidas():
             "puntaje_max": ev.get("puntaje_max"),
             "nota_10": ev.get("nota_10"),
             "devolucion": ev.get("devolucion") or "",
+            "declaracion_ia": declaracion_ia.texto(DBConn, alumno, caso_id, session_id),
             "actualizado_en": ev.get("actualizado_en") or ev.get("creado_en") or "",
         }
     return jsonify({"recibidas": recibidas, "correccion_docente": correccion})
@@ -1904,6 +1908,8 @@ def api_alumno_resumen():
         return jsonify({"error": "Sin caso asignado", "sin_asignacion": True})
     resumen = get_resumen_alumno_v3(session.get("username"), caso_id=caso_id, session_id=session_id)
     resumen.update({k: v for k, v in estado_recorrido_edid(session.get("username"), caso_id, session_id).items() if k != "evidencias"})
+    if resumen.get("evaluacion_estado") == "cerrada":
+        resumen["declaracion_ia"] = declaracion_ia.texto(DBConn, session.get("username"), caso_id, session_id)
     return jsonify(resumen)
 
 @app.route("/api/alumno/mi_entrega")
@@ -2794,7 +2800,9 @@ def api_analizar_alumno(alumno_id):
             response_format={"type": "json_object"},
             messages=[{"role": "user", "content": prompt}]
         )
-        return jsonify(_neutral_en(json_de_respuesta(r.choices[0].message.content)))
+        salida = _neutral_en(json_de_respuesta(r.choices[0].message.content))
+        declaracion_ia.anotar(DBConn, alumno_id, caso_id, session_id, "analisis", getattr(r, "model", None))
+        return jsonify(salida)
     except Exception as e:
         return jsonify({"error": str(e)}), 502
 
@@ -3234,9 +3242,11 @@ def api_obtener_evaluacion_docente(alumno_id):
             "devolucion": "", "observaciones": "", "sugerencia_ia": "", "estado": "borrador",
             "modo_formulario": "rubrica" if criterios else "clasico",
             "rubrica_criterios": criterios, "criterios_rubrica_valores": {},
+            "declaracion_ia": declaracion_ia.texto(DBConn, alumno_id, caso_id, session_id),
         })
     ev["existe"] = True
     ev["hay_registro"] = registro
+    ev["declaracion_ia"] = declaracion_ia.texto(DBConn, alumno_id, caso_id, session_id)
     ev["sugerir_puntaje"] = _puntaje_sugerido_activo(session_id)
     ev["sin_puntuar"] = _sin_puntuar_guardados(ev)
     ev["modo_puntaje"] = modo_evaluacion(ev, ev["puntaje_max"])
@@ -3284,9 +3294,11 @@ def api_guardar_evaluacion_docente(alumno_id):
             logger.exception("No se pudo anotar la comparación con los puntajes propuestos")
         log_evento("EVALUACION_DOCENTE", session.get("username", "docente"), f"Guardo evaluacion docente para {alumno_id}. Puntaje: {ev.get('puntaje_total', 0)}/{ev.get('puntaje_max')} (nota {ev.get('nota_10')}/10). Estado: {ev.get('estado', 'borrador')}.", caso_id=caso_id, session_id=session_id)
         if ev.get("estado") == "cerrada":
+            declaracion_ia.consolidar(DBConn, alumno_id, caso_id, session_id)
+            declarado = declaracion_ia.texto(DBConn, alumno_id, caso_id, session_id)
             # Si el estudiante entró desde un aula virtual con LTI, la nota vuelve a su libro de calificaciones.
             lti.enviar_notas_en_segundo_plano(DBConn, str(alumno_id).strip().lower(), session_id,
-                                              ev.get("nota_10"), ev.get("devolucion") or "")
+                                              ev.get("nota_10"), "\n\n".join(t for t in (ev.get("devolucion") or "", declarado) if t))
         return jsonify({"ok": True, "id": ev_id, "evaluacion": ev})
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
@@ -3378,6 +3390,8 @@ Devolve unicamente JSON valido con estas claves:
         data = data if isinstance(data, dict) else {}
         data["devolucion"] = _armar_devolucion(data.get("devolucion"), base)
         data["base"] = base
+        declaracion_ia.anotar(DBConn, alumno_id, caso_id, session_id, "devolucion", getattr(r, "model", None))
+        data["declaracion_ia"] = declaracion_ia.texto(DBConn, alumno_id, caso_id, session_id)
         return jsonify(data)
     except Exception as e:
         logger.exception("Error sugiriendo devolucion")
@@ -4723,6 +4737,7 @@ def _actividad_del_alumno():
 bibliografia.ensure_schema(DBConn)
 hitos.ensure_schema(DBConn)
 lista_curso.ensure_schema(DBConn)
+declaracion_ia.ensure_schema(DBConn)
 
 
 def _criterios_para_lista(caso):
@@ -4750,6 +4765,9 @@ lista_curso.register(app, DBConn, limiter, rol_requerido=rol_requerido, exigir_a
                      analisis_activo=analisis_estudiante.activo, criterios_del_caso=_criterios_para_lista,
                      analizar=_analizar_para_lista, log_evento=log_evento, error_publico=_json_error)
 bibliografia.register(app, DBConn, limiter, exigir_actividad, _actividad_del_alumno, log_evento)
+ficha_riesgo.register(app, rol_requerido=rol_requerido, exigir_actividad=exigir_actividad,
+                      actividad_actual=sesion_docente_actual_id, get_caso=get_caso,
+                      proveedor_de=proveedor_ia_actividad, proveedores=AI_PROVIDERS)
 app.jinja_env.filters["criterios_rubrica"] = criterios_desde_rubrica
 
 # ==============================================================================

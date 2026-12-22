@@ -16,7 +16,7 @@ SUBJECT_TABLES = {
     'privacy_acknowledgments': ('username',), 'decisiones_docentes': ('alumno_id',),
     'eventos_pedagogicos': ('actor',), 'cleanup_coevaluaciones_duplicadas': ('alumno_id',),
     'juicio_docente_dialogos': ('alumno_id',), 'hitos_dialogo': ('alumno_id',),
-    'hitos_aprendizaje': ('alumno_id',), 'lista_evidencias': ('alumno_id',),
+    'hitos_aprendizaje': ('alumno_id',), 'lista_evidencias': ('alumno_id',), 'apoyo_ia_correccion': ('alumno_id',),
 }
 FORBIDDEN = {'password_hash', 'token_hash', 'password_version', 'auth_token', 'codigo',
              'codigo_acceso', 'api_key', 'smtp_password', 'secret', 'secret_key'}

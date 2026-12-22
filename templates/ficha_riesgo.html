@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autoevaluación de riesgo de IA</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;max-width:780px;margin:24px auto;padding:0 16px;line-height:1.45;color:#212529}
+h1{font-size:1.35rem}h2{font-size:1.05rem;border-bottom:1px solid #ced4da;padding-bottom:4px;margin-top:26px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ced4da;padding:6px 8px;text-align:left;vertical-align:top}
+.nota{background:#fff3bf;padding:10px 12px;border-radius:6px}.raya{display:inline-block;min-width:260px;border-bottom:1px solid #495057}
+@media print{.nota{border:1px solid #495057;background:none}}
+</style>
+</head>
+<body>
+<h1>Autoevaluación preliminar y clasificación de riesgo de un proyecto con IA</h1>
+<p class="nota">Borrador completado por Desarrollo2 con la configuración de esta instalación. Revisalo, completá lo que falta
+y confirmá cada punto según la norma de tu institución. Sigue la estructura del Anexo IV de la Resolución (CS) 640/26 de la UNQ.
+Para guardarlo como PDF usá «Imprimir» del navegador.</p>
+
+<h2>1. Identificación</h2>
+<table>
+<tr><th>Proyecto o iniciativa</th><td>{{ caso.get('titulo') or '' }} (actividad con Desarrollo2)</td></tr>
+<tr><th>Ámbito principal</th><td>Docencia / Innovación pedagógica</td></tr>
+<tr><th>Unidad académica o área</th><td><span class="raya">&nbsp;</span></td></tr>
+<tr><th>Responsable</th><td><span class="raya">&nbsp;</span></td></tr>
+<tr><th>Correo institucional</th><td>{{ responsable }}</td></tr>
+<tr><th>Fecha</th><td>{{ hoy }}</td></tr>
+</table>
+
+<h2>2. Descripción del sistema</h2>
+<p><strong>Objetivo y rol de la IA:</strong> diálogo formativo en el que la IA pregunta y el estudiante fundamenta, con seguimiento docente.</p>
+<table>
+<tr><th>Módulo encendido</th><th>Qué hace</th><th>Datos</th></tr>
+<tr><td>Diálogo con IA (base)</td><td>Acompaña con preguntas al estudiante.</td><td>Envía al proveedor lo que escribe el estudiante, con seudónimo.</td></tr>
+{% for m in activos %}<tr><td>{{ m.nombre }}</td><td>{{ m.que_hace }}</td><td>{{ m.datos }}</td></tr>{% endfor %}
+</table>
+{% if apagados %}<p><strong>Módulos apagados:</strong> {{ apagados|map(attribute='nombre')|join(', ') }}.</p>{% endif %}
+<p><strong>Modelo:</strong> {{ proveedor.nombre }}, {{ proveedor.modelo }}.<br>
+<strong>Los textos se envían a:</strong> {{ proveedor.destino }}. La aplicación retira correos y números de documento o teléfono rotulados como tales: es seudonimización, no anonimización.<br>
+<strong>Jurisdicción y alojamiento de la aplicación y sus datos:</strong> <span class="raya">&nbsp;</span><br>
+<strong>Cuenta o convenio con el proveedor y condiciones de no reentrenamiento:</strong> <span class="raya">&nbsp;</span></p>
+<p><strong>¿Automatiza decisiones o recomendaciones sobre personas?</strong>
+{% if evalua %}Genera sugerencias que revisa una persona.{% else %}No: es auxiliar.{% endif %} No adopta calificaciones de manera autónoma: la nota la pone el docente.</p>
+
+<h2>3. Variables de riesgo</h2>
+<p><strong>Eje A, datos:</strong> nivel {{ eje_a }} ({% if eje_a == 3 %}incluye voz: el audio puede ser un dato sensible{% else %}datos institucionales y personales generales: nombres, correos, trabajos y calificaciones{% endif %}).</p>
+<p><strong>Eje B, impacto:</strong> nivel {{ eje_b }} ({% if eje_b == 3 %}asiste la evaluación{% else %}interacción con estudiantes bajo supervisión docente{% endif %}).</p>
+
+<h2>4. Verificación de cumplimiento</h2>
+<table>
+<tr><th>Criterio</th><th>Qué aporta la herramienta</th><th>Sí / No / No aplica</th></tr>
+<tr><td>1. Sin prácticas prohibidas</td><td>No hace vigilancia biométrica, perfilamiento ni sanciones automáticas.</td><td></td></tr>
+<tr><td>2. Minimización de datos</td><td>Envía una muestra del diálogo y la entrega, sin campos de identidad.</td><td></td></tr>
+<tr><td>3. Disociación en entornos externos</td><td>Seudónimo y retiro de algunos identificadores. El relato libre puede identificar.</td><td></td></tr>
+<tr><td>4. No reentrenamiento</td><td>Depende del contrato o la cuenta con el proveedor.</td><td></td></tr>
+<tr><td>5. Supervisión humana</td><td>El docente sigue el diálogo, puede intervenir y decide la nota.</td><td></td></tr>
+<tr><td>6. Transparencia</td><td>Aviso de privacidad, y declaración al estudiante de la IA usada en su corrección.</td><td></td></tr>
+</table>
+<p>Observaciones y medidas para lo marcado «No»:</p><p><span class="raya" style="width:100%">&nbsp;</span></p>
+
+<h2>5. Resultado preliminar</h2>
+<p><strong>Riesgo {{ riesgo }}</strong>, porque {{ motivos }}.</p>
+<p>{% if riesgo == 'Alto' %}Corresponde elevarlo al comité de ética con un informe técnico (fuentes de datos, supervisión humana, mitigación de sesgos e impacto en privacidad) antes de ponerlo en marcha.{% else %}Puede ejecutarse bajo responsabilidad de quien dirige, archivando esta autoevaluación.{% endif %}</p>
+
+<h2>6. Declaración</h2>
+<p>Declaro que la información es veraz y me comprometo a cumplir los lineamientos aplicables y la Ley 25.326.</p>
+<p>Firma: <span class="raya">&nbsp;</span></p>
+<p>Aclaración y cargo: <span class="raya">&nbsp;</span></p>
+<p>Aval de carrera, departamento o secretaría{% if riesgo != 'Alto' %} (si compromete recursos){% endif %}: <span class="raya">&nbsp;</span></p>
+</body>
+</html>

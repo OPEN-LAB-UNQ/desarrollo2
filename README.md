@@ -19,6 +19,8 @@ El estudiante trabaja sobre un caso y conversa con una IA orientada a preguntar 
 
 **Funciones que decide quien instala** (una variable de entorno fija cómo vienen y la administración puede encenderlas o apagarlas): el análisis por estudiante con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) y la voz (dictado y lectura) vienen **apagados**.
 
+**Transparencia:** cuando la corrección se apoyó en la IA, el estudiante lo lee junto a la devolución. Además, la aplicación arma un borrador de autoevaluación de riesgo para presentar ante un comité de ética.
+
 No reemplaza al aula virtual: se usa junto con ella e incluye integración **LTI 1.3** con Moodle (ingreso y devolución de la nota al libro de calificaciones).
 
 - Presentación pública: https://desarrollo2.com/latam/presentacion

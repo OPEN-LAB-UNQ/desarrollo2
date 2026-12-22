@@ -34,7 +34,7 @@ class PrivacyRegressionTests(unittest.TestCase):
                     c.execute('DROP SCHEMA public CASCADE');c.execute('CREATE SCHEMA public')
             db_backend.DATABASE_URL=f'dbname=postgres user=postgres host={pg_socket} port=55439'
         db.init_db()
-        for mod in (auth, privacy, permisos, rebuild, A.juicio_docente, A.hitos, A.lista_curso):
+        for mod in (auth, privacy, permisos, rebuild, A.juicio_docente, A.hitos, A.lista_curso, A.declaracion_ia):
             mod.ensure_schema(A.DBConn)
         public_readiness.ensure_schema()
         self.ca = db.guardar_caso(None, 'Privado A', '', '', '', '', '', '')

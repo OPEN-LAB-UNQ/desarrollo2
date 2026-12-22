@@ -419,7 +419,7 @@ window.cargarCoevaluacionesRecibidas = async function() {
             doc.open = false;
             doc.style.marginTop = "12px";
             const puntaje = data.correccion_docente.nota_10 != null ? ` - ${esc(data.correccion_docente.nota_10)}/10` : "";
-            doc.innerHTML = `<summary><strong>Corrección docente${puntaje}</strong> <small>${esc(data.correccion_docente.actualizado_en || "")}</small></summary><div class="msg docente" style="margin-top:8px;"><div class="markdown-body">${DOMPurify.sanitize(marked.parse(data.correccion_docente.devolucion || ""), cleanConfig)}</div></div>`;
+            doc.innerHTML = `<summary><strong>Corrección docente${puntaje}</strong> <small>${esc(data.correccion_docente.actualizado_en || "")}</small></summary><div class="msg docente" style="margin-top:8px;"><div class="markdown-body">${DOMPurify.sanitize(marked.parse(data.correccion_docente.devolucion || ""), cleanConfig)}</div></div>${data.correccion_docente.declaracion_ia ? `<p class="text-muted declaracion-ia">🤖 ${esc(data.correccion_docente.declaracion_ia)}</p>` : ""}`;
             cont.appendChild(doc);
         }
     } catch(e) {
@@ -519,9 +519,9 @@ window.cargarResumenAlumnoV3 = async function() {
         const devBox = document.getElementById("alumno-v3-devolucion");
         const devTexto = document.getElementById("alumno-v3-devolucion-texto");
         if (devBox && devTexto) {
-            const visible = data.evaluacion_estado === "cerrada" && data.devolucion_docente;
+            const visible = data.evaluacion_estado === "cerrada" && (data.devolucion_docente || data.declaracion_ia);
             devBox.style.display = visible ? "block" : "none";
-            if (visible) devTexto.textContent = data.devolucion_docente;
+            if (visible) devTexto.textContent = [data.devolucion_docente, data.declaracion_ia && "🤖 " + data.declaracion_ia].filter(Boolean).join("\n\n");
         }
     } catch (e) {
         console.error("Error cargando resumen", e);
