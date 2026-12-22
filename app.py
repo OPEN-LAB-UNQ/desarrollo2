@@ -77,6 +77,7 @@ import juicio_docente
 import docente_como_ia
 import bibliografia
 import hitos
+from activity_cleanup import menciona
 import declaracion_ia
 import ficha_riesgo
 import lista_curso
@@ -1200,11 +1201,14 @@ def complete_account_login():
     if codigo:
         from public_readiness import join_activity_by_code
         acceso, error = join_activity_by_code(username, codigo)
-        if error:
+        if error and trabajos_disponibles_alumno(username):
+            acceso = None
+        elif error:
             account_auth.revoke()
             return render_template('login.html', error=error, username_value=username, rol_value=rol, codigo_value=codigo)
-        _aplicar_trabajo_en_sesion({'caso_id': acceso['caso_id'], 'session_id': acceso['id'],
-                                  'caso_titulo': acceso['caso_titulo'], 'session_titulo': acceso['titulo']})
+        if acceso:
+            _aplicar_trabajo_en_sesion({'caso_id': acceso['caso_id'], 'session_id': acceso['id'],
+                                      'caso_titulo': acceso['caso_titulo'], 'session_titulo': acceso['titulo']})
     asignar_trabajo_alumno_si_corresponde()
     if rol == 'alumno' and not trabajos_disponibles_alumno(username):
         from default_case import assign_new_student
@@ -1517,7 +1521,7 @@ def docente():
             set_prompt_coevaluacion(prompt_coeval)
     # El panel trabaja sobre la actividad actual de este docente, no necesariamente la activa global.
     actual = actividad_docente_actual()
-    sesion_activa = _sesion_con_caso(actual[1]) if actual else get_sesion_activa()
+    sesion_activa = _sesion_con_caso(actual[1]) if actual else (get_sesion_activa() if es_docente_administrador() else None)
     if sesion_activa:
         config_sesion = get_configuracion_pedagogica_sesion(sesion_activa["id"])
         sesion_activa.update(config_sesion)
@@ -2834,10 +2838,11 @@ def api_eventos(alumno_id):
     like_pattern = "%" + alumno_id.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_") + "%"
     with DBConn() as conn:
         rows = conn.execute(
-            "SELECT t, tipo, actor, detalle FROM eventos_pedagogicos WHERE (actor = ? OR detalle LIKE ? ESCAPE '\\') AND caso_id = ? AND session_id = ? ORDER BY id DESC LIMIT 50",
+            "SELECT t, tipo, actor, detalle FROM eventos_pedagogicos WHERE (actor = ? OR detalle LIKE ? ESCAPE '\\') AND caso_id = ? AND session_id = ? ORDER BY id DESC LIMIT 500",
             (alumno_id, like_pattern, caso_id, session_id)
         ).fetchall()
-    return jsonify([public_event(r) for r in rows])
+    propios = [r for r in rows if str(r["actor"] or "").lower() == alumno_id.lower() or menciona(r["detalle"], alumno_id)]
+    return jsonify([public_event(r) for r in propios[:50]])
 
 
 @app.route("/api/docente/coevaluaciones_asignadas")
@@ -4127,6 +4132,11 @@ def limite_palabras(msg):
     return 45 if len((msg or "").split()) < 8 else 90
 
 
+def _sigue_el_mensaje(user, caso_id, session_id, msg):
+    hia, _ = get_historial(user, caso_id=caso_id, session_id=session_id)
+    return any(m.get("from") == "Alumno" and m.get("msg") == msg for m in hia)
+
+
 def responder_ia_background(user, caso_id, session_id, msg, proveedor_ia="openai", history=None, interlocutor=None):
     contexto = {"caso_id": caso_id, "session_id": session_id}
     saved = False
@@ -4235,6 +4245,9 @@ CONTRASTACIÓN DE FUENTES ACTIVADA POR EL DOCENTE:
         else:
             content = con_encabezado_interlocutor(content, interlocutor_area)
         rep = sanitizar(content)
+        if msg and not _sigue_el_mensaje(user, caso_id, session_id, msg):
+            saved = True  # Se borró el recorrido: no se guarda la respuesta ni el aviso de error.
+            return
         guardar(user, "IA", "Alumno", rep, espacio="IA", tipo_evento="respuesta_ia", metadatos={"interlocutor": interlocutor_clave, "area": interlocutor_area} if interlocutor_clave else None, caso_id=caso_id, session_id=session_id)
         saved = True
         payload = {"from": "IA", "msg": rep, "alumno_id": user, **contexto}
@@ -4368,7 +4381,7 @@ def handle_doc(data):
                 payload = {"from": "Sistema", "msg": "No pude identificar el caso del estudiante. Seleccioná un caso antes de enviar el mensaje docente.", "alumno_id": aid}
                 _emit_docentes("chat_docente_update", payload)
                 return {"ok": False, "error": "Sin caso seleccionado para el estudiante."}
-        if not docente_autorizado(session_id, "editar"):
+        if not docente_autorizado(session_id, "editar") or not _es_de_la_actividad(aid, caso_id, session_id):
             return {"ok": False, "error": "No autorizado"}
     else:
         _, caso_id, session_id = get_contexto_alumno_asignado()
@@ -4381,6 +4394,14 @@ def handle_doc(data):
     socketio.emit("chat_docente_update", payload, room=aid)
     _emit_docentes("chat_docente_update", payload)
     return {"ok": True, "caso_id": caso_id, "session_id": session_id}
+
+
+def _es_de_la_actividad(aid, caso_id, session_id):
+    with DBConn() as conn:
+        return bool(conn.execute(
+            "SELECT 1 FROM estado_alumnos WHERE lower(alumno_id)=lower(?) AND caso_id=? AND session_id=? "
+            "UNION SELECT 1 FROM mensajes WHERE lower(alumno_id)=lower(?) AND caso_id=? AND session_id=? LIMIT 1",
+            (aid, caso_id, session_id, aid, caso_id, session_id)).fetchone())
 
 
 def _actividad_docente_de_alumno(aid, data):
@@ -4419,7 +4440,7 @@ def handle_docente_como_ia(data):
     if not actividad:
         return {"ok": False, "error": "Sin caso seleccionado para el estudiante."}
     caso_id, session_id = actividad
-    if not docente_autorizado(session_id, "editar"):
+    if not docente_autorizado(session_id, "editar") or not _es_de_la_actividad(aid, caso_id, session_id):
         return {"ok": False, "error": "No autorizado"}
     if not docente_como_ia.config(DBConn, session_id)["activo"]:
         error = "El módulo «responder como IA» está apagado en esta actividad. Prendelo en la configuración de la actividad."
@@ -4445,7 +4466,7 @@ def handle_toggle_congelar(data):
     if not actividad:
         return {"ok": False, "error": "Sin caso seleccionado para el estudiante."}
     caso_id, session_id = actividad
-    if not docente_autorizado(session_id, "editar"):
+    if not docente_autorizado(session_id, "editar") or not _es_de_la_actividad(aid, caso_id, session_id):
         return {"ok": False, "error": "No autorizado"}
     nuevo = not get_estado_alumno(aid, caso_id=caso_id, session_id=session_id)["congelado"]
     set_estado_alumno(aid, congelado=nuevo, caso_id=caso_id, session_id=session_id)

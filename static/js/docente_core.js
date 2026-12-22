@@ -6,6 +6,8 @@
 // GLOBALS & SETUP
 // ==========================================
 const socket = io();
+// Si el servidor corta la conexión porque cambiaron los permisos, se vuelve a conectar con los nuevos.
+socket.on("disconnect", motivo => { if (motivo === "io server disconnect") setTimeout(() => socket.connect(), 1000); });
 window.alumnoActual = "";
 let estaCongelado = false;
 let chartActividad = null;

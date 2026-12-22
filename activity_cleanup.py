@@ -1,5 +1,12 @@
 """Borrado del recorrido de una actividad. Conserva casos, configuración y cuentas."""
 import json
+import re
+
+
+def menciona(texto, correo):
+    """True si el texto nombra exactamente ese correo, no otro que lo contenga (ana@ dentro de mariana@)."""
+    return bool(correo) and bool(re.search(
+        r'(?<![\w.+-])' + re.escape(correo) + r'(?![\w-]|\.\w)', str(texto or ''), flags=re.I))
 
 SUBJECT_TABLES = (
     'mensajes', 'estado_alumnos', 'entregas_finales', 'evidencias_aprendizaje',
@@ -49,8 +56,10 @@ def delete_activity_records(conn, caso_id, session_id, alumno_id=None):
     # Un resumen grupal puede contener derivados del alumno eliminado; se regenera.
     remove('analisis_grupales', scope, params)
     if user:
-        pattern = '%'+user.replace('\\','\\\\').replace('%',r'\%').replace('_',r'\_')+'%'
-        remove('eventos_pedagogicos', scope+" AND (lower(actor)=? OR lower(detalle) LIKE ? ESCAPE '\\')", params+(user,pattern))
+        if 'eventos_pedagogicos' in tables:
+            for row in conn.execute('SELECT id,actor,detalle FROM eventos_pedagogicos WHERE '+scope, params).fetchall():
+                if str(row['actor'] or '').lower() == user or menciona(row['detalle'], user):
+                    remove('eventos_pedagogicos', 'id=?', (row['id'],))
     else:
         remove('eventos_pedagogicos', scope, params)
     remove('accesos_por_codigo', 'session_id=?'+(' AND lower(alumno_id)=?' if user else ''), (session_id,)+((user,) if user else ()))
