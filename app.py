@@ -27,6 +27,9 @@ from flask_socketio import SocketIO, join_room
 from openai import OpenAI
 from dotenv import load_dotenv
 
+# Antes de importar los módulos propios: varios leen el entorno al importarse (db_backend, DATABASE_URL).
+load_dotenv(override=True)
+
 # Importaciones locales
 from ia_grupal import analizar_chat_grupal
 from prompts_pedagogicos import PROMPT_COEVALUACION
@@ -85,7 +88,6 @@ import lista_curso
 # ==============================================================================
 # CONFIGURACIÓN INICIAL
 # ==============================================================================
-load_dotenv(override=True)
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 

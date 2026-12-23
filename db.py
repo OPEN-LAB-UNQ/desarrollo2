@@ -18,6 +18,18 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.getenv("DESARROLLO2_SQLITE_PATH") or os.path.join(BASE_DIR, "mensajes_aulas.db")
 
 
+# Caso con el que arranca una instalación nueva: se edita desde el panel docente.
+# En orden: eje, descripción, consigna, preguntas guía, instrucciones para la IA y rúbrica.
+CASO_DE_EJEMPLO = (
+    "Decidir con evidencia",
+    "Caso de ejemplo: una escuela evalúa reemplazar su feria anual de ciencias por proyectos trimestrales.",
+    "Proponé qué debería hacer la escuela y justificalo con al menos una evidencia y una alternativa que hayas considerado.",
+    "¿A quiénes afecta la decisión? ¿Qué dato te haría cambiar de opinión?",
+    "Acompañá con preguntas breves. No des la respuesta ni resuelvas la consigna.",
+    "Fundamentación de la decisión, uso de evidencia y consideración de alternativas.",
+)
+
+
 class DBConn:
     def __enter__(self):
         self.conn = connect(DB_PATH)
@@ -308,8 +320,8 @@ def init_db():
 
         if conn.execute("SELECT COUNT(*) AS c FROM casos").fetchone()["c"] == 0:
             cur = conn.execute(
-                "INSERT INTO casos (titulo, eje, descripcion, consigna, preguntas_guia, prompt_ia, rubrica, activo, creado_en, actualizado_en) VALUES ('Caso Inicial', 'Eje', 'Descripción', 'Consigna', 'Guía', 'Prompt', 'Rúbrica', 1, ?, ?)",
-                (ahora(), ahora())
+                "INSERT INTO casos (titulo, eje, descripcion, consigna, preguntas_guia, prompt_ia, rubrica, activo, creado_en, actualizado_en) VALUES ('Caso Inicial', ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                CASO_DE_EJEMPLO + (ahora(), ahora())
             )
             conn.execute("INSERT OR REPLACE INTO configuracion (clave, valor) VALUES ('caso_activo_id', ?)", (str(cur.lastrowid),))
 
