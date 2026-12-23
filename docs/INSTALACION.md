@@ -65,7 +65,7 @@ sudo nano .env
 | `EMAIL_ACCESS_ENABLED` | `1`. Cada persona define su contraseña con un enlace por correo |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Datos del correo |
 | `SMTP_STARTTLS` | `true` (se exige STARTTLS y un certificado válido) |
-| `CONTACTO_DESTINO` | Correo que recibe el formulario de contacto. Si no se define, los mensajes van al equipo de OPEN LAB |
+| `CONTACTO_DESTINO` | Correo que recibe el formulario de contacto. Si no se define, no se envía correo: las consultas quedan guardadas en `/docente/contactos` |
 
 ### Para la IA
 

@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 MAXIMOS = {"nombre": 120, "institucion": 160, "correo": 200, "mensaje": 2000}
 MINIMO_MENSAJE = 10
 CORREO_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-DESTINO_POR_DEFECTO = "maximiliano.perez@unq.edu.ar"
+DESTINO_POR_DEFECTO = ""
 
 
 def ensure_schema(db):
@@ -134,8 +134,9 @@ def register(app, db, limiter, exigir_administrador, render_presentacion):
             return render_presentacion(contacto_error=error, contacto_valores=datos), 400
         contacto_id = registrar(db, datos)
         try:
-            notificar(datos, contacto_id)
-            marcar_notificado(db, contacto_id)
+            if destino():
+                notificar(datos, contacto_id)
+                marcar_notificado(db, contacto_id)
         except Exception:
             # La consulta ya quedó guardada; el aviso se puede reintentar desde el listado.
             logger.exception("No se pudo enviar el aviso de la consulta institucional %s", contacto_id)

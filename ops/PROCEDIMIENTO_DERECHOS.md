@@ -1,7 +1,7 @@
 # Atención de derechos — Desarrollo2
 
 Versión operativa preparada el 30/09/2026. Responsable de ejecución: Maximiliano
-Ariel Pérez, director de OPEN LAB. Canal: maximilianoperez1981@gmail.com.
+Ariel Pérez, director de OPEN LAB. Canal: maximiliano.perez@unq.edu.ar.
 Pendiente de validación institucional/jurídica; no acredita cumplimiento integral.
 UNQ indicada como responsable por la coordinación, aún pendiente de formalización.
 

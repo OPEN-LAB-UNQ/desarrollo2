@@ -1,6 +1,6 @@
 # Permisos entre docentes y actividades — despliegue y decisiones
 
-Rama `permisos-docentes`, 07/10/2026. Fases 1 y 2 de `ENCARGO_PERMISOS_DOCENTES.md`.
+Rama `permisos-docentes`, 07/10/2026. Fases 1 y 2.
 
 ## Qué cambia para quien usa la plataforma
 

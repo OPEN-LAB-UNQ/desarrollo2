@@ -81,9 +81,17 @@ class ContactoTests(unittest.TestCase):
         self.assertIn('action="/presentacion/contacto"', html)
         self.assertIn('name="csrf"', html)
 
+    def test_sin_destino_guarda_y_no_manda(self):
+        cliente, token = self.cliente_con_token()
+        with patch.dict(os.environ, {"CONTACTO_DESTINO": ""}), patch.object(contacto, "notificar") as avisar:
+            r = cliente.post("/presentacion/contacto", headers=self.ip, data={**FORM, "csrf": token})
+        self.assertEqual(r.status_code, 302)
+        avisar.assert_not_called()
+        self.assertEqual(contacto.listar(A.DBConn)[0]["notificado"], 0)
+
     def test_guarda_y_avisa(self):
         cliente, token = self.cliente_con_token()
-        with patch.object(contacto, "notificar") as avisar:
+        with patch.dict(os.environ, {"CONTACTO_DESTINO": "equipo@ejemplo.edu"}), patch.object(contacto, "notificar") as avisar:
             r = cliente.post("/presentacion/contacto", headers=self.ip, data={**FORM, "csrf": token})
         self.assertEqual(r.status_code, 302)
         self.assertIn("contacto=ok", r.headers["Location"])

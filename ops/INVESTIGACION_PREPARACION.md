@@ -21,7 +21,7 @@ No acredita aprobación institucional, ética, base jurídica validada ni consen
   Al término, solo resultados realmente anónimos y publicaciones autorizadas. No aplicar
   ese plazo indiscriminadamente a notas o archivos académicos sujetos a otra norma.
 - Referente operativo único: Maximiliano Ariel Pérez, director de OPEN LAB;
-  maximilianoperez1981@gmail.com. Sin avisos externos automáticos ni designación de DPO.
+  maximiliano.perez@unq.edu.ar. Sin avisos externos automáticos ni designación de DPO.
 
 ## Implementación actual, expresamente desactivada
 

@@ -1,7 +1,7 @@
 # Incidentes de datos — Desarrollo2
 
 Preparado el 30/09/2026. Receptor inicial único: Maximiliano Ariel Pérez,
-maximilianoperez1981@gmail.com. Sin notificaciones automáticas ni designación de DPO.
+maximiliano.perez@unq.edu.ar. Sin notificaciones automáticas ni designación de DPO.
 Pendiente de validación institucional y definición de un reemplazo autorizado para ausencias.
 
 ## Qué registrar y hacer
