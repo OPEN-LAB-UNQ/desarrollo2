@@ -126,7 +126,8 @@ class SinConexion(unittest.TestCase):
         html, a = self.paquete()
         self.assertEqual(a["minimo"], S.MINIMO)
         self.assertNotIn("__MINIMO__", html)
-        for marca in ('id="compartido"', 'id="borrar"', "localStorage.removeItem"):
+        for marca in ('id="compartido"', 'id="borrar"', "localStorage.removeItem", "Recuperar mi borrador",
+                      "Comenzar sin recuperar el borrador anterior"):
             self.assertIn(marca, html)
 
     def test_rechazos(self):

@@ -50,9 +50,15 @@ button{font:inherit;font-weight:600;background:#1d4ed8;color:#fff;border:0;borde
 <h2>Caso</h2><div class="caja" id="descripcion"></div>
 <h2>Consigna</h2><div class="caja" id="consigna"></div>
 <h2 id="h-rubrica">Criterios</h2><div class="caja" id="rubrica"></div>
+<section id="aviso" class="caja" style="white-space:normal" aria-labelledby="h-aviso" hidden>
+<h2 id="h-aviso" tabindex="-1" style="margin-top:0">Hay un borrador anterior en este equipo</h2>
+<p>No se muestra hasta que elijas. Recuperalo solo si es tuyo. Si comenzás sin recuperarlo, el borrador anterior se borra de este equipo.</p>
+<button type="button" id="recuperar">Recuperar mi borrador</button>
+<button type="button" id="descartar">Comenzar sin recuperar el borrador anterior</button>
+</section>
+<div id="formulario">
 <p>El borrador queda guardado en este navegador, con tu correo y tus textos, hasta que lo borres.</p>
 <label><input id="compartido" type="checkbox" style="width:auto"> Estoy en un equipo compartido: no guardar borrador</label>
-<p id="previo" class="caja" hidden>Hay un borrador guardado en este equipo. Si no es tuyo, borralo antes de escribir.</p>
 <label for="correo">Tu correo de la clase</label><input id="correo" type="email" autocomplete="off">
 <label for="inicial">Tu punto de partida: qué pensás antes de resolverlo (opcional; si lo escribís, mínimo __MINIMO__ caracteres)</label><textarea id="inicial" rows="5" autocomplete="off"></textarea>
 <label for="entrega">Tu entrega</label><textarea id="entrega" rows="12" autocomplete="off"></textarea>
@@ -60,6 +66,7 @@ button{font:inherit;font-weight:600;background:#1d4ed8;color:#fff;border:0;borde
 <p>No escribas datos sensibles (salud, documentos, tarjetas, contraseñas).</p>
 <button type="button" id="bajar">Descargar mi trabajo</button>
 <button type="button" id="borrar">Borrar el borrador de este equipo</button>
+</div>
 <p id="estado" role="status"></p>
 </main>
 <script type="application/json" id="actividad">__DATOS__</script>
@@ -74,8 +81,18 @@ button{font:inherit;font-weight:600;background:#1d4ed8;color:#fff;border:0;borde
   var id = previo.uuid || (Date.now().toString(36) + Math.random().toString(36).slice(2,10));
   function decir(t){ $('estado').textContent = t; }
   function olvidar(){ try { localStorage.removeItem(CLAVE); return true; } catch(e) { return false; } }
-  CAMPOS.forEach(function(c){ $(c).value = previo[c] || ''; $(c).addEventListener('input', guardar); });
-  $('previo').hidden = !CAMPOS.some(function(c){ return previo[c]; });
+  CAMPOS.forEach(function(c){ $(c).value = ''; $(c).addEventListener('input', guardar); });
+  // Un borrador anterior puede ser de otra persona: no se carga en pantalla hasta que alguien lo pida.
+  function abrir(){ $('aviso').hidden = true; $('formulario').hidden = false; $('correo').focus(); }
+  if(CAMPOS.some(function(c){ return previo[c]; })){ $('formulario').hidden = true; $('aviso').hidden = false; $('h-aviso').focus(); }
+  $('recuperar').addEventListener('click', function(){
+    CAMPOS.forEach(function(c){ $(c).value = previo[c] || ''; }); previo = {}; abrir(); decir('Borrador recuperado.');
+  });
+  $('descartar').addEventListener('click', function(){
+    olvidar(); previo = {}; id = Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+    $('compartido').checked = true; abrir();
+    decir('Se borró el borrador anterior. Quedó marcado «equipo compartido»: no se guarda borrador. Si el equipo es tuyo, podés desmarcarlo.');
+  });
   function datos(){ var d = {uuid:id}; CAMPOS.forEach(function(c){ d[c] = $(c).value; }); return d; }
   function guardar(){
     sinDescargar = true;
@@ -83,13 +100,13 @@ button{font:inherit;font-weight:600;background:#1d4ed8;color:#fff;border:0;borde
     try { localStorage.setItem(CLAVE, JSON.stringify(datos())); decir('Borrador guardado en este equipo.'); }
     catch(e) { decir('Este navegador no guarda borradores: descargá antes de cerrar.'); } }
   $('compartido').addEventListener('change', function(){
-    if(this.checked){ olvidar(); $('previo').hidden = true; decir('Se borró el borrador de este equipo y no se guardará otro. Descargá antes de cerrar.'); }
+    if(this.checked){ olvidar(); decir('Se borró el borrador de este equipo y no se guardará otro. Descargá antes de cerrar.'); }
     else guardar();
   });
   window.addEventListener('beforeunload', function(e){ if($('compartido').checked && sinDescargar){ e.preventDefault(); e.returnValue = ''; } });
   $('borrar').addEventListener('click', function(){
     if(!window.confirm('Se borran de esta pantalla y de este equipo el correo y los textos. Si todavía no descargaste tu trabajo, se pierde. ¿Borrar?')) return;
-    olvidar(); CAMPOS.forEach(function(c){ $(c).value = ''; }); sinDescargar = false; $('previo').hidden = true;
+    olvidar(); CAMPOS.forEach(function(c){ $(c).value = ''; }); sinDescargar = false;
     id = Date.now().toString(36) + Math.random().toString(36).slice(2,10);
     decir('Borrador borrado. Si descargaste un archivo, sigue en tu carpeta de descargas.');
   });
