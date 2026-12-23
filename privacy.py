@@ -7,7 +7,7 @@ from flask import abort, redirect, render_template, request, session, url_for
 from markupsafe import escape
 import modulos
 
-NOTICE_VERSION = '2026-11-21.1'
+NOTICE_VERSION = '2026-12-22.1'
 NOTICE_PATH = Path(__file__).parent / 'templates' / 'privacidad.html'
 
 

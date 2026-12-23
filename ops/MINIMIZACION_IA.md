@@ -2,10 +2,10 @@
 
 ## Implementado
 
-- Punto único `ai_privacy.private_completion` para todas las solicitudes textuales actuales a OpenAI/Renderix, incluso reparación de respuestas.
+- Punto único `ai_privacy.private_completion` para todas las solicitudes textuales actuales a OpenAI o compatibles, incluso reparación de respuestas.
 - Filtrado local de correos, identificadores conocidos, DNI/CUIT/CUIL/pasaporte numéricos rotulados y teléfonos rotulados. Conserva importes, porcentajes y cifras sin esos rótulos. No detecta todas las firmas, datos sensibles ni identificadores indirectos: NO es anonimización irreversible.
 - Se construye un nuevo payload, sin mutar los originales. No se incluyen campos `name`, `user`, `metadata`, `safety_identifier` o `prompt_cache_key`. Contenido no textual falla antes del envío, sin fallback sin filtrar.
-- OpenAI recibe `store=false` explícito. No equivale a Zero Data Retention ni suprime registros de abuso. No se envía ese parámetro a Renderix sin confirmar compatibilidad.
+- OpenAI recibe `store=false` explícito. No equivale a Zero Data Retention ni suprime registros de abuso. No se envía ese parámetro a otros servidores sin confirmar compatibilidad.
 - Chats privados docente/pares excluidos de evaluación preliminar de entrega, análisis individual, sugerencia de devolución y rúbrica. Observaciones libres de validación docente excluidas del análisis individual. La devolución de coevaluación que el propio estudiante solicita validar sigue formando parte de esa función específica.
 - Resumen grupal limitado a 200 mensajes recientes del caso Y de la sesión activa; alias locales a la solicitud. No se mezclan cursadas que comparten caso.
 - Prompts explicitan que recibir una muestra parcial no prueba falta de aprendizaje; no piden inferir emociones, personalidad, intenciones o fraude.

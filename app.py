@@ -138,12 +138,6 @@ AI_PROVIDERS = {
         "razonamiento_juicio": os.getenv("OPENAI_RAZONAMIENTO_JUICIO", "low" if _MODELO_JUICIO == "gpt-5.4-mini" else ""),
         "base_url": None,
     },
-    "renderix": {
-        "label": "Renderix local",
-        "model": os.getenv("RENDERIX_MODEL", "renderix-es:latest"),
-        "base_url": os.getenv("RENDERIX_BASE_URL", "https://ia.plataformaialocal.com/local/v1"),
-        "api_key_file": os.getenv("RENDERIX_API_KEY_FILE", "/home/desarrollo2/.renderix_api_key"),
-    },
 }
 
 
@@ -168,12 +162,6 @@ def resolver_proveedor_ia(valor):
 
 def cliente_para_ia(proveedor):
     proveedor = resolver_proveedor_ia(proveedor)
-    if proveedor == "renderix":
-        cfg = AI_PROVIDERS["renderix"]
-        api_key = os.getenv("RENDERIX_API_KEY") or _leer_secreto_archivo(cfg["api_key_file"])
-        if not api_key:
-            raise RuntimeError("Renderix no tiene API key configurada.")
-        return OpenAI(api_key=api_key, base_url=cfg["base_url"]), cfg["model"], cfg["label"]
     cfg = AI_PROVIDERS["openai"]
     return client, cfg["model"], cfg["label"]
 
@@ -245,7 +233,7 @@ def completar_ia(proveedor, *, messages, identifiers=(), uso=None, **kwargs):
     if proveedor != "openai":
         ia_client = ia_client.with_options(timeout=httpx.Timeout(120.0, connect=10.0), max_retries=1)
         if (kwargs.get("response_format") or {}).get("type") == "json_object":
-            # Renderix no respeta response_format: sin esta instrucción a veces contesta en prosa.
+            # Algunos servidores compatibles no respetan response_format: sin esta instrucción a veces contesta en prosa.
             messages = list(messages)
             if messages and messages[0].get("role") == "system":
                 messages[0] = {"role": "system", "content": messages[0]["content"] + "\n\n" + SOLO_JSON}

@@ -14,7 +14,7 @@ def aviso():
 
 class AvisoVozTests(unittest.TestCase):
     def test_version_nueva(self):
-        self.assertEqual(privacy.NOTICE_VERSION, "2026-11-21.1")
+        self.assertEqual(privacy.NOTICE_VERSION, "2026-12-22.1")
         self.assertIn("21 de noviembre de 2026", aviso())
 
     def test_dice_que_la_voz_es_opcional_y_que_el_audio_va_a_un_proveedor(self):

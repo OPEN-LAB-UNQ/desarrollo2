@@ -41,7 +41,7 @@ class PrivacidadSitioTests(unittest.TestCase):
     def test_no_toca_el_aviso_versionado(self):
         # El aviso de la aplicación sigue en su versión: esta página va aparte.
         import privacy
-        self.assertEqual(privacy.NOTICE_VERSION, "2026-11-21.1")
+        self.assertEqual(privacy.NOTICE_VERSION, "2026-12-22.1")
 
     def test_enlazada_desde_paginas_publicas(self):
         for ruta in ("/latam", "/latam/presentacion", "/filminas", "/demostracion", "/metodologia-piloto"):

@@ -182,7 +182,7 @@
             <div class="box panel-ia-principal" style="border-color: var(--ia);">
                 <div style="display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom: 8px;">
                     <h3 style="color: var(--ia); margin: 0;">{% if interlocutores_caso %}🏢 Conversación con actores del caso{% else %}🤖 Charla con la IA{% endif %}</h3>
-                    {% if ia_opciones %}
+                    {% if ia_opciones|length > 1 %}
                     <label style="display:flex; align-items:center; gap:8px; font-weight:700; color: var(--ia);">
                         IA:
                         <select id="selector-ia" style="min-width: 190px; max-width: 260px;">

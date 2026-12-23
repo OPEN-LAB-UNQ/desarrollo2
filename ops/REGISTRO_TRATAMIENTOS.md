@@ -34,7 +34,6 @@ contener datos personales aunque el nombre del campo no lo indique.
 | --- | --- | --- |
 | Alojamiento VPS y administración | Base, archivos, logs, backups, secretos | Identificar razón social, país de almacenamiento, administradores, subencargados y acuerdo; dirección IP no prueba jurisdicción |
 | Proveedor IA OpenAI | Consignas, mensajes y material mínimo de evaluación según operación | Filtro local de identificadores y `store=False`; no demuestra anonimato, retención cero ni contrato aceptado. Revisar cuenta, contrato, transferencias y configuración efectiva |
-| Alternativa IA Renderix | Textos si se selecciona ese proveedor | Código apunta a servicio externo configurable; etiqueta «local» no acredita alojamiento local. Confirmar activación, operador, destinos y condiciones antes de usar |
 | Correo SMTP de acceso | Destinatario y enlace temporal a solicitud | TLS/autenticación comprobados antes; entrega real y firma/alineación no verificadas. Revisar proveedor, logs, contrato y retención |
 | Buzón operativo Gmail | Solicitudes e incidentes recibidos, respuestas | Evitar textos académicos innecesarios; MFA, acceso, retención y encuadre institucional no comprobados |
 | Equipo docente / instituciones participantes | Datos de sus actividades | Formalizar competencias y acceso por cursada. No confundir visita/demostración con cesión autorizada |

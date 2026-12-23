@@ -32,7 +32,7 @@ def backup_metadata(root):
                     entry['bytes'] += meta.st_size
                     entry['readable_by_group_or_others'] += bool(meta.st_mode & 0o044)
                     entry['database_files'] += path.suffix.lower() in ('.db', '.sqlite', '.sqlite3', '.dump', '.sql')
-                    entry['credential_files'] += path.name in ('.env', '.renderix_api_key')
+                    entry['credential_files'] += path.name == '.env'
         # Permisos de archivos no equivalen a exposición: revisar también directorios padres.
         result.append(entry)
     return result

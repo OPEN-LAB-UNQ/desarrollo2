@@ -1,6 +1,5 @@
 # Secrets / entorno
 .env
-.renderix_api_key
 .lti_private_key.pem
 
 # Bases de datos (datos en vivo, no versionar)

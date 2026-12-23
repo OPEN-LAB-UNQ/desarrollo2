@@ -36,8 +36,8 @@ class PayloadTests(unittest.TestCase):
         self.assertEqual(sent['messages'],[{'role':'user','content':'[correo omitido]'}])
         self.assertEqual(original,before)
 
-    def test_renderix_not_sent_unsupported_storage_flag(self):
-        client=Mock();private_completion(client,messages=[{'role':'user','content':'Hola'}],provider='renderix',store=True)
+    def test_otro_servidor_not_sent_unsupported_storage_flag(self):
+        client=Mock();private_completion(client,messages=[{'role':'user','content':'Hola'}],provider='compatible',store=True)
         self.assertNotIn('store',client.chat.completions.create.call_args.kwargs)
 
     def test_installed_sdk_serializes_private_payload_without_network(self):

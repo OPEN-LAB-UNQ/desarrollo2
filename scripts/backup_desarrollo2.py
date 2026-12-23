@@ -19,7 +19,7 @@ from pathlib import Path
 APP_DIR = Path("/home/desarrollo2")
 BACKUP_DIR = APP_DIR / "backups" / "automatico"
 DATABASE = APP_DIR / "mensajes_aulas.db"
-PRIVATE_FILES = (".env", ".renderix_api_key", ".lti_private_key.pem")
+PRIVATE_FILES = (".env", ".lti_private_key.pem")
 DEPLOYMENT_PATHS = (Path('/etc/nginx'), Path('/etc/systemd/system/desarrollo2.service'),
                     Path('/etc/systemd/system/desarrollo2.service.d'))
 RETENTION_COUNT = 1

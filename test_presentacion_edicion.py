@@ -79,7 +79,7 @@ class PresentacionEdicionTests(unittest.TestCase):
     def test_datos_y_proveedores_de_ia(self):
         h = self.pagina()
         for frase in ("Qué se hace con los datos",
-                      "OpenAI o la pasarela Renderix",
+                      "hoy OpenAI",
                       "pueden tratar información fuera de Argentina",
                       "seudonimización, no anonimización",
                       "IA local"):
