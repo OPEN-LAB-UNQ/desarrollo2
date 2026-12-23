@@ -19,6 +19,7 @@ import datos_sensibles
 
 FORMATO = "desarrollo2-sin-conexion"
 MAXIMO = 200_000
+MINIMO = 40  # punto de partida y reflexión: son opcionales, pero si se escriben llevan este mínimo
 ETAPAS = (("inicial", "produccion_inicial", "punto de partida"), ("entrega", None, "entrega"),
           ("reflexion", "reflexion_metacognitiva", "reflexión"))
 
@@ -49,12 +50,16 @@ button{font:inherit;font-weight:600;background:#1d4ed8;color:#fff;border:0;borde
 <h2>Caso</h2><div class="caja" id="descripcion"></div>
 <h2>Consigna</h2><div class="caja" id="consigna"></div>
 <h2 id="h-rubrica">Criterios</h2><div class="caja" id="rubrica"></div>
-<label for="correo">Tu correo de la clase</label><input id="correo" type="email" autocomplete="email">
-<label for="inicial">Tu punto de partida: qué pensás antes de resolverlo (mínimo 40 caracteres)</label><textarea id="inicial" rows="5"></textarea>
-<label for="entrega">Tu entrega</label><textarea id="entrega" rows="12"></textarea>
-<label for="reflexion">Cómo cambió tu razonamiento (opcional, mínimo 40 caracteres)</label><textarea id="reflexion" rows="5"></textarea>
+<p>El borrador queda guardado en este navegador, con tu correo y tus textos, hasta que lo borres.</p>
+<label><input id="compartido" type="checkbox" style="width:auto"> Estoy en un equipo compartido: no guardar borrador</label>
+<p id="previo" class="caja" hidden>Hay un borrador guardado en este equipo. Si no es tuyo, borralo antes de escribir.</p>
+<label for="correo">Tu correo de la clase</label><input id="correo" type="email" autocomplete="off">
+<label for="inicial">Tu punto de partida: qué pensás antes de resolverlo (opcional; si lo escribís, mínimo __MINIMO__ caracteres)</label><textarea id="inicial" rows="5" autocomplete="off"></textarea>
+<label for="entrega">Tu entrega</label><textarea id="entrega" rows="12" autocomplete="off"></textarea>
+<label for="reflexion">Cómo cambió tu razonamiento (opcional; si lo escribís, mínimo __MINIMO__ caracteres)</label><textarea id="reflexion" rows="5" autocomplete="off"></textarea>
 <p>No escribas datos sensibles (salud, documentos, tarjetas, contraseñas).</p>
 <button type="button" id="bajar">Descargar mi trabajo</button>
+<button type="button" id="borrar">Borrar el borrador de este equipo</button>
 <p id="estado" role="status"></p>
 </main>
 <script type="application/json" id="actividad">__DATOS__</script>
@@ -64,22 +69,42 @@ button{font:inherit;font-weight:600;background:#1d4ed8;color:#fff;border:0;borde
   var $ = function(id){ return document.getElementById(id); };
   ['titulo','descripcion','consigna','rubrica'].forEach(function(k){ $(k).textContent = A[k] || ''; });
   if(!A.rubrica){ $('rubrica').hidden = true; $('h-rubrica').hidden = true; }
-  var CAMPOS = ['correo','inicial','entrega','reflexion'], CLAVE = 'd2-sc-' + A.sello.slice(0,16), previo = {};
+  var CAMPOS = ['correo','inicial','entrega','reflexion'], CLAVE = 'd2-sc-' + A.sello.slice(0,16), previo = {}, sinDescargar = false;
   try { previo = JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch(e) {}
   var id = previo.uuid || (Date.now().toString(36) + Math.random().toString(36).slice(2,10));
+  function decir(t){ $('estado').textContent = t; }
+  function olvidar(){ try { localStorage.removeItem(CLAVE); return true; } catch(e) { return false; } }
   CAMPOS.forEach(function(c){ $(c).value = previo[c] || ''; $(c).addEventListener('input', guardar); });
+  $('previo').hidden = !CAMPOS.some(function(c){ return previo[c]; });
   function datos(){ var d = {uuid:id}; CAMPOS.forEach(function(c){ d[c] = $(c).value; }); return d; }
-  function guardar(){ try { localStorage.setItem(CLAVE, JSON.stringify(datos())); $('estado').textContent = 'Borrador guardado en este equipo.'; }
-    catch(e) { $('estado').textContent = 'Este navegador no guarda borradores: descargá antes de cerrar.'; } }
+  function guardar(){
+    sinDescargar = true;
+    if($('compartido').checked){ decir('No se guarda borrador: descargá antes de cerrar.'); return; }
+    try { localStorage.setItem(CLAVE, JSON.stringify(datos())); decir('Borrador guardado en este equipo.'); }
+    catch(e) { decir('Este navegador no guarda borradores: descargá antes de cerrar.'); } }
+  $('compartido').addEventListener('change', function(){
+    if(this.checked){ olvidar(); $('previo').hidden = true; decir('Se borró el borrador de este equipo y no se guardará otro. Descargá antes de cerrar.'); }
+    else guardar();
+  });
+  window.addEventListener('beforeunload', function(e){ if($('compartido').checked && sinDescargar){ e.preventDefault(); e.returnValue = ''; } });
+  $('borrar').addEventListener('click', function(){
+    if(!window.confirm('Se borran de esta pantalla y de este equipo el correo y los textos. Si todavía no descargaste tu trabajo, se pierde. ¿Borrar?')) return;
+    olvidar(); CAMPOS.forEach(function(c){ $(c).value = ''; }); sinDescargar = false; $('previo').hidden = true;
+    id = Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+    decir('Borrador borrado. Si descargaste un archivo, sigue en tu carpeta de descargas.');
+  });
   $('bajar').addEventListener('click', function(){
     var d = datos();
-    if(!d.correo.trim() || !d.entrega.trim()){ $('estado').textContent = 'Faltan el correo o la entrega.'; return; }
+    if(!d.correo.trim() || !d.entrega.trim()){ decir('Faltan el correo o la entrega.'); return; }
+    var cortos = [['inicial','El punto de partida'],['reflexion','La reflexión']].filter(function(c){ var n = Array.from(d[c[0]].trim()).length; return n > 0 && n < A.minimo; });
+    if(cortos.length){ decir(cortos[0][1] + ' tiene menos de ' + A.minimo + ' caracteres. Completalo o dejalo vacío y volvé a descargar.'); $(cortos[0][0]).focus(); return; }
     d.formato = A.formato; d.version = 1; d.session_id = A.session_id; d.caso_id = A.caso_id; d.sello = A.sello;
     d.generado = new Date().toISOString();
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], {type:'application/json'}));
     a.download = 'mi-trabajo-desarrollo2.json'; document.body.appendChild(a); a.click(); a.remove();
-    $('estado').textContent = 'Archivo descargado. Enviáselo a tu docente por el canal de la clase.';
+    sinDescargar = false;
+    decir('Archivo descargado. Enviáselo a tu docente por el canal de la clase. En un equipo que no es tuyo, borrá después el borrador y el archivo de la carpeta de descargas.');
   });
 })();
 </script></body></html>"""
@@ -128,11 +153,11 @@ def register(app, deps):
         caso_id, session_id = act
         caso = d["get_caso"](caso_id) or {}
         datos = {"formato": FORMATO, "session_id": session_id, "caso_id": caso_id,
-                 "sello": sello(app.secret_key, session_id, caso_id)}
+                 "sello": sello(app.secret_key, session_id, caso_id), "minimo": MINIMO}
         # Solo lo que quien estudia ya ve en la aplicación: nada de instrucciones para la IA ni notas del docente.
         for k in ("titulo", "descripcion", "consigna", "rubrica"):
             datos[k] = str(caso.get(k) or "")
-        cuerpo = PAGINA.replace("__DATOS__", json.dumps(datos, ensure_ascii=False).replace("<", "\\u003c"))
+        cuerpo = PAGINA.replace("__MINIMO__", str(MINIMO)).replace("__DATOS__", json.dumps(datos, ensure_ascii=False).replace("<", "\\u003c"))
         return Response(cuerpo, mimetype="text/html", headers={
             "Content-Disposition": f'attachment; filename="actividad-{session_id}-sin-conexion.html"'})
 
@@ -168,6 +193,12 @@ def register(app, deps):
         alumno = fila["alumno_id"]
         previas = d["get_evidencias"](alumno, caso_id=caso_id, session_id=session_id)
         hay_entrega = bool(d["get_entrega"](alumno, caso_id=caso_id, session_id=session_id))
+        # La misma regla que al descargar, antes de guardar nada: así la entrega no queda sin lo que la acompaña.
+        cortos = [nombre for etapa, campo, nombre in ETAPAS
+                  if etapa != "entrega" and 0 < len(valores[etapa]) < MINIMO and not (previas.get(campo) or "").strip()]
+        if cortos:
+            return panel(session_id, f"No se importó nada: {' y '.join(cortos)} con menos de {MINIMO} caracteres. "
+                         "Pedile que lo complete o lo deje vacío y descargue de nuevo.", estado=400)
         detalle, importado = [], []
         for etapa, campo, nombre in ETAPAS:
             texto = valores[etapa]
@@ -175,9 +206,6 @@ def register(app, deps):
                 continue
             if (hay_entrega if etapa == "entrega" else (previas.get(campo) or "").strip()):
                 detalle.append(f"{nombre.capitalize()}: se conservó lo que ya estaba guardado.")
-                continue
-            if etapa != "entrega" and len(texto) < 40:
-                detalle.append(f"{nombre.capitalize()}: tiene menos de 40 caracteres y no se importó.")
                 continue
             if etapa == "entrega":
                 marca_unica = "sc-" + hashlib.sha256((valores["uuid"] or uuid.uuid4().hex).encode()).hexdigest()[:32]

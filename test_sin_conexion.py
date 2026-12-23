@@ -113,6 +113,22 @@ class SinConexion(unittest.TestCase):
         plantilla = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates", "docente.html"), encoding="utf-8").read()
         self.assertIn("{% if sin_conexion_activo and sesion_activa %}", plantilla)
 
+    def test_texto_corto_no_guarda_nada_y_vacio_si_se_admite(self):
+        for cambios in ({"inicial": "x" * 39}, {"reflexion": "x" * 39}):
+            r = self.importar(self.trabajo(**cambios))
+            self.assertEqual(r.status_code, 400, cambios)
+            self.assertIn("No se importó nada", r.get_data(as_text=True))
+        self.assertFalse(db.get_entrega_final(self.alumno, caso_id=self.caso, session_id=self.sid))
+        self.assertEqual(self.importar(self.trabajo(inicial="", reflexion="x" * 40)).status_code, 200)
+        self.assertEqual(self.evidencias()["reflexion_metacognitiva"], "x" * 40)
+
+    def test_la_pagina_permite_no_guardar_y_borrar(self):
+        html, a = self.paquete()
+        self.assertEqual(a["minimo"], S.MINIMO)
+        self.assertNotIn("__MINIMO__", html)
+        for marca in ('id="compartido"', 'id="borrar"', "localStorage.removeItem"):
+            self.assertIn(marca, html)
+
     def test_rechazos(self):
         for cambios, frase in (({"sello": "0" * 64}, "otra actividad"), ({"correo": "nadie@ejemplo.invalid"}, "no está en esta actividad"),
                                ({"formato": "otro"}, "no es un archivo"), ({"entrega": "mi tarjeta 4111 1111 1111 1111"}, "datos sensibles")):
