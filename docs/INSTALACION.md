@@ -77,6 +77,31 @@ sudo nano .env
 | `OPENAI_MODEL_PUNTAJE`, `OPENAI_MODEL_JUICIO` | Modelo del puntaje sugerido y del juicio docente (por defecto `gpt-5.4-mini`). **Con un servidor propio, definir las dos con un modelo que ese servidor tenga.** |
 | `OPENAI_RAZONAMIENTO_PUNTAJE`, `OPENAI_RAZONAMIENTO_JUICIO` | Esfuerzo de razonamiento (`low` por defecto solo con `gpt-5.4-mini`; vacío lo apaga) |
 
+### IA propia con Jan
+
+[Jan](https://jan.ai) corre modelos en una computadora propia y ofrece una API compatible con la de OpenAI. Sirve para que las conversaciones no salgan de la institución. Esta configuración todavía **no la probamos con la versión publicada**: conviene ensayarla antes de usarla con estudiantes.
+
+1. En Jan, descargar un modelo.
+2. En **Settings → Local API Server**, definir una clave en **Configuration → API Key**, elegir el modelo y pulsar **Start Server**. La dirección por defecto es `http://127.0.0.1:1337/v1`.
+3. En el `.env` de Desarrollo2, con el identificador del modelo en las tres variables de modelo:
+
+```
+OPENAI_BASE_URL=http://127.0.0.1:1337/v1
+OPENAI_API_KEY=la-clave-definida-en-Jan
+OPENAI_MODEL=identificador-del-modelo
+OPENAI_MODEL_PUNTAJE=identificador-del-modelo
+OPENAI_MODEL_JUICIO=identificador-del-modelo
+```
+
+4. Reiniciar Desarrollo2.
+
+Tener en cuenta:
+
+- La dirección `127.0.0.1` solo sirve si Jan corre **en la misma máquina que Desarrollo2**. Si está en otra, hay que unirlas por una red privada o una VPN; no exponer la API de Jan a internet.
+- El cambio vale para **toda la instalación**, no para cada estudiante.
+- Un modelo pequeño puede tardar más (la aplicación espera hasta 60 segundos) y responder peor. Revisar en especial las funciones que arman análisis o puntajes sugeridos.
+- El dictado por voz necesita un servicio de transcripción, que esta configuración no incluye: dejar `VOZ_ACTIVA` apagada. (La lectura en voz alta la hace el navegador.)
+
 ### Recomendadas y opcionales
 
 `RATELIMIT_STORAGE_URI` (por ejemplo `redis://127.0.0.1:6379/0`) y `SEUDONIMO_SECRETO` son recomendables. El resto está comentado en [`.env.example`](../.env.example), con su valor por defecto. No cambiar `SEUDONIMO_SECRETO` (ni, si no está definida, `FLASK_SECRET_KEY`) una vez en uso: cambian los seudónimos.
