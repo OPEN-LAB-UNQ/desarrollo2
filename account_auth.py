@@ -13,7 +13,7 @@ HASH_METHOD = 'pbkdf2:sha256:600000'
 PUBLIC = {'login','logout','static','presentacion','resumen','filminas','contacto_enviar','demostracion','alumno1_legacy',
           'privacidad','privacy_session_status','bitacora','metodologia_piloto','robots_txt','favicon',
           'unirse_actividad','serie_sin_barra','serie_red_conceptos','materiales','privacidad_sitio',
-          'demo','demo_caso_json','demo_ia'}
+          'demo','demo_completa','demo_caso_json','demo_ia'}
 
 def normalize_email(value):
     value = str(value or '').strip().lower()

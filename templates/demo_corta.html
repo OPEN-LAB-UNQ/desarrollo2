@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Demostración corta de Desarrollo2: dos intercambios con la IA y lo que ve el docente. Caso ficticio, todo por botones.">
+  <title>Demostración · Desarrollo2</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=a11y-20261222">
+  <link rel="stylesheet" href="{{ url_for('static', filename='demo.css') }}?v=20261130b">
+</head>
+<body class="ux-aula-v2">
+  <main class="page">
+    <div class="header-panel" style="flex-wrap:wrap;gap:12px;">
+      <h1 style="margin:0;font-size:24px;">Desarrollo2 · Probalo en dos minutos</h1>
+      <a href="{{ url_for('presentacion') }}" class="badge docente">Conocer la propuesta</a>
+    </div>
+
+    <section class="box" aria-labelledby="corta-titulo">
+      <div class="badge ia">Caso ficticio</div>
+      <h2 style="margin:8px 0 6px 0;" id="corta-titulo">Cargando el caso…</h2>
+      <p id="corta-caso"></p>
+      <details style="margin:8px 0;"><summary>Ver las notas de campo de tu visita</summary><ul id="corta-notas" style="padding-left:20px;"></ul></details>
+      <p class="text-muted">Vas a ser estudiante por dos intercambios. No hay que escribir: elegís una frase. Fijate que la IA pregunta y pide fundamentos, no resuelve.</p>
+      <p style="margin:0;"><a href="/latam/demo/completa">Ir directo a la actividad completa →</a></p>
+    </section>
+
+    <section class="box" id="corta-dialogo" aria-labelledby="corta-dialogo-titulo" hidden>
+      <h2 class="section-title" id="corta-dialogo-titulo">💬 Diálogo con la IA</h2>
+      <div class="chat-box" style="max-height:none;min-height:0;" id="corta-chat" role="log" aria-live="polite"></div>
+      <div id="corta-opciones"></div>
+    </section>
+
+    <section class="box" id="corta-docente" style="border-color: var(--docente);" aria-labelledby="corta-docente-titulo" hidden>
+      <div class="badge docente">Ahora sos docente</div>
+      <h2 style="margin:8px 0 6px 0;color:var(--docente);" id="corta-docente-titulo" tabindex="-1">🧑‍🏫 Lo que queda del recorrido</h2>
+      <p class="text-muted">No ves solo una entrega: ves cómo se llegó.</p>
+      <ul id="corta-lista" style="padding-left:20px;"></ul>
+      <p><strong>La nota no la pone la IA.</strong> Con estas evidencias, el docente interpreta, interviene y decide.</p>
+      <div class="etapa-siguiente" style="flex-wrap:wrap;gap:10px;">
+        <button type="button" class="ghost" id="corta-otra">Probar otras respuestas</button>
+        <a class="button" href="/latam/demo/completa">Ver la actividad completa →</a>
+      </div>
+      <p class="text-muted" style="margin-bottom:0;">La completa suma punto de partida, chat con el docente, debate grupal, entrega y revisión entre pares.</p>
+    </section>
+
+    <footer style="text-align:center;padding:24px 0 8px;" class="text-muted">
+      Demostración con datos ficticios. No evalúa ni registra a nadie. Como cualquier sitio, el servidor guarda la dirección IP en sus registros técnicos.
+      <a href="{{ url_for('privacidad_sitio') }}">Privacidad del sitio</a> · <a href="{{ url_for('presentacion') }}">Presentación</a>
+    </footer>
+    <noscript><p class="alert info">Esta demostración necesita JavaScript para funcionar.</p></noscript>
+  </main>
+  <script src="{{ url_for('static', filename='demo_corta.js') }}?v=20261225" defer></script>
+</body>
+</html>

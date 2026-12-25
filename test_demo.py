@@ -47,6 +47,11 @@ class DemoTests(unittest.TestCase):
         r = self.c.get("/demo")
         self.assertEqual(r.status_code, 200)
         self.assertIn(b"noindex", r.data)
+        self.assertIn(b"demo_corta.js", r.data)
+        self.assertIn(b"/latam/demo/completa", r.data)
+        r = self.c.get("/demo/completa")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b"noindex", r.data)
         for etapa in (b"Punto de partida", b"Di\xc3\xa1logo con la IA", b"Debate grupal", b"Entrega", b"Revisi\xc3\xb3n de pares", b"Charla con la IA"):
             self.assertIn(etapa, r.data)
         self.assertNotIn(b"interlocutor-caso", r.data)

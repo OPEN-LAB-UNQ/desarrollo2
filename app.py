@@ -1236,6 +1236,13 @@ import verificacion_citas  # noqa: E402
 @app.route("/demo")
 @app.route("/latam/demo")
 def demo():
+    """Entrada corta: dos intercambios y la mirada docente. La actividad entera está en /demo/completa."""
+    return render_template("demo_corta.html")
+
+
+@app.route("/demo/completa")
+@app.route("/latam/demo/completa")
+def demo_completa():
     return render_template("demo.html", ia_real_disponible=demo_caso.ia_real_configurada())
 
 
