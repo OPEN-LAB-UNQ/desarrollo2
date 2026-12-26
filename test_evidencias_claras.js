@@ -56,9 +56,4 @@ assert.deepStrictEqual(editor.criteriosParaEditar([2, 3, 2, 2, 1].map(p => ({ no
 assert.strictEqual(editor.criteriosParaEditar([1, 1, 1].map((p, i) => ({ nombre: "n" + i, descripcion: "", peso: p }))).reduce((a, c) => a + c.peso, 0), 100);
 assert.ok(editor.rubricaDesdeCriterios(tres.map(c => ({ ...c, descripcion: "" }))).texto.includes("- Decisión (peso 20): Decisión"));
 assert.deepStrictEqual(editor.criteriosParaEditar([{ nombre: "A", descripcion: "2 de 10 puntos", peso: 2 }, { nombre: "B", descripcion: "B", peso: 3 }, { nombre: "C", descripcion: "qué mira", peso: 5 }]).map(c => c.descripcion), ["", "", "qué mira"]);
-const htmlPropuesta = new Function("esc", tramo("function htmlPropuesta", "window.abrirEvidenciasV10 =") + "return htmlPropuesta;")(esc);
-const propuesta = htmlPropuesta("a", { a: { puntaje: 3, motivo: "nombra una medición <b>" } }, 4);
-for (const texto of ["Puntaje propuesto: <strong>3</strong> de 4", 'data-security-action="usar-puntaje"', "Usar 3", "&lt;b&gt;"]) assert.ok(propuesta.includes(texto), texto);
-assert.ok(htmlPropuesta("b", {}, 4).includes("no propone puntaje"));
-assert.ok(fs.readFileSync("static/js/security_actions.js", "utf8").includes("case 'usar-puntaje':"));
 console.log("pasajes, ponderados y criterios: ok");

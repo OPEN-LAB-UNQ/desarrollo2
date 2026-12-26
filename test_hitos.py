@@ -181,7 +181,7 @@ class IntegracionTests(unittest.TestCase):
         docente = (ROOT / "templates" / "docente.html").read_text(encoding="utf-8")
         self.assertIn('id="diseno-hitos"', docente)
         js = (ROOT / "static" / "js" / "docente_core.js").read_text(encoding="utf-8")
-        self.assertEqual(js.count('"singularidad","hitos","sugerir_puntaje"]'), 2)
+        self.assertEqual(js.count('"singularidad","hitos"]'), 2)
 
     def test_los_hitos_no_van_a_la_ia(self):
         fuente = (ROOT / "app.py").read_text(encoding="utf-8")

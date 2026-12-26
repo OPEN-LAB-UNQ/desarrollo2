@@ -40,7 +40,6 @@ De fábrica, nada asiste la evaluación y la voz está apagada.
 | --- | --- |
 | Análisis de la entrega | `ANALISIS_ENTREGA_IA=1` |
 | Análisis por estudiante y juicio docente | `ANALISIS_POR_ESTUDIANTE=1` |
-| Puntaje sugerido | `ANALISIS_POR_ESTUDIANTE=1` y `PUNTAJE_SUGERIDO=1` |
 | Voz | `VOZ_ACTIVA=1` |
 
 La administración también puede encenderlas desde la aplicación. Asistir la evaluación puede ser de **alto riesgo** según el Reglamento (UE) 2024/1689 (anexo III, punto 3): quien las enciende asume las obligaciones que correspondan.

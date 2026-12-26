@@ -207,13 +207,6 @@ class SinCalificarTests(unittest.TestCase):
         A._sin_preguntas_repetidas(data, "¿Qué datos usás?")
         self.assertEqual([v["comprobar"] for v in data["criterios"].values()], ["", "", "", "¿Cómo llega al equilibrio?"])
 
-    def test_si_falta_algo_no_se_propone_el_maximo(self):
-        data = {"propuestas": {"a": {"puntaje": 4, "aparece": "Compara opciones.", "falta": "Los datos comparados."},
-                               "b": {"puntaje": 4, "aparece": "Calcula claramente el flujo.", "falta": "Nada."}}}
-        salida = A._normalizar_puntajes(data, {"a": ["«x»"], "b": ["«y»"]}, 4)
-        self.assertEqual((salida["a"]["puntaje"], salida["b"]["puntaje"]), (3, 4))
-        self.assertEqual(salida["b"]["motivo"], "Aparece: Calcula el flujo.")
-
     def test_la_rubrica_del_editor_se_lee_con_sus_pesos(self):
         c = criterios_desde_rubrica("- Diagnóstico (peso 50): qué pasa\n- Flujos - caja (peso 30): cuánto falta\n- Decisión (peso 20): qué elige")
         self.assertEqual([(x["nombre"], x["peso"]) for x in c], [("Diagnóstico", 50), ("Flujos - caja", 30), ("Decisión", 20)])
