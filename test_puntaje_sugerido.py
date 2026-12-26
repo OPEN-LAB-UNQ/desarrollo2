@@ -36,6 +36,11 @@ def respuesta(contenido):
 
 
 class PuntajeSugeridoTests(unittest.TestCase):
+    def setUp(self):
+        modulo = patch.dict(os.environ, {"PUNTAJE_SUGERIDO": "1"})
+        modulo.start()
+        self.addCleanup(modulo.stop)
+
     @classmethod
     def setUpClass(cls):
         db_backend.DATABASE_URL, db.DB_PATH = "", _SQLITE

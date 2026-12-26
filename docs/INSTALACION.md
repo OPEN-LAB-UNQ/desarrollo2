@@ -284,3 +284,7 @@ Para desactivar una plataforma: `lti_admin.py desactivar --plataforma 1`.
 | El panel docente dice que no hay actividades asignadas | Crear una con `crear_actividad.py` o asignarla con `asignar_docente.py` |
 | La IA no responde | Revisar `OPENAI_API_KEY`, el modelo y la salida a internet del servidor |
 | El chat no se actualiza solo | El servidor web no está pasando las cabeceras `Upgrade` y `Connection` |
+
+## Voz y puntaje sugerido
+
+La voz (`VOZ_ACTIVA=1`) y el puntaje sugerido (`PUNTAJE_SUGERIDO=1`) son opcionales y vienen apagados. El audio de la voz se envía al proveedor de IA configurado, que tiene que cumplir las normas del país de la institución, o ser una IA local.

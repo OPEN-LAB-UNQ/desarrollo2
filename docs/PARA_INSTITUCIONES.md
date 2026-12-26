@@ -28,6 +28,10 @@ Se guardan en el servidor de la institución. OPEN LAB no los recibe.
 
 Lo necesario para cada función se envía al servicio de IA que la institución configure. Con un proveedor externo, los datos salen hacia él y hay que revisar el contrato. Con un modelo propio (`OPENAI_BASE_URL`, ver la [guía de instalación](INSTALACION.md)), los textos no van a un proveedor externo. Antes del envío se retiran correos y algunos identificadores: es seudonimización, no anonimización.
 
+## Dónde se procesa la IA
+
+La institución elige un proveedor que cumpla las normas de su país, o usa una IA local (`OPENAI_BASE_URL`). El aviso de privacidad muestra a qué servidor se envían los textos cuando se configura uno propio. La aplicación no puede comprobar dónde está alojado: lo verifica la institución.
+
 ## Funciones que aumentan el riesgo
 
 De fábrica, nada asiste la evaluación y la voz está apagada.
@@ -49,12 +53,13 @@ El estudiante sabe que conversa con una IA, que en algunas actividades el docent
 ## Conservación y derechos
 
 - Las conversaciones se conservan hasta doce meses después del cierre de la cursada (se cambia con `CONSERVACION_MESES`). La depuración requiere cierre documentado y confirmación: no es automática.
+- Queda registro de quién consulta el recorrido individual de cada estudiante (sin el contenido); la administración lo descarga desde el panel. El debate grupal no se registra.
 - El docente con permiso puede borrar los registros de un estudiante en una actividad.
 - La administración puede descargar desde el panel los datos de un estudiante, para revisarlos y entregarlos. El estudiante no los descarga por sí mismo. Ver [procedimiento de derechos](../ops/PROCEDIMIENTO_DERECHOS.md).
 
 ## Lo que todavía no tiene
 
-No registra quién consultó el diálogo de cada estudiante. No tuvo una evaluación de conformidad ni una revisión jurídica para la Unión Europea.
+No tuvo una evaluación de conformidad ni una revisión jurídica para la Unión Europea.
 
 ## Qué le toca a la institución
 

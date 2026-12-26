@@ -20,7 +20,7 @@ import math
 import redis as redis_lib
 from collections import defaultdict, Counter
 
-from flask import Flask, render_template, request, jsonify, Response, session, redirect, url_for, send_from_directory
+from flask import Flask, render_template, request, jsonify, Response, session, redirect, url_for, send_from_directory, g
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_socketio import SocketIO, join_room
@@ -620,6 +620,7 @@ def exigir_actividad(accion, alumno_id=None, session_id=None):
         caso_id, session_id = _docente_contexto_from_request(alumno_id)
     if not session_id or not docente_autorizado(session_id, accion):
         raise _SinPermiso()
+    g.actividad_consultada = session_id  # para el registro de accesos
     return caso_id, session_id
 
 
@@ -1987,6 +1988,7 @@ def api_charla_asignada():
     target_caso_id = int(trabajo_asignado["caso_id"])
     target_session_id = int(trabajo_asignado["session_id"])
     hist_ia, hist_doc = get_historial(asignado, caso_id=target_caso_id, session_id=target_session_id)
+    registro_accesos.anotar_sin_fallar(DBConn, session.get("username"), asignado, target_session_id, registro_accesos.PARES)
     hist_ia = docente_como_ia.marcar_para_estudiante(hist_ia, docente_como_ia.config(DBConn, target_session_id)["revelado"])
     entrega = get_entrega_final(asignado, caso_id=target_caso_id, session_id=target_session_id)
 
@@ -3042,7 +3044,11 @@ _VEREDICTO = re.compile(r"\b(?:aprob|desaprob|reprob)\w*", re.I)
 
 
 def _puntaje_sugerido_activo(session_id):
-    """Cada actividad decide si su equipo docente puede pedirle puntajes a la IA. Apagado por defecto."""
+    """Cada actividad decide si su equipo docente puede pedirle puntajes a la IA. Apagado por defecto, y solo
+    si la instalación tiene encendido el módulo."""
+    from modulos import activo as modulo_activo
+    if not modulo_activo("puntaje_sugerido"):
+        return False
     return bool((get_configuracion_pedagogica_sesion(session_id).get("diseno_actividad") or {}).get("sugerir_puntaje"))
 
 
@@ -4867,6 +4873,16 @@ lti.register(app, DBConn, limiter, {
 from privacy import ensure_schema as ensure_privacy_schema, register_privacy, check_ack_form, record_ack
 ensure_privacy_schema(DBConn)
 register_privacy(app, DBConn)
+import registro_accesos
+
+
+@app.context_processor
+def puntaje_en_plantillas():
+    from modulos import activo as modulo_activo
+    return {"puntaje_sugerido_disponible": modulo_activo("puntaje_sugerido")}
+
+
+registro_accesos.register(app, DBConn, rol_requerido=rol_requerido, es_administrador=es_docente_administrador)
 import privacy_export
 privacy_export.register(app, DBConn, rol_requerido=rol_requerido, es_administrador=es_docente_administrador,
                         log_evento=log_evento)

@@ -17,6 +17,7 @@ SUBJECT_TABLES = {
     'eventos_pedagogicos': ('actor',), 'cleanup_coevaluaciones_duplicadas': ('alumno_id',),
     'juicio_docente_dialogos': ('alumno_id',), 'hitos_dialogo': ('alumno_id',),
     'hitos_aprendizaje': ('alumno_id',), 'lista_evidencias': ('alumno_id',), 'apoyo_ia_correccion': ('alumno_id',),
+    'accesos_dialogos': ('alumno_id',),
 }
 FORBIDDEN = {'password_hash', 'token_hash', 'password_version', 'auth_token', 'codigo',
              'codigo_acceso', 'api_key', 'smtp_password', 'secret', 'secret_key'}
@@ -72,6 +73,7 @@ def collect(conn, email):
 def register(app, db, *, rol_requerido, es_administrador, log_evento):
     """Descarga desde el panel, solo para la administración. Es un borrador: se revisa antes de entregarlo."""
     from flask import Response, request, session
+    import registro_accesos
 
     @app.context_processor
     def exportacion_en_plantillas():
@@ -87,6 +89,7 @@ def register(app, db, *, rol_requerido, es_administrador, log_evento):
                 datos = collect(conn, request.form.get('email', ''))
         except ValueError as e:
             return str(e), 400
+        registro_accesos.anotar_sin_fallar(db, session.get('username'), datos['subject_identifier'], None, registro_accesos.EXPORTACION)
         log_evento('exportacion_datos', str(session.get('username') or ''),
                    'Exportó los datos de una persona para responder un pedido.')
         nombre = 'datos-estudiante-' + datetime.now(timezone.utc).strftime('%Y%m%d-%H%M') + '.json'

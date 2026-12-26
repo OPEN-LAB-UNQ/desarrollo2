@@ -154,6 +154,10 @@ def apply_plan(conn, activity, expected_hash, operator, backup_reference, now=No
         raise ValueError('Plan no vigente o no habilitado; revisá el informe nuevamente')
     for table in TRANSIENT:
         conn.execute('DELETE FROM ' + table + ' WHERE session_id=?', (activity,))
+    # El registro de accesos sigue el mismo plazo; no cuenta como actividad posterior al cierre.
+    tablas = {r['name'] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    if 'accesos_dialogos' in tablas:
+        conn.execute('DELETE FROM accesos_dialogos WHERE session_id=?', (activity,))
     conn.execute("UPDATE evidencias_aprendizaje SET produccion_inicial=NULL, produccion_inicial_t=NULL WHERE session_id=? AND COALESCE(produccion_inicial,'')<>''", (activity,))
     conn.execute('''INSERT INTO privacy_purge_audit
         (session_id,purged_at,plan_sha256,counts_json,operator,backup_reference) VALUES(?,?,?,?,?,?)''',

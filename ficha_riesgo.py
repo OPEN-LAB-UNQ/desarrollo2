@@ -3,6 +3,7 @@
 Sigue la estructura del formulario de autoevaluación de la Resolución (CS) 640/26 de la UNQ (Anexo IV).
 No tilda cumplimientos: eso lo declara quien firma.
 """
+import os
 from datetime import date
 from urllib.parse import urlparse
 
@@ -40,7 +41,7 @@ def register(app, *, rol_requerido, exigir_actividad, actividad_actual, get_caso
         caso_id, session_id = exigir_actividad("ver", session_id=request.args.get("session_id") or actividad_actual())
         clave = proveedor_de(session_id)
         config = proveedores[clave]
-        base = config.get("base_url")
+        base = config.get("base_url") or os.getenv("OPENAI_BASE_URL", "").strip()
         proveedor = {"nombre": config["label"], "modelo": config["model"],
                      "destino": urlparse(base).hostname if base else "api.openai.com (servidores del proveedor)"}
         return render_template("ficha_riesgo.html", caso=get_caso(caso_id) or {}, hoy=date.today().strftime("%d/%m/%Y"),

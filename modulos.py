@@ -2,7 +2,7 @@
 
 El .env fija cómo vienen de fábrica. Lo que decida la administración se guarda en la base, con constancia de
 quién y cuándo, y manda sobre el .env. Encender un módulo de posible alto riesgo exige una confirmación.
-En la edición formativa (EDICION=formativa) los de posible alto riesgo vienen apagados y la voz no está disponible.
+Los módulos de posible alto riesgo y la voz vienen apagados.
 """
 import logging
 import os
@@ -13,12 +13,8 @@ logger = logging.getLogger(__name__)
 
 APAGADO = "Esta instalación tiene apagado este módulo."
 CONFIRMACION = ("Confirmo que la institución analizó este uso y asume las obligaciones que correspondan antes de usarlo "
-                "con estudiantes (en la Unión Europea, el Reglamento de IA y el de protección de datos).")
+                "con estudiantes (las normas de protección de datos y de IA de su país).")
 _db = None
-
-
-def formativa():
-    return os.getenv("EDICION", "").strip().lower() == "formativa"
 
 
 def _llave(variable, fabrica):
@@ -38,6 +34,10 @@ CATALOGO = (
      "que_hace": "Al entregar, la IA compara el texto con el diálogo previo y le muestra al docente conceptos y evidencias. La entrega se guarda con o sin este análisis.",
      "datos": "Envía al proveedor de IA el diálogo y la entrega.",
      "fabrica": lambda: _llave("ANALISIS_ENTREGA_IA", False)},
+    {"clave": "puntaje_sugerido", "nombre": "Sistematización del proceso de evaluación", "riesgo": "alto",
+     "que_hace": "En las actividades donde el docente lo habilita, la IA propone un puntaje por criterio con pasajes verificados del recorrido. No pone la nota: el docente decide, y el estudiante lo sabe.",
+     "datos": "Envía al proveedor de IA el diálogo y la entrega del estudiante evaluado.",
+     "fabrica": lambda: _llave("PUNTAJE_SUGERIDO", False)},
     {"clave": "docente_como_ia", "nombre": "Docente respondiendo como IA", "riesgo": "medio",
      "que_hace": "El docente puede responder en lugar de la IA en las actividades donde lo active. El estudiante ve que puede ocurrir, pero no cuándo, hasta que se revela.",
      "datos": "No envía datos a la IA.",
@@ -66,8 +66,6 @@ class ModuloError(ValueError):
 
 def bloqueo(clave):
     """Motivo por el que el módulo no se puede encender en esta instalación, o cadena vacía."""
-    if clave == "voz" and formativa():
-        return "No disponible en la edición formativa."
     return ""
 
 

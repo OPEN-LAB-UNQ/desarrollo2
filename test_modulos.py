@@ -82,17 +82,13 @@ class ModulosTests(unittest.TestCase):
     def guardar(self, cliente, clave, activo, confirmo=None):
         return cliente.post(f"/api/admin/modulos/{clave}", json={"activo": activo, "confirmo": confirmo})
 
-    def test_estado_de_fabrica_en_cada_edicion(self):
-        self.assertEqual(modulos.estados(), {"analisis_estudiante": False, "analisis_entrega": False, "docente_como_ia": True,
+    def test_estado_de_fabrica(self):
+        self.assertEqual(modulos.estados(), {"analisis_estudiante": False, "analisis_entrega": False, "puntaje_sugerido": False,
+                                             "docente_como_ia": True,
                                              "debate_grupal_ia": True, "coevaluacion_ia": True, "voz": False})
         os.environ.update(ANALISIS_POR_ESTUDIANTE="1", VOZ_ACTIVA="1")
         self.assertTrue(modulos.activo("analisis_estudiante"))
         self.assertTrue(modulos.activo("voz"))
-        os.environ["EDICION"] = "formativa"
-        os.environ.pop("ANALISIS_POR_ESTUDIANTE")
-        self.assertFalse(modulos.activo("analisis_entrega"))
-        self.assertFalse(modulos.activo("analisis_estudiante"))
-        self.assertFalse(modulos.activo("voz"))
         os.environ["ANALISIS_ENTREGA_IA"] = "1"
         self.assertTrue(modulos.activo("analisis_entrega"))
 
@@ -103,7 +99,7 @@ class ModulosTests(unittest.TestCase):
         self.assertTrue(modulos.activo("debate_grupal_ia"))
         vista = self.cliente("docente@x.edu").get("/api/docente/modulos").get_json()
         self.assertFalse(vista["puede_editar"])
-        self.assertEqual(len(vista["modulos"]), 6)
+        self.assertEqual(len(vista["modulos"]), 7)
         self.assertTrue(self.cliente("admin@x.edu").get("/api/docente/modulos").get_json()["puede_editar"])
         self.assertEqual(self.cliente("alumno@x.edu").get("/api/docente/modulos").status_code, 403)
 
@@ -130,8 +126,6 @@ class ModulosTests(unittest.TestCase):
         self.assertEqual(self.guardar(admin, "otro", True).status_code, 404)
         self.assertEqual(self.guardar(admin, "voz", "si").status_code, 400)
         self.assertEqual(admin.post("/api/admin/modulos/voz", data="activo=1").status_code, 400)
-        os.environ["EDICION"] = "formativa"
-        self.assertEqual(self.guardar(admin, "voz", True).status_code, 409)
 
     def test_apagar_corta_la_funcion_sin_reiniciar(self):
         admin = self.cliente("admin@x.edu")

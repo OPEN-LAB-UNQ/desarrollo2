@@ -72,6 +72,7 @@ class SinCalidadGeneralTests(unittest.TestCase):
             "get_entrega_final": db.get_entrega_final,
             "get_historial": lambda *a, **k: ([], []),
             "docente_como_ia": __import__("docente_como_ia"),
+            "registro_accesos": __import__("unittest.mock").mock.MagicMock(),
             "trabajo_coevaluado": lambda *_: {"caso_id": self.caso, "session_id": self.sid,
                                                       "caso_titulo": "Caso calidad", "session_titulo": "Actividad calidad"},
         }
