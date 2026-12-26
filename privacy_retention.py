@@ -6,6 +6,7 @@ una copia automática reciente y confirmación explícita del operador.
 import calendar
 import hashlib
 import json
+import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -24,9 +25,19 @@ def parse_time(value):
     return stamp.astimezone(timezone.utc)
 
 
-def after_one_year(stamp):
-    year = stamp.year + 1
-    return stamp.replace(year=year, day=min(stamp.day, calendar.monthrange(year, stamp.month)[1]))
+def meses_conservacion():
+    """Plazo desde el cierre. Lo fija cada institución con CONSERVACION_MESES; si falta o no es válido, 12."""
+    try:
+        meses = int(os.getenv('CONSERVACION_MESES', '').strip() or 12)
+    except ValueError:
+        return 12
+    return meses if 1 <= meses <= 120 else 12
+
+
+def due_date(stamp):
+    total = stamp.month - 1 + meses_conservacion()
+    year, month = stamp.year + total // 12, total % 12 + 1
+    return stamp.replace(year=year, month=month, day=min(stamp.day, calendar.monthrange(year, month)[1]))
 
 
 def ensure_schema(db):
@@ -53,7 +64,7 @@ def register_close(conn, activity, closed_at, reason, operator, hold_reason='', 
         ON CONFLICT(session_id) DO UPDATE SET closed_at=excluded.closed_at,due_at=excluded.due_at,
         reason=excluded.reason,operator=excluded.operator,hold_reason=excluded.hold_reason,
         updated_at=excluded.updated_at''',
-        (activity, closed.isoformat(), after_one_year(closed).isoformat(), reason.strip(),
+        (activity, closed.isoformat(), due_date(closed).isoformat(), reason.strip(),
          operator.strip(), hold_reason.strip(), now.isoformat()))
 
 

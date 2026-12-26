@@ -48,9 +48,9 @@ El estudiante sabe que conversa con una IA, que en algunas actividades el docent
 
 ## Conservación y derechos
 
-- Las conversaciones se conservan hasta doce meses después del cierre de la cursada. La depuración requiere cierre documentado y confirmación: no es automática.
+- Las conversaciones se conservan hasta doce meses después del cierre de la cursada (se cambia con `CONSERVACION_MESES`). La depuración requiere cierre documentado y confirmación: no es automática.
 - El docente con permiso puede borrar los registros de un estudiante en una actividad.
-- Los pedidos de acceso se preparan desde el servidor; no hay un botón de exportación para el estudiante. Ver [procedimiento de derechos](../ops/PROCEDIMIENTO_DERECHOS.md).
+- La administración puede descargar desde el panel los datos de un estudiante, para revisarlos y entregarlos. El estudiante no los descarga por sí mismo. Ver [procedimiento de derechos](../ops/PROCEDIMIENTO_DERECHOS.md).
 
 ## Lo que todavía no tiene
 

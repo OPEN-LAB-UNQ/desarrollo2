@@ -4867,6 +4867,9 @@ lti.register(app, DBConn, limiter, {
 from privacy import ensure_schema as ensure_privacy_schema, register_privacy, check_ack_form, record_ack
 ensure_privacy_schema(DBConn)
 register_privacy(app, DBConn)
+import privacy_export
+privacy_export.register(app, DBConn, rol_requerido=rol_requerido, es_administrador=es_docente_administrador,
+                        log_evento=log_evento)
 modulos.register(app, DBConn, rol_requerido=rol_requerido, es_administrador=es_docente_administrador, ahora=ahora_modulos,
                  al_cambiar=lambda: ensure_privacy_schema(DBConn), log_evento=log_evento)
 

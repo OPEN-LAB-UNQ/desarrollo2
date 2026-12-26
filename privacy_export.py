@@ -69,6 +69,32 @@ def collect(conn, email):
     return result
 
 
+def register(app, db, *, rol_requerido, es_administrador, log_evento):
+    """Descarga desde el panel, solo para la administración. Es un borrador: se revisa antes de entregarlo."""
+    from flask import Response, request, session
+
+    @app.context_processor
+    def exportacion_en_plantillas():
+        return {'puede_exportar_datos': es_administrador}
+
+    # POST: el correo de la persona no queda en la dirección ni en los registros del servidor web.
+    @app.route('/docente/exportar_estudiante', methods=['POST'])
+    def exportar_estudiante():
+        if not rol_requerido('docente') or not es_administrador():
+            return 'Solo la administración puede exportar datos.', 403
+        try:
+            with db() as conn:
+                datos = collect(conn, request.form.get('email', ''))
+        except ValueError as e:
+            return str(e), 400
+        log_evento('exportacion_datos', str(session.get('username') or ''),
+                   'Exportó los datos de una persona para responder un pedido.')
+        nombre = 'datos-estudiante-' + datetime.now(timezone.utc).strftime('%Y%m%d-%H%M') + '.json'
+        return Response(json.dumps(datos, ensure_ascii=False, indent=2, default=str), mimetype='application/json',
+                        headers={'Content-Disposition': 'attachment; filename="' + nombre + '"',
+                                 'Cache-Control': 'no-store, private'})
+
+
 def save_review_bundle(folder, result, operator):
     folder = Path(folder)
     if not operator.strip():

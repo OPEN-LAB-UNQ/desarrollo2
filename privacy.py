@@ -7,6 +7,7 @@ from pathlib import Path
 from flask import abort, redirect, render_template, request, session, url_for
 from markupsafe import escape
 import modulos
+from privacy_retention import meses_conservacion
 
 NOTICE_VERSION = '2026-12-26.1'
 NOTICE_PATH = Path(__file__).parent / 'templates' / 'privacidad.html'
@@ -119,7 +120,7 @@ def register_privacy(app, db):
         if request.endpoint in ('login', 'privacidad', 'privacy_acknowledge', 'request_email_access') and 'privacy_csrf' not in session:
             session['privacy_csrf'] = secrets.token_urlsafe(32)
         version = version_actual()
-        return {'inst': institucion(), 'privacy_version': version, 'privacy_csrf': session.get('privacy_csrf', ''),
+        return {'inst': institucion(), 'conservacion_meses': meses_conservacion(), 'privacy_version': version, 'privacy_csrf': session.get('privacy_csrf', ''),
                 'privacy_read_pending': bool(session.get('username'))
                     and session.get('privacy_version') != version}
 

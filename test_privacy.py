@@ -162,7 +162,7 @@ class RetentionTests(unittest.TestCase):
         self.assertEqual(retention.plan(self.conn,1,self.now)['blockers'],['sin_cierre_documentado'])
 
     def test_calendar_year_handles_leap_day(self):
-        self.assertEqual(retention.after_one_year(retention.parse_time('2024-02-29T12:00:00Z')).date().isoformat(),'2025-02-28')
+        self.assertEqual(retention.due_date(retention.parse_time('2024-02-29T12:00:00Z')).date().isoformat(),'2025-02-28')
 
     def test_hold_prevents_deletion(self):
         self.register(hold_reason='revisión de nota')

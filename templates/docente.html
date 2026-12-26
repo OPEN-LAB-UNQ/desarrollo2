@@ -524,6 +524,18 @@
             <p><a href="{{ url_for('ficha_riesgo') }}" target="_blank" rel="noopener">📄 Ficha de autoevaluación de riesgo de la actividad abierta</a><br>
             <small class="text-muted">Borrador para presentar ante un comité de ética, completado con la configuración actual.</small></p>
         </div>
+{% if puede_exportar_datos() %}        <h2 class="section-title">🗂️ Datos de un estudiante</h2>
+        <div class="box">
+            <p style="margin-top:0;">Para responder un pedido de acceso. Descarga lo que la aplicación guarda bajo ese correo.</p>
+            <form method="post" action="{{ url_for('exportar_estudiante') }}">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <label for="exportar-email">Correo del estudiante</label>
+                <input type="email" id="exportar-email" name="email" required autocomplete="off">
+                <button type="submit">Descargar sus datos</button>
+            </form>
+            <small class="text-muted">Es un borrador: revisalo antes de entregarlo, porque puede incluir datos de otras personas (por ejemplo, de la revisión entre pares).</small>
+        </div>
+{% endif %}
         <h2 class="section-title">📚 Banco de Casos</h2>
         {% if request.args.get('aviso') == 'caso_no_aplicado' %}
         <p class="alert info" role="status">La actividad abierta no cambió de caso porque ya tiene estudiantes o no podés administrarla. El caso está en el banco de casos.</p>
