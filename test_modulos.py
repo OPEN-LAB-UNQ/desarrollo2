@@ -83,7 +83,7 @@ class ModulosTests(unittest.TestCase):
         return cliente.post(f"/api/admin/modulos/{clave}", json={"activo": activo, "confirmo": confirmo})
 
     def test_estado_de_fabrica_en_cada_edicion(self):
-        self.assertEqual(modulos.estados(), {"analisis_estudiante": False, "analisis_entrega": True, "docente_como_ia": True,
+        self.assertEqual(modulos.estados(), {"analisis_estudiante": False, "analisis_entrega": False, "docente_como_ia": True,
                                              "debate_grupal_ia": True, "coevaluacion_ia": True, "voz": False})
         os.environ.update(ANALISIS_POR_ESTUDIANTE="1", VOZ_ACTIVA="1")
         self.assertTrue(modulos.activo("analisis_estudiante"))

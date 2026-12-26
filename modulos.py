@@ -37,7 +37,7 @@ CATALOGO = (
     {"clave": "analisis_entrega", "nombre": "Análisis de la entrega", "riesgo": "alto",
      "que_hace": "Al entregar, la IA compara el texto con el diálogo previo y le muestra al docente conceptos y evidencias. La entrega se guarda con o sin este análisis.",
      "datos": "Envía al proveedor de IA el diálogo y la entrega.",
-     "fabrica": lambda: _llave("ANALISIS_ENTREGA_IA", not formativa())},
+     "fabrica": lambda: _llave("ANALISIS_ENTREGA_IA", False)},
     {"clave": "docente_como_ia", "nombre": "Docente respondiendo como IA", "riesgo": "medio",
      "que_hace": "El docente puede responder en lugar de la IA en las actividades donde lo active. El estudiante ve que puede ocurrir, pero no cuándo, hasta que se revela.",
      "datos": "No envía datos a la IA.",

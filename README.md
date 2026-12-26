@@ -17,7 +17,7 @@ El estudiante trabaja sobre un caso y conversa con una IA orientada a preguntar 
 
 **Módulos optativos**, que cada docente activa según su actividad: punto de partida sin IA, hitos del diálogo, declaración de autoría, reflexión metacognitiva, coevaluación entre pares, debate grupal, bibliografía de la actividad, actores del caso representados por la IA, «docente como IA» y Rebuild (reconstrucción del razonamiento). Los módulos «docente como IA» y Rebuild fueron ideados por Maximiliano Pérez.
 
-**Funciones que decide quien instala** (una variable de entorno fija cómo vienen y la administración puede encenderlas o apagarlas): el análisis por estudiante con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) y la voz (dictado y lectura) vienen **apagados**.
+**Funciones que decide quien instala** (una variable de entorno fija cómo vienen y la administración puede encenderlas o apagarlas): de fábrica, nada asiste la evaluación. El análisis de la entrega, el análisis por estudiante con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) y la voz (dictado y lectura) vienen **apagados**.
 
 **Transparencia:** cuando la corrección se apoyó en la IA, el estudiante lo lee junto a la devolución. Además, la aplicación arma un borrador de autoevaluación de riesgo para presentar ante un comité de ética.
 

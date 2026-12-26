@@ -3,11 +3,12 @@ import copy
 import hashlib
 import json
 import logging
+import os
 import sqlite3
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from flask import Flask, request, session, jsonify, Response
 from ai_privacy import minimize_text, private_completion, educational_history, public_event, json_de_respuesta, ProveedorIAError
 from ia_grupal import analizar_chat_grupal
@@ -180,6 +181,7 @@ class RouteTests(unittest.TestCase):
             self.assertNotIn('puntaje',r.get_data(as_text=True))
         guardar.assert_not_called()
 
+    @patch.dict(os.environ, {"ANALISIS_ENTREGA_IA": "1"})  # de fábrica viene apagado
     def test_submission_keeps_original_but_sends_minimized(self):
         with self.http.session_transaction() as s:s.update(rol='alumno',username='alumna@example.org')
         response=self.http.post('/api/alumno/entregar',json={'texto':'Entrega con alumna@example.org'})
@@ -187,6 +189,7 @@ class RouteTests(unittest.TestCase):
         self.assertNotIn('SECRETO',self.sent_text());self.assertNotIn('alumna@example.org',self.sent_text())
         self.assertEqual(self.save.call_args.args[:2],('alumna@example.org','Entrega con alumna@example.org'))
 
+    @patch.dict(os.environ, {"ANALISIS_ENTREGA_IA": "1"})  # de fábrica viene apagado
     def test_submission_is_saved_when_ai_fails(self):
         with self.http.session_transaction() as s:s.update(rol='alumno',username='alumna@example.org')
         self.client.chat.completions.create.side_effect=RuntimeError('proveedor caído')

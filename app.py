@@ -1663,7 +1663,7 @@ def api_entregar():
     # La entrega del estudiante no depende de la IA: si el análisis falla, se guarda sin él.
     analisis = {}
     aviso_ia = ""
-    # Llave ANALISIS_ENTREGA_IA=0: la entrega se guarda sin enviar nada a la IA (encendida por defecto).
+    # Apagado por defecto (ANALISIS_ENTREGA_IA=1 lo enciende): sin él, la entrega se guarda sin enviar nada a la IA.
     from modulos import activo as modulo_activo
     analisis_entrega_activo = modulo_activo("analisis_entrega")
     try:
