@@ -21,7 +21,7 @@ VISTAS = {
     'api_docente_validacion': PANEL, 'api_eventos': PANEL, 'api_docente_ficha_estado': PANEL,
     'api_obtener_evaluacion_coevaluacion_docente': PANEL, 'api_obtener_evaluacion_docente': PANEL,
     'api_analizar_alumno': IA, 'api_sugerir_devolucion_docente': IA, 'api_sugerir_evaluacion_integral': IA,
-    'api_juicio_docente_historial': JUICIO, 'api_juicio_docente_preguntar': JUICIO,
+    'api_sugerir_puntajes': IA, 'api_juicio_docente_historial': JUICIO, 'api_juicio_docente_preguntar': JUICIO,
     'api_lista_curso': LISTA,
 }
 VENTANA = timedelta(minutes=10)

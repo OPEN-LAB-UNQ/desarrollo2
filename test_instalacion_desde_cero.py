@@ -38,6 +38,10 @@ class InstalacionDesdeCero(unittest.TestCase):
         for texto in caso:
             self.assertGreater(len(texto), 15)
 
+    def test_sistematizacion_avisa_si_falta_el_modulo(self):
+        html = leer("templates", "docente.html")
+        self.assertIn("{% if not analisis_estudiante_activo %} disabled{% endif %}", html)
+        self.assertIn("requiere el módulo «Análisis por estudiante»", html)
 
 
 if __name__ == "__main__":

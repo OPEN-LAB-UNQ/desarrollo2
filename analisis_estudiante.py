@@ -1,7 +1,7 @@
 """Llave de instalación para el análisis de la IA sobre cada estudiante.
 
 Apagada por defecto. Con ANALISIS_POR_ESTUDIANTE=1 en el entorno, el docente puede pedirle a la IA que analice el recorrido de una persona
-(análisis del historial, sugerencia de evaluación, borrador de devolución, diálogo de juicio docente y
+(análisis del historial, sugerencia de evaluación y de puntaje, borrador de devolución, diálogo de juicio docente y
 evidencias de la lista del curso).
 
 Por qué: esas funciones podrían considerarse de alto riesgo bajo el Reglamento (UE) 2024/1689 (anexo III, punto 3, y posible elaboración
@@ -17,6 +17,7 @@ RUTAS = (
     "/api/docente/analizar/",
     "/api/docente/sugerir_evaluacion_integral/",
     "/api/docente/sugerir_devolucion/",
+    "/api/docente/sugerir_puntajes/",
     "/api/docente/juicio/",
     "/api/docente/lista_curso/preparar",
 )

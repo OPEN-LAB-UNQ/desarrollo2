@@ -58,7 +58,7 @@ Muestra una tarjeta por estudiante, primero quien escribió más recientemente. 
 
 Si la actividad usa el módulo optativo «docente como IA», podés responder en el lugar de la IA; el estudiante recibe el aviso de que eso puede ocurrir y después se le muestra qué respuestas fueron tuyas.
 
-El análisis del recorrido con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) aparece solo si quien instaló lo habilitó. Son sugerencias para revisar. Puede equivocarse, también al citar.
+El análisis del recorrido con IA (evidencias por criterio, borrador de devolución y juicio docente asistido) aparece solo si quien instaló lo habilitó. Son sugerencias para revisar. Si además activás el puntaje sugerido por la IA en **Estrategia pedagógica** (apagado por defecto), la IA propone un puntaje por criterio a partir de pasajes del registro; no completa nada, el estudiante recibe el aviso y la nota la ponés vos. Puede equivocarse, también al citar y al sumar.
 
 ### 5. Evaluar
 
@@ -66,7 +66,7 @@ El análisis del recorrido con IA (evidencias por criterio, borrador de devoluci
 
 En **Evaluación**, completá los criterios y la devolución. **Guardar borrador** la deja solo para vos; **Cerrar evaluación** la hace visible para el estudiante (y, si entró desde Moodle, envía la nota al libro de calificaciones). Una evaluación cerrada se puede reabrir.
 
-Si en esa corrección se usó la IA (análisis, pasajes, borrador o juicio docente), el estudiante lee debajo de la devolución una declaración que lo dice. Vos la ves antes de cerrar.
+Si en esa corrección se usó la IA (análisis, pasajes, puntajes propuestos, borrador o juicio docente), el estudiante lee debajo de la devolución una declaración que lo dice. Vos la ves antes de cerrar.
 
 ### 6. Trabajo en grupo (pestaña Aula y Pares)
 

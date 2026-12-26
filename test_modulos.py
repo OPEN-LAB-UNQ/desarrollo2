@@ -83,7 +83,8 @@ class ModulosTests(unittest.TestCase):
         return cliente.post(f"/api/admin/modulos/{clave}", json={"activo": activo, "confirmo": confirmo})
 
     def test_estado_de_fabrica(self):
-        self.assertEqual(modulos.estados(), {"analisis_estudiante": False, "analisis_entrega": False, "docente_como_ia": True,
+        self.assertEqual(modulos.estados(), {"analisis_estudiante": False, "analisis_entrega": False, "puntaje_sugerido": False,
+                                             "docente_como_ia": True,
                                              "debate_grupal_ia": True, "coevaluacion_ia": True, "voz": False})
         os.environ.update(ANALISIS_POR_ESTUDIANTE="1", VOZ_ACTIVA="1")
         self.assertTrue(modulos.activo("analisis_estudiante"))
@@ -98,7 +99,7 @@ class ModulosTests(unittest.TestCase):
         self.assertTrue(modulos.activo("debate_grupal_ia"))
         vista = self.cliente("docente@x.edu").get("/api/docente/modulos").get_json()
         self.assertFalse(vista["puede_editar"])
-        self.assertEqual(len(vista["modulos"]), 6)
+        self.assertEqual(len(vista["modulos"]), 7)
         self.assertTrue(self.cliente("admin@x.edu").get("/api/docente/modulos").get_json()["puede_editar"])
         self.assertEqual(self.cliente("alumno@x.edu").get("/api/docente/modulos").status_code, 403)
 

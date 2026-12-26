@@ -1092,7 +1092,7 @@ window.aplicarMecanismoSesionActiva = function(sesion) {
     if(el("criterios-aprendizaje")) el("criterios-aprendizaje").value = sesion.criterios_aprendizaje || "";
     let diseno = sesion.diseno_actividad || {};
     if(typeof diseno === "string") { try { diseno = JSON.parse(diseno); } catch(e) { diseno = {}; } }
-    ["contexto","decision","evidencia","alternativas","singularidad","hitos"].forEach(k => { if(el(`diseno-${k}`)) el(`diseno-${k}`).checked = !!diseno[k]; });
+    ["contexto","decision","evidencia","alternativas","singularidad","hitos","sugerir_puntaje"].forEach(k => { if(el(`diseno-${k}`)) el(`diseno-${k}`).checked = !!diseno[k]; });
     if(el("reglas-estudiante")) el("reglas-estudiante").value = diseno.reglas_estudiante || "";
     if(el("exportar-investigacion")) el("exportar-investigacion").href = `/docente/exportar_investigacion.csv?session_id=${encodeURIComponent(sesion.id)}`;
     actualizarAyudaMecanismoEDID();
@@ -1115,7 +1115,7 @@ window.guardarMecanismoEDID = async function() {
                 reglas_ia: el("reglas-ia")?.value || "",
                 criterios_aprendizaje: el("criterios-aprendizaje")?.value || "",
                 diseno_actividad: Object.assign(
-                    Object.fromEntries(["contexto","decision","evidencia","alternativas","singularidad","hitos"].map(k => [k, !!el(`diseno-${k}`)?.checked])),
+                    Object.fromEntries(["contexto","decision","evidencia","alternativas","singularidad","hitos","sugerir_puntaje"].map(k => [k, !!el(`diseno-${k}`)?.checked])),
                     {reglas_estudiante: (el("reglas-estudiante")?.value || "").trim()})
             })
         });
@@ -1506,11 +1506,50 @@ function marcarRegistroV10(hay) {
 function mostrarAccionesEvidencia(ver) {
     const acciones = el("evid-acciones");
     if(acciones) acciones.style.display = ver ? "flex" : "none";
+    const boton = el("btn-puntajes-ia");
+    if(boton) boton.style.display = ver && window.puntajeSugeridoActivo && [...(document.querySelectorAll?.(".eval-cuadro .evid-celda") || [])].some(td => td.innerHTML) ? "" : "none";
 }
 
 // Los textos de la ayuda dicen lo que la actividad tiene habilitado.
+function marcarPuntajeSugerido(activo) {
+    window.puntajeSugeridoActivo = !!activo;
+    const nota = el("eval-nota-ia"), ayuda = el("eval-ayuda-ia");
+    if(nota) nota.textContent = activo
+        ? "La IA señala pasajes y, si lo pedís, propone puntajes. La nota la decidís vos: revisá cada propuesta contra el registro."
+        : "La IA señala posibles evidencias; no califica. Interpretás los registros, orientás la devolución y fundamentás el juicio evaluativo.";
+    if(ayuda) ayuda.textContent = activo
+        ? "Busca, criterio por criterio, pasajes del registro y propone qué comprobar. En esta actividad también podés pedirle un puntaje por criterio; no se completa solo."
+        : "Busca, criterio por criterio, pasajes del registro y propone qué comprobar. No dice si están bien o mal.";
+}
 
+window.sugerirPuntajesV10 = async function() {
+    const datos = sugerenciaEvaluacionActualV8, aviso = el("eval-evidencias-estado"), boton = el("btn-puntajes-ia");
+    if (!datos || !window.alumnoActual) return;
+    const pedido = datos.pedido;
+    boton.disabled = true; aviso.textContent = "Pidiendo la propuesta de puntajes...";
+    try {
+        const res = await fetch(`/api/docente/sugerir_puntajes/${encodeURIComponent(window.alumnoActual)}${qsCasoAlumno()}`,
+            { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ sugerencia_id: datos.sugerencia_id }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "No se pudo obtener la propuesta.");
+        if (sugerenciaEvaluacionActualV8 !== datos || pedido !== window.alumnoActual + qsCasoAlumno()) return;
+        Object.assign(datos, { propuestas: data.propuestas || {}, tope: data.tope });
+        pintarCeldasEvidencia();
+        aviso.textContent = Object.keys(datos.propuestas).length
+            ? "Propuesta lista en el cuadro. Nada se completa solo: usá o cambiá cada puntaje."
+            : "La IA no propuso puntajes con este registro.";
+    } catch (e) { aviso.textContent = ""; alert("Error: " + e.message); }
+    finally { boton.disabled = false; }
+}
 
+window.usarPuntajeIA = function(cid) {
+    const propuesta = sugerenciaEvaluacionActualV8?.propuestas?.[cid];
+    const cuerpo = el(window.evaluacionRubricaV9 ? 'eval-rubrica' : 'eval-legacy');
+    const fila = [...(cuerpo?.querySelectorAll('tr') || [])].find(f => f.dataset.criterioFila === cid);
+    if (!propuesta || !fila) return;
+    fila.querySelector('input').value = propuesta.puntaje;
+    calcularTotalEvaluacionDocenteV2();
+}
 
 // Con evidencias pedidas, cada una va en la fila de su criterio. Devuelve false si los criterios no coinciden con el cuadro.
 function pintarCeldasEvidencia() {
@@ -1523,7 +1562,8 @@ function pintarCeldasEvidencia() {
     const filas = Object.fromEntries([...cuerpo.querySelectorAll('tr')].map(f => [f.dataset.criterioFila, f]));
     const { criterios } = ordenarEvidencias(datos);
     if(!criterios.length || !criterios.every(c => filas[c.id])) return false;
-    criterios.forEach(c => filas[c.id].querySelector('.evid-celda').innerHTML = cuerpoEvidencia(c, datos.origenes || {}));
+    criterios.forEach(c => filas[c.id].querySelector('.evid-celda').innerHTML = cuerpoEvidencia(c, datos.origenes || {})
+        + (datos.propuestas ? htmlPropuesta(c.id, datos.propuestas, datos.tope) : ""));
     return true;
 }
 
@@ -1593,6 +1633,7 @@ window.cargarEvaluacionDocenteV2 = async function() {
         cuerpo?.querySelectorAll?.('tr').forEach(f => { if(!data.existe || vacios.has(f.dataset.criterioFila)) f.querySelector('input').value = ""; });
         calcularTotalEvaluacionDocenteV2();
         marcarRegistroV10(data.hay_registro !== false);
+        marcarPuntajeSugerido(data.sugerir_puntaje);
         if (sugerenciaEvaluacionActualV8) mostrarAccionesEvidencia(true);
         pintarPreguntasJuicio([...(cuerpo?.querySelectorAll?.('tr th') || [])].map(t => t.firstChild?.textContent.trim()).filter(Boolean));
         if(el("btn-reabrir")) el("btn-reabrir").style.display = data.estado === "cerrada" ? "" : "none";
@@ -1721,6 +1762,14 @@ function htmlEvidencias(data, descripciones = {}, enCuadro = false) {
         + tarjetas);
 }
 
+// La propuesta de la IA va junto a sus pasajes y no completa nada: el docente toca «Usar» o escribe su puntaje.
+function htmlPropuesta(cid, propuestas, tope) {
+    const p = propuestas[cid];
+    if (!p) return `<p class="evid-propuesta text-muted">La IA no propone puntaje para este criterio.</p>`;
+    return `<div class="evid-propuesta"><span>Puntaje propuesto: <strong>${esc(p.puntaje)}</strong> de ${esc(tope)}</span> `
+        + `<button type="button" class="ghost" data-security-action="usar-puntaje" data-security-value="${esc(cid).replace(/"/g, "&quot;")}">Usar ${esc(p.puntaje)}</button>`
+        + `<small>${esc(p.motivo)}</small></div>`;
+}
 
 window.abrirEvidenciasV10 = function(abrir) {
     document.querySelectorAll("#sug-v8-contenido details").forEach(d => d.open = abrir);
