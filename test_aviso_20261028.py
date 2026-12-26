@@ -9,7 +9,8 @@ AVISO = (ROOT / "templates" / "privacidad.html").read_text(encoding="utf-8")
 class Aviso20261028Tests(unittest.TestCase):
     def test_contacto_institucional(self):
         self.assertNotIn("gmail.com", AVISO)
-        self.assertEqual(AVISO.count("maximiliano.perez@unq.edu.ar"), 4)
+        self.assertNotIn("maximiliano", AVISO)  # cada institución pone su contacto
+        self.assertEqual(AVISO.count("{{ inst.correo }}"), 4)
 
     def test_rol_por_cuenta(self):
         self.assertNotIn("seleccionar ese rol", AVISO)

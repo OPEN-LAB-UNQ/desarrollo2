@@ -31,6 +31,7 @@ No reemplaza al aula virtual: se usa junto con ella e incluye integración **LTI
 | Documento | Para qué |
 | --- | --- |
 | [Guía de usuario](docs/GUIA_DE_USO.md) | Recorrido del docente y del estudiante, con capturas |
+| [Información para instituciones](docs/PARA_INSTITUCIONES.md) | Datos que se guardan, riesgo, usos previstos y responsabilidades |
 | [Guía de instalación](docs/INSTALACION.md) | Servidor, PostgreSQL, variables de entorno, correo, primer docente y LTI 1.3 con Moodle |
 | [Cómo contribuir](CONTRIBUTING.md) | Informar fallas y proponer cambios |
 | [Código de conducta](CODE_OF_CONDUCT.md) | Pautas de participación |

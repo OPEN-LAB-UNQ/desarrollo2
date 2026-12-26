@@ -266,7 +266,7 @@ Para desactivar una plataforma: `lti_admin.py desactivar --plataforma 1`.
 
 ## 9. Antes de abrir a estudiantes
 
-1. Adaptar `templates/privacidad.html` (responsable, contacto, proveedores, plazos) y **subir la versión del aviso en `privacy.py`**; todas las personas vuelven a confirmar la lectura.
+1. Completar en `.env` los datos de su institución (`INSTITUCION_NOMBRE`, `INSTITUCION_DOMICILIO`, `PRIVACIDAD_CONTACTO_NOMBRE`, `PRIVACIDAD_CONTACTO_CORREO`) y revisar `templates/privacidad.html` según la normativa que corresponda. Si cambian el texto, actualizar `NOTICE_VERSION` en `privacy.py`. Ver [Información para instituciones](PARA_INSTITUCIONES.md).
 2. Revisar `templates/privacidad_sitio.html`, las páginas públicas y los textos que nombran a OPEN LAB.
 3. Reemplazar la imagen genérica `static/logo-unq-color-rgb-oficial.jpg` por el logo de su institución y ajustar su texto alternativo y enlace en las plantillas.
 4. Acordar el tratamiento de datos con el proveedor de IA y con el alojamiento.

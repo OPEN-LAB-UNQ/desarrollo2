@@ -1,5 +1,6 @@
 """Aviso versionado y constancia de lectura; no es consentimiento para difusión."""
 import hashlib
+import os
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
@@ -7,12 +8,29 @@ from flask import abort, redirect, render_template, request, session, url_for
 from markupsafe import escape
 import modulos
 
-NOTICE_VERSION = '2026-12-22.1'
+NOTICE_VERSION = '2026-12-26.1'
 NOTICE_PATH = Path(__file__).parent / 'templates' / 'privacidad.html'
 
 
 def utc_now():
     return datetime.now(timezone.utc).isoformat()
+
+
+# Datos de la institución que responde por el tratamiento. Los completa quien instala, en el .env.
+INSTITUCION = {
+    'nombre': ('INSTITUCION_NOMBRE', '[nombre de la institución]'),
+    'domicilio': ('INSTITUCION_DOMICILIO', '[domicilio]'),
+    'contacto': ('PRIVACIDAD_CONTACTO_NOMBRE', '[persona o área de contacto]'),
+    'correo': ('PRIVACIDAD_CONTACTO_CORREO', '[correo de contacto]'),
+}
+
+
+def institucion():
+    datos = {clave: os.getenv(variable, '').strip() for clave, (variable, _) in INSTITUCION.items()}
+    incompleta = not all(datos.values())
+    datos = {clave: datos[clave] or INSTITUCION[clave][1] for clave in INSTITUCION}
+    datos['incompleta'] = incompleta
+    return datos
 
 
 def version_actual():
@@ -101,7 +119,7 @@ def register_privacy(app, db):
         if request.endpoint in ('login', 'privacidad', 'privacy_acknowledge', 'request_email_access') and 'privacy_csrf' not in session:
             session['privacy_csrf'] = secrets.token_urlsafe(32)
         version = version_actual()
-        return {'privacy_version': version, 'privacy_csrf': session.get('privacy_csrf', ''),
+        return {'inst': institucion(), 'privacy_version': version, 'privacy_csrf': session.get('privacy_csrf', ''),
                 'privacy_read_pending': bool(session.get('username'))
                     and session.get('privacy_version') != version}
 
