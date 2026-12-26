@@ -57,8 +57,11 @@ assert.strictEqual(editor.criteriosParaEditar([1, 1, 1].map((p, i) => ({ nombre:
 assert.ok(editor.rubricaDesdeCriterios(tres.map(c => ({ ...c, descripcion: "" }))).texto.includes("- Decisión (peso 20): Decisión"));
 assert.deepStrictEqual(editor.criteriosParaEditar([{ nombre: "A", descripcion: "2 de 10 puntos", peso: 2 }, { nombre: "B", descripcion: "B", peso: 3 }, { nombre: "C", descripcion: "qué mira", peso: 5 }]).map(c => c.descripcion), ["", "", "qué mira"]);
 const htmlPropuesta = new Function("esc", tramo("function htmlPropuesta", "window.abrirEvidenciasV10 =") + "return htmlPropuesta;")(esc);
-const propuesta = htmlPropuesta("a", { a: { puntaje: 3, motivo: "nombra una medición <b>" } }, 4);
-for (const texto of ["Puntaje propuesto: <strong>3</strong> de 4", 'data-security-action="usar-puntaje"', "Usar 3", "&lt;b&gt;"]) assert.ok(propuesta.includes(texto), texto);
-assert.ok(htmlPropuesta("b", {}, 4).includes("no propone puntaje"));
+const lectura = (nombre, puntaje) => ({ nombre, propuestas: { a: { puntaje, motivo: "nombra una medición <b>", pasajes: ["«mido»"] } } });
+const propuesta = htmlPropuesta("a", [lectura("Uno", 3), lectura("Dos", 1)], 4);
+for (const texto of ["se separan mucho", "Puntaje propuesto: <strong>3</strong> de 4", 'data-security-value="1|a"', "Usar 1", "&lt;b&gt;", "«mido»"]) assert.ok(propuesta.includes(texto), texto);
+assert.ok(propuesta.indexOf("nombra") < propuesta.indexOf("Puntaje propuesto"), "las razones van antes que el número");
+assert.ok(!htmlPropuesta("a", [lectura("Uno", 3), lectura("Dos", 2)], 4).includes("se separan"), "un punto de diferencia es lo esperable");
+assert.ok(htmlPropuesta("b", [lectura("Uno", 3)], 4).includes("No propone puntaje"));
 assert.ok(fs.readFileSync("static/js/security_actions.js", "utf8").includes("case 'usar-puntaje':"));
 console.log("pasajes, ponderados y criterios: ok");

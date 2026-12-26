@@ -70,7 +70,7 @@ class PuntajeSugeridoTests(unittest.TestCase):
         return cliente
 
     def activar(self, si):
-        db.set_configuracion_pedagogica_sesion(self.sid, mecanismo="exploracion_flexible", diseno_actividad={"sugerir_puntaje": si})
+        db.set_configuracion_pedagogica_sesion(self.sid, mecanismo="exploracion_flexible", diseno_actividad={"sugerir_puntaje": si, "momento_puntaje": "durante"})
 
     def test_recorrido_completo(self):
         c = self.cliente()
@@ -80,6 +80,7 @@ class PuntajeSugeridoTests(unittest.TestCase):
         with patch.dict(os.environ, {"ANALISIS_POR_ESTUDIANTE": "1"}), patch.object(A, "completar_ia", return_value=respuesta(evid)):
             previa = c.get(f"/api/docente/sugerir_evaluacion_integral/{ALUMNO}?session_id={self.sid}").get_json()
         with patch.dict(os.environ, {"ANALISIS_POR_ESTUDIANTE": "1"}):
+            self.activar(False)
             # Apagado por defecto: no se llama a la IA.
             with patch.object(A, "completar_ia", side_effect=AssertionError("apagado")):
                 r = c.post(url, json={"sugerencia_id": previa["sugerencia_id"]})
@@ -92,14 +93,17 @@ class PuntajeSugeridoTests(unittest.TestCase):
             def modelo(proveedor, **kw):
                 self.assertEqual(kw.get("uso"), "puntaje")
                 enviados.append(kw["messages"][0]["content"])
-                return respuesta({"propuestas": {"datos": {"puntaje": 3, "aparece": "Nombra una medición.", "falta": "El dato."},
-                                                 "alternativas": {"puntaje": 4, "aparece": "sin pasaje verificado"},
-                                                 "riesgos": {"puntaje": 2, "aparece": "sin pasajes"}}, "total": 9, "aprobado": True})
+                return respuesta({"propuestas": {"datos": {"dura": 2, "optimista": 3, "esta": "Nombra una medición.", "falta": "El dato.", "avance": "Ya piensa en medir."},
+                                                 "alternativas": {"dura": 4, "optimista": 4, "esta": "sin pasaje verificado", "avance": "x"},
+                                                 "riesgos": {"dura": 2, "optimista": 3, "esta": "sin pasajes", "avance": "x"}}, "total": 9, "aprobado": True})
 
             with patch.object(A, "completar_ia", side_effect=modelo):
                 r = c.post(url, json={"sugerencia_id": previa["sugerencia_id"]})
             self.assertEqual(r.status_code, 200, r.get_data(as_text=True)[:300])
-            self.assertEqual(list(r.get_json()["propuestas"]), ["datos"])
+            lecturas = r.get_json()["lecturas"]
+            self.assertEqual([list(l["propuestas"]) for l in lecturas], [["datos"], ["datos"]])
+            self.assertEqual((len(enviados), len(set(enviados))), (3, 1))
+            self.assertEqual([(l["clave"], l["propuestas"]["datos"]["puntaje"]) for l in lecturas], [("optimista", 3), ("dura", 2)])
             self.assertNotIn("total", r.get_json())
             self.assertIn("No propongas aprobar ni desaprobar", enviados[0])
             self.assertNotIn(ALUMNO, enviados[0])
@@ -112,7 +116,43 @@ class PuntajeSugeridoTests(unittest.TestCase):
         with A.DBConn() as conn:
             filas = conn.execute("SELECT payload_json FROM sugerencias_evaluacion_ia WHERE alumno_id=? ORDER BY id DESC LIMIT 1", (ALUMNO,)).fetchone()
         comparacion = json.loads(filas["payload_json"])["comparacion"]
-        self.assertEqual((comparacion["estado"], comparacion["criterios"]), ("borrador", {"datos": {"propuesto": 3, "docente": 1}}))
+        self.assertEqual((comparacion["estado"], comparacion["criterios"]), ("borrador", {"datos": {"propuesto": {"optimista": 3, "dura": 2}, "antes": None, "docente": 1}}))
+
+    def test_despues_exige_la_valoracion_propia_y_la_conserva(self):
+        c = self.cliente()
+        otro = "otro@x.edu"
+        with A.DBConn() as conn:
+            conn.execute("INSERT INTO estado_alumnos (alumno_id, session_id, caso_id) VALUES (?, ?, ?)", (otro, self.sid, self.caso))
+        db.guardar(otro, "Alumno", "IA", "mido la demora de cada pedido", espacio="IA", caso_id=self.caso, session_id=self.sid)
+        db.set_configuracion_pedagogica_sesion(self.sid, mecanismo="exploracion_flexible", diseno_actividad={"sugerir_puntaje": True})
+        url = f"/api/docente/sugerir_puntajes/{otro}?session_id={self.sid}"
+        ficha = f"/api/docente/evaluacion/{otro}?session_id={self.sid}"
+        evid = {"criterios": {"datos": {"pasajes": ["«mido la demora»"]}}, "limites": "x"}
+        notas = iter([(1, 4), (2, 3), (3, 4)] * 2)
+        with patch.dict(os.environ, {"ANALISIS_POR_ESTUDIANTE": "1"}):
+            with patch.object(A, "completar_ia", return_value=respuesta(evid)):
+                previa = c.get(f"/api/docente/sugerir_evaluacion_integral/{otro}?session_id={self.sid}").get_json()
+            pedido = {"sugerencia_id": previa["sugerencia_id"]}
+            self.assertEqual(c.get(ficha).get_json()["momento_puntaje"], "despues")
+            with patch.object(A, "completar_ia", side_effect=AssertionError("antes de tiempo")):
+                self.assertTrue(c.post(url, json=pedido).get_json()["falta_valoracion"])
+                c.post(ficha, json={"criterios_rubrica": {"datos": 1, "alternativas": 0, "riesgos": 0}, "estado": "borrador", "sin_puntuar": ["riesgos"]})
+                self.assertEqual(c.post(url, json=pedido).status_code, 409)
+            c.post(ficha, json={"criterios_rubrica": {"datos": 1, "alternativas": 1, "riesgos": 1}, "estado": "borrador"})
+            def modelo(proveedor, **kw):
+                dura, optimista = next(notas)
+                return respuesta({"propuestas": {"datos": {"dura": dura, "optimista": optimista, "esta": "Nombra una medición.", "avance": "Va en camino.", "citas": [1, 9]}}})
+            with patch.object(A, "completar_ia", side_effect=modelo):
+                r = c.post(url, json=pedido)
+                self.assertEqual(r.status_code, 200, r.get_data(as_text=True)[:300])
+                self.assertEqual([l["propuestas"]["datos"]["puntaje"] for l in r.get_json()["lecturas"]], [4, 2])
+                self.assertEqual(r.get_json()["lecturas"][0]["propuestas"]["datos"]["pasajes"], ["«mido la demora»"])
+                c.post(ficha, json={"criterios_rubrica": {"datos": 3, "alternativas": 1, "riesgos": 1}, "estado": "borrador"})
+                self.assertEqual(c.post(url, json=pedido).status_code, 200)  # «antes» sigue siendo la primera valoración
+                c.post(ficha, json={"criterios_rubrica": {"datos": 4, "alternativas": 1, "riesgos": 1}, "estado": "borrador"})
+        primera, ultima = db.get_propuestas_puntaje(otro, self.caso, self.sid)
+        self.assertEqual((primera["momento"], primera["antes"]["datos"], ultima["antes"]["datos"]), ("despues", 1, 1))
+        self.assertEqual(ultima["comparacion"]["criterios"]["datos"], {"propuesto": {"optimista": 4, "dura": 2}, "antes": 1, "docente": 4})
 
     def test_se_descartan_valores_fuera_de_escala_y_veredictos(self):
         candidatos = {k: ["«x»"] for k in "abcde"}

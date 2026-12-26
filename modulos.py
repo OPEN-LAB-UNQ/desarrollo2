@@ -35,7 +35,7 @@ CATALOGO = (
      "datos": "Envía al proveedor de IA el diálogo y la entrega.",
      "fabrica": lambda: _llave("ANALISIS_ENTREGA_IA", False)},
     {"clave": "puntaje_sugerido", "nombre": "Sistematización del proceso de evaluación", "riesgo": "alto",
-     "que_hace": "En las actividades donde el docente lo habilita, la IA propone un puntaje por criterio con pasajes verificados del recorrido. No pone la nota: el docente decide, y el estudiante lo sabe.",
+     "que_hace": "En las actividades donde el docente lo habilita, la IA da una lectura optimista y una dura por criterio, cada una con su puntaje y pasajes verificados del recorrido. No pone la nota: el docente decide, y el estudiante lo sabe.",
      "datos": "Envía al proveedor de IA el diálogo y la entrega del estudiante evaluado.",
      "fabrica": lambda: _llave("PUNTAJE_SUGERIDO", False)},
     {"clave": "docente_como_ia", "nombre": "Docente respondiendo como IA", "riesgo": "medio",

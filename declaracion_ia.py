@@ -76,7 +76,7 @@ def usos(db, alumno_id, caso_id, session_id):
             datos = json.loads(fila["payload_json"] or "{}")
         except ValueError:
             datos = {}
-        hallados.add("puntajes" if datos.get("formato") == "puntajes_v1" else "evidencias")
+        hallados.add("puntajes" if str(datos.get("formato") or "").startswith("puntajes_") else "evidencias")
     if _filas(db, "id", "juicio_docente_dialogos", clave):
         hallados.add("juicio")
     if _filas(db, "id", "lista_evidencias", clave):

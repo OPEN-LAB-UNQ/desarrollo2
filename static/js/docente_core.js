@@ -1093,6 +1093,7 @@ window.aplicarMecanismoSesionActiva = function(sesion) {
     let diseno = sesion.diseno_actividad || {};
     if(typeof diseno === "string") { try { diseno = JSON.parse(diseno); } catch(e) { diseno = {}; } }
     ["contexto","decision","evidencia","alternativas","singularidad","hitos","sugerir_puntaje"].forEach(k => { if(el(`diseno-${k}`)) el(`diseno-${k}`).checked = !!diseno[k]; });
+    if(el("diseno-momento_puntaje")) el("diseno-momento_puntaje").value = diseno.momento_puntaje === "durante" ? "durante" : "despues";
     if(el("reglas-estudiante")) el("reglas-estudiante").value = diseno.reglas_estudiante || "";
     if(el("exportar-investigacion")) el("exportar-investigacion").href = `/docente/exportar_investigacion.csv?session_id=${encodeURIComponent(sesion.id)}`;
     actualizarAyudaMecanismoEDID();
@@ -1116,7 +1117,8 @@ window.guardarMecanismoEDID = async function() {
                 criterios_aprendizaje: el("criterios-aprendizaje")?.value || "",
                 diseno_actividad: Object.assign(
                     Object.fromEntries(["contexto","decision","evidencia","alternativas","singularidad","hitos","sugerir_puntaje"].map(k => [k, !!el(`diseno-${k}`)?.checked])),
-                    {reglas_estudiante: (el("reglas-estudiante")?.value || "").trim()})
+                    {reglas_estudiante: (el("reglas-estudiante")?.value || "").trim()},
+                    el("diseno-momento_puntaje") ? {momento_puntaje: el("diseno-momento_puntaje").value} : {})
             })
         });
         const data = await res.json().catch(() => ({}));
@@ -1511,14 +1513,16 @@ function mostrarAccionesEvidencia(ver) {
 }
 
 // Los textos de la ayuda dicen lo que la actividad tiene habilitado.
-function marcarPuntajeSugerido(activo) {
+function marcarPuntajeSugerido(activo, momento) {
     window.puntajeSugeridoActivo = !!activo;
     const nota = el("eval-nota-ia"), ayuda = el("eval-ayuda-ia");
     if(nota) nota.textContent = activo
-        ? "La IA señala pasajes y, si lo pedís, propone puntajes. La nota la decidís vos: revisá cada propuesta contra el registro."
+        ? (momento === "durante"
+            ? "La IA señala pasajes y, si lo pedís, da dos lecturas con su puntaje. La nota la decidís vos: revisalas contra el registro."
+            : "Primero puntuá y guardá tu valoración; después podés pedir dos lecturas de la IA y compararlas. La nota la decidís vos.")
         : "La IA señala posibles evidencias; no califica. Interpretás los registros, orientás la devolución y fundamentás el juicio evaluativo.";
     if(ayuda) ayuda.textContent = activo
-        ? "Busca, criterio por criterio, pasajes del registro y propone qué comprobar. En esta actividad también podés pedirle un puntaje por criterio; no se completa solo."
+        ? "Busca, criterio por criterio, pasajes del registro y propone qué comprobar. En esta actividad también podés pedirle dos lecturas con puntaje; nada se completa solo."
         : "Busca, criterio por criterio, pasajes del registro y propone qué comprobar. No dice si están bien o mal.";
 }
 
@@ -1533,17 +1537,18 @@ window.sugerirPuntajesV10 = async function() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "No se pudo obtener la propuesta.");
         if (sugerenciaEvaluacionActualV8 !== datos || pedido !== window.alumnoActual + qsCasoAlumno()) return;
-        Object.assign(datos, { propuestas: data.propuestas || {}, tope: data.tope });
+        Object.assign(datos, { lecturas: data.lecturas || [], tope: data.tope });
         pintarCeldasEvidencia();
-        aviso.textContent = Object.keys(datos.propuestas).length
-            ? "Propuesta lista en el cuadro. Nada se completa solo: usá o cambiá cada puntaje."
+        aviso.textContent = datos.lecturas.some(l => Object.keys(l.propuestas).length)
+            ? "Están la lectura optimista y la dura. La IA puede variar de un pedido a otro: usá o cambiá cada puntaje."
             : "La IA no propuso puntajes con este registro.";
     } catch (e) { aviso.textContent = ""; alert("Error: " + e.message); }
     finally { boton.disabled = false; }
 }
 
-window.usarPuntajeIA = function(cid) {
-    const propuesta = sugerenciaEvaluacionActualV8?.propuestas?.[cid];
+window.usarPuntajeIA = function(valor) {
+    const corte = String(valor).indexOf("|"), cid = String(valor).slice(corte + 1);
+    const propuesta = sugerenciaEvaluacionActualV8?.lecturas?.[Number(String(valor).slice(0, corte))]?.propuestas?.[cid];
     const cuerpo = el(window.evaluacionRubricaV9 ? 'eval-rubrica' : 'eval-legacy');
     const fila = [...(cuerpo?.querySelectorAll('tr') || [])].find(f => f.dataset.criterioFila === cid);
     if (!propuesta || !fila) return;
@@ -1563,7 +1568,7 @@ function pintarCeldasEvidencia() {
     const { criterios } = ordenarEvidencias(datos);
     if(!criterios.length || !criterios.every(c => filas[c.id])) return false;
     criterios.forEach(c => filas[c.id].querySelector('.evid-celda').innerHTML = cuerpoEvidencia(c, datos.origenes || {})
-        + (datos.propuestas ? htmlPropuesta(c.id, datos.propuestas, datos.tope) : ""));
+        + (datos.lecturas ? htmlPropuesta(c.id, datos.lecturas, datos.tope) : ""));
     return true;
 }
 
@@ -1633,7 +1638,7 @@ window.cargarEvaluacionDocenteV2 = async function() {
         cuerpo?.querySelectorAll?.('tr').forEach(f => { if(!data.existe || vacios.has(f.dataset.criterioFila)) f.querySelector('input').value = ""; });
         calcularTotalEvaluacionDocenteV2();
         marcarRegistroV10(data.hay_registro !== false);
-        marcarPuntajeSugerido(data.sugerir_puntaje);
+        marcarPuntajeSugerido(data.sugerir_puntaje, data.momento_puntaje);
         if (sugerenciaEvaluacionActualV8) mostrarAccionesEvidencia(true);
         pintarPreguntasJuicio([...(cuerpo?.querySelectorAll?.('tr th') || [])].map(t => t.firstChild?.textContent.trim()).filter(Boolean));
         if(el("btn-reabrir")) el("btn-reabrir").style.display = data.estado === "cerrada" ? "" : "none";
@@ -1762,13 +1767,22 @@ function htmlEvidencias(data, descripciones = {}, enCuadro = false) {
         + tarjetas);
 }
 
-// La propuesta de la IA va junto a sus pasajes y no completa nada: el docente toca «Usar» o escribe su puntaje.
-function htmlPropuesta(cid, propuestas, tope) {
-    const p = propuestas[cid];
-    if (!p) return `<p class="evid-propuesta text-muted">La IA no propone puntaje para este criterio.</p>`;
-    return `<div class="evid-propuesta"><span>Puntaje propuesto: <strong>${esc(p.puntaje)}</strong> de ${esc(tope)}</span> `
-        + `<button type="button" class="ghost" data-security-action="usar-puntaje" data-security-value="${esc(cid).replace(/"/g, "&quot;")}">Usar ${esc(p.puntaje)}</button>`
-        + `<small>${esc(p.motivo)}</small></div>`;
+// Una lectura optimista y una dura: primero las razones y los fragmentos, después el número. Nada se completa solo.
+// Cada puntaje es el del medio de tres pedidos. Se marca el criterio donde las dos se separan 2 puntos o más.
+function htmlPropuesta(cid, lecturas, tope) {
+    const puntos = lecturas.map(l => l.propuestas[cid]?.puntaje);
+    const dados = puntos.filter(p => p !== undefined);
+    const aviso = dados.length > 1 && Math.max(...dados) - Math.min(...dados) >= 2
+        ? `<p class="evid-difieren"><strong>Las dos lecturas se separan mucho:</strong> mirá este criterio.</p>` : "";
+    return aviso + lecturas.map((l, i) => {
+        const p = l.propuestas[cid];
+        if (!p) return `<div class="evid-propuesta"><em>${esc(l.nombre)}</em><small>No propone puntaje para este criterio.</small></div>`;
+        const valor = esc(i + "|" + cid).replace(/"/g, "&quot;");
+        return `<div class="evid-propuesta"><em>${esc(l.nombre)}</em><small>${esc(p.motivo)}</small>`
+            + `<small>Se apoya en: ${(p.pasajes || []).map(t => esc(t)).join(" · ")}</small>`
+            + `<span>Puntaje propuesto: <strong>${esc(p.puntaje)}</strong> de ${esc(tope)}</span> `
+            + `<button type="button" class="ghost" data-security-action="usar-puntaje" data-security-value="${valor}">Usar ${esc(p.puntaje)}</button></div>`;
+    }).join("");
 }
 
 window.abrirEvidenciasV10 = function(abrir) {
