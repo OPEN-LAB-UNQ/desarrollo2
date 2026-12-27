@@ -1,5 +1,7 @@
 # Revisión preliminar de riesgos y acciones
 
+> **Modelo de ejemplo.** Cada institución que instale Desarrollo2 debe completarlo con sus responsables y validarlo. No compromete a los autores del programa.
+
 30/09/2026. Documento de trabajo; NO es una evaluación de impacto concluida,
 dictamen jurídico, certificación RGPD ni aceptación institucional del riesgo.
 
@@ -9,14 +11,14 @@ dictamen jurídico, certificación RGPD ni aceptación institucional del riesgo.
 | --- | --- | --- |
 | Acceso a cuentas o correo de recuperación | Contraseñas individuales, tokens temporales hasheados, límites y TLS. Credencial SMTP sustituida por una aleatoria exclusiva; entrega de prueba confirmada en Gmail | Maxi: confirmar MFA del buzón y de la cuenta receptora; no se da por activado |
 | Acceso excesivo a datos académicos | Autenticación de rol; un docente autorizado en configuración previa | Desarrollo: separar permisos por cursada antes de incorporar más docentes; no compartir cuentas |
-| Datos personales dentro de texto enviado a IA | Minimización de identificadores; no garantiza anonimato | UNQ/operador: contratos, destinos, minimización por operación y análisis de datos sensibles incidentales |
+| Datos personales dentro de texto enviado a IA | Minimización de identificadores; no garantiza anonimato | Institución/operador: contratos, destinos, minimización por operación y análisis de datos sensibles incidentales |
 | Seguimiento interpretado como prueba de fraude | Sin moderador automático (retirado del código el 21/11/2026); evaluación humana | Docente: no inferir deshonestidad por foco/tiempos; justificar necesidad y limitar señales. Verificar cobertura y exactitud antes de usarlas |
 | Sugerencia IA condiciona la nota | Sugerencias revisables, cierre docente | Docente: contrastar evidencia, documentar decisión y permitir revisión. La intervención humana debe ser efectiva |
 | Conservación incompleta | 39 cierres y reporte diario; ninguna actividad vencida. 85 copias extraordinarias eliminadas con autorización | UNQ: plazos de archivo académico. Operador: revisar tabla auxiliar de seis registros y futuras copias extraordinarias; no borrar sin alcance aprobado |
 | Restauración repone datos suprimidos | Restauración aislada de 35 tablas comprobada; procedimiento de conciliación escrito | Operador: no reabrir una restauración sin cotejar supresiones y restricciones; aún no hay una prueba de conciliación de supresiones reales |
 | Compromiso del servidor | Servicio con usuario dedicado sin privilegios, código de solo lectura, NoNewPrivileges y aislamiento systemd. Secretos root:desarrollo2 0640, copias 0700 root | Mantener parches, vigilar accesos y comprobar periódicamente recuperación externa; no equivale a pentest ni elimina el riesgo de compromiso de la aplicación |
 | Investigación sin consentimiento libre | Proyecto inactivo, exportación bloqueada | Institución: protocolo, libertad frente a relación docente, permisos nominativos y revisión de citas antes de iniciar |
-| Incidente no atendido por ausencia | Receptor inicial único confirmado | Maxi/UNQ: circuito institucional de escalamiento y cobertura. Documentación no equivale a guardia activa |
+| Incidente no atendido por ausencia | Receptor inicial único confirmado | Institución: circuito institucional de escalamiento y cobertura. Documentación no equivale a guardia activa |
 
 Las prioridades no son un cálculo cuantitativo de riesgo residual. No se concluye
 «riesgo bajo» por ausencia de incidentes conocidos. Evitar incorporar datos sensibles

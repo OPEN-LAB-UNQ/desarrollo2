@@ -91,7 +91,7 @@ La aplicación minimiza los datos que envía a la IA: retira correos e identific
 
 El código lo desarrolla el equipo de **OPEN LAB** (Universidad Nacional de Quilmes):
 
-- **Maximiliano Pérez**, director de OPEN LAB, responsable del proyecto y de su mantenimiento.
+- **Maximiliano Pérez**, director de OPEN LAB, responsable del proyecto y de su mantenimiento (del código, no de los datos de ninguna instalación).
 - **Sebastián Torre**, codirector de OPEN LAB.
 - **Ana Belén Gómez Reyes**, coordinación académica.
 
@@ -108,3 +108,7 @@ El modelo pedagógico EDID es de Maximiliano Pérez y Ana Belén Gómez Reyes (c
 ## Licencia
 
 Código publicado con licencia [MIT](LICENSE). Las bibliotecas de terceros incluidas en `static/vendor/` conservan sus propias licencias.
+
+La licencia MIT se refiere al código. No autoriza a usar los nombres ni los logos de la Universidad Nacional de Quilmes, de OPEN LAB o de sus autores para promocionar, avalar o identificar otra instalación o producto. Las copias deben conservar el aviso de autoría, sin que eso implique respaldo.
+
+La responsabilidad por los datos de cada instalación es de la institución que instala y usa el programa. OPEN LAB y sus integrantes no operan esas instalaciones ni acceden a sus datos, salvo acuerdo expreso por escrito.

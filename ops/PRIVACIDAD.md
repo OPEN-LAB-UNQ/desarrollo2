@@ -1,5 +1,7 @@
 # Operación de privacidad — 30/09/2026
 
+> **Modelo de ejemplo.** Cada institución que instale Desarrollo2 debe completarlo con sus responsables y validarlo. No compromete a los autores del programa.
+
 ## Alcance
 
 Procedimientos preparados el 30/09/2026: [derechos](PROCEDIMIENTO_DERECHOS.md),
@@ -9,7 +11,7 @@ no son una certificación ni automatizan la atención. Las plantillas de registr
 en `PLANTILLAS_REGISTROS_PRIVACIDAD.json`, sin expedientes reales. Guardar los casos
 y reportes en `/var/lib/desarrollo2-privacy/`, restringido y fuera del código publicado.
 
-UNQ indicada como responsable por la coordinación, pendiente de confirmación institucional formal. Aviso versionado y constancia de lectura (no consentimiento general), canal de derechos, conservación de doce meses desde el cierre documentado. Hay cuentas individuales y acceso inicial/recuperación por correo a solicitud del usuario. No se afirma cumplimiento jurídico integral del RGPD.
+Institución indicada como responsable por la coordinación, pendiente de confirmación institucional formal. Aviso versionado y constancia de lectura (no consentimiento general), canal de derechos, conservación de doce meses desde el cierre documentado. Hay cuentas individuales y acceso inicial/recuperación por correo a solicitud del usuario. No se afirma cumplimiento jurídico integral del RGPD.
 
 La base de legitimación, los acuerdos entre universidades, contratos con proveedores y transferencias internacionales, plazos de archivo académico y las competencias institucionales deben ser validados por la UNQ. No registrar consentimientos históricos que no existen. La constancia identifica la cuenta utilizada, no autentica fehacientemente al titular.
 
@@ -17,9 +19,9 @@ La base de legitimación, los acuerdos entre universidades, contratos con provee
 
 `privacy.py` conserva versión, SHA-256 y plantilla íntegra del aviso. Todo cambio de la plantilla exige incrementar `NOTICE_VERSION`. El ingreso exige lectura, versión vigente y token de formulario; las sesiones previas pueden confirmar desde Privacidad sin perder su trabajo. La tabla `privacy_acknowledgments` no incorpora IP ni autorizaciones publicitarias.
 
-Referente operativo: Maximiliano Ariel Pérez, director de OPEN LAB. Canal confirmado por el referente el 30/09/2026: maximiliano.perez@unq.edu.ar, para solicitudes de derechos y avisos de incidentes. No implica designación de DPO ni sustituye la formalización institucional. La coordinación debe registrar recepción, actividad, identidad verificada con lo mínimo necesario, pedido, responsable de respuesta y fecha de cierre en un registro institucional de acceso restringido. En solicitudes de acceso, excluir datos de terceros. No eliminar calificaciones ni documentación sujeta a conservación institucional por un pedido informal. Revisar también exportaciones, proveedores y copias; conservar sólo lo necesario para documentar la atención. No hay envío automático de respuestas a solicitudes de derechos ni exportaciones de datos por correo. Los enlaces de acceso solicitados sí se envían conforme a `EMAIL_ACCESS.md`.
+Referente operativo: [responsable designado por la institución]. Canal confirmado por el referente el 30/09/2026: [correo de contacto], para solicitudes de derechos y avisos de incidentes. No implica designación de DPO ni sustituye la formalización institucional. La coordinación debe registrar recepción, actividad, identidad verificada con lo mínimo necesario, pedido, responsable de respuesta y fecha de cierre en un registro institucional de acceso restringido. En solicitudes de acceso, excluir datos de terceros. No eliminar calificaciones ni documentación sujeta a conservación institucional por un pedido informal. Revisar también exportaciones, proveedores y copias; conservar sólo lo necesario para documentar la atención. No hay envío automático de respuestas a solicitudes de derechos ni exportaciones de datos por correo. Los enlaces de acceso solicitados sí se envían conforme a `EMAIL_ACCESS.md`.
 
-Los avisos de incidentes deben ser breves y no incluir contraseñas, enlaces de acceso ni historiales completos de terceros. Por decisión expresa del 30/09/2026, Maximiliano Ariel Pérez es el único referente operativo y receptor inicial; no se designaron otros destinatarios ni se habilitaron avisos automáticos. La centralización de la recepción no excluye las comunicaciones institucionales o legales que correspondan: ante un incidente debe evaluar y documentar el riesgo, la normativa aplicable, la necesidad de informar al responsable institucional, a autoridades y a personas afectadas, así como los plazos de esas comunicaciones. No se declara suficiente avisar únicamente al referente para cumplir todas las obligaciones. Continúa pendiente validar el procedimiento de respuesta y comunicaciones. El buzón debe tener acceso restringido, contraseña exclusiva y segundo factor; estas protecciones y su encuadre institucional no se verificaron desde la plataforma.
+Los avisos de incidentes deben ser breves y no incluir contraseñas, enlaces de acceso ni historiales completos de terceros. Por decisión expresa del 30/09/2026, [responsable designado por la institución] es el único referente operativo y receptor inicial; no se designaron otros destinatarios ni se habilitaron avisos automáticos. La centralización de la recepción no excluye las comunicaciones institucionales o legales que correspondan: ante un incidente debe evaluar y documentar el riesgo, la normativa aplicable, la necesidad de informar al responsable institucional, a autoridades y a personas afectadas, así como los plazos de esas comunicaciones. No se declara suficiente avisar únicamente al referente para cumplir todas las obligaciones. Continúa pendiente validar el procedimiento de respuesta y comunicaciones. El buzón debe tener acceso restringido, contraseña exclusiva y segundo factor; estas protecciones y su encuadre institucional no se verificaron desde la plataforma.
 
 ## Conservación
 
@@ -68,7 +70,7 @@ Antes de restaurar una copia, preservar/exportar el registro actual `privacy_ret
 
 ## Validaciones institucionales pendientes
 
-- Confirmación formal de responsabilidad y base jurídica por UNQ; no asignación de DPO ficticio.
+- Confirmación formal de responsabilidad y base jurídica por la institución; no asignación de DPO ficticio.
 - Plazos institucionales para notas, entregas, constancias de lectura y solicitudes de derechos.
 - Acuerdos con proveedores y garantías de transferencias; el aviso no las sustituye.
 - Se registraron 39 cierres administrativos autorizados el 30/09/2026, con vencimiento el 30/09/2027. Quedan abiertas TecnoSur, Origen Cercano y Viandas Raíz. Sin eliminación de registros académicos ni modificación de notas. La aparición de actividad posterior bloquea la depuración y requiere revisar el cierre; el registro no sustituye controles de bloqueo académico. Las 85 copias extraordinarias inventariadas fueron eliminadas por autorización posterior. Continúan pendientes los plazos de archivo académico y la revisión de la tabla auxiliar histórica.

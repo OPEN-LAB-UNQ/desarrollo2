@@ -1,7 +1,9 @@
 # Incidentes de datos — Desarrollo2
 
-Preparado el 30/09/2026. Receptor inicial único: Maximiliano Ariel Pérez,
-maximiliano.perez@unq.edu.ar. Sin notificaciones automáticas ni designación de DPO.
+> **Modelo de ejemplo.** Cada institución que instale Desarrollo2 debe completarlo con sus responsables y validarlo. No compromete a los autores del programa.
+
+Preparado el 30/09/2026. Receptor inicial único: [responsable designado por la institución],
+[correo de contacto]. Sin notificaciones automáticas ni designación de DPO.
 Pendiente de validación institucional y definición de un reemplazo autorizado para ausencias.
 
 ## Qué registrar y hacer
@@ -62,4 +64,4 @@ acciones correctivas / comprobaciones / cierre / revisión posterior.
 
 [EDPB: gestión de brechas](https://www.edpb.europa.eu/sme/assess-the-risks/data-breaches_en).
 Es una guía operativa, no una evaluación jurídica individual ni un sistema de alerta
-automática. Falta formalizar el circuito de escalamiento con la UNQ y probarlo con ella.
+automática. Falta formalizar el circuito de escalamiento con la institución y probarlo con ella.

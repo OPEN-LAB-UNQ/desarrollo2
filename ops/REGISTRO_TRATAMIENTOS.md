@@ -1,8 +1,10 @@
 # Inventario de tratamientos y destinatarios
 
+> **Modelo de ejemplo.** Cada institución que instale Desarrollo2 debe completarlo con sus responsables y validarlo. No compromete a los autores del programa.
+
 Fecha: 30/09/2026. Versión preparatoria para validación institucional.
 UNQ: responsable indicado por coordinación, no formalmente confirmado en esta revisión.
-Maximiliano Ariel Pérez: referente operativo, no DPO designado ni encargado contractual
+[responsable designado por la institución]: referente operativo, no DPO designado ni encargado contractual
 acreditado. Finalidad principal: enseñanza y evaluación formativa de personas adultas.
 La base jurídica concreta de cada tratamiento debe ser aprobada/documentada por la
 institución; leer el aviso NO equivale a consentir todo tratamiento.
@@ -14,7 +16,7 @@ institución; leer el aviso NO equivale a consentir todo tratamiento.
 | Cuentas y acceso | Correo, rol, hash de contraseña, sesiones y tokens hasheados; `auth_*` | Persona titular y operador; autenticar y evitar abusos | Enlace 20 min, sesión 12 h según implementación; limpieza por flujos. Política de baja de cuentas pendiente |
 | Actividad pedagógica | `mensajes`, `estado_alumnos`, `alumnos_visibilidad`, actividad, producción inicial, conversación docente/IA | Docente responsable; acompañamiento y organización | Mensajes/borrador inicial: 12 meses tras cierre documentado; no incluye automáticamente toda evidencia académica |
 | Entregas y evaluación | `entregas_finales`, `evaluaciones_docentes`, coevaluación, autoría, validaciones, comprobaciones y evidencias | Alumno y docente según funciones; valoración y revisión | Plazo de archivo académico pendiente UNQ; excluidos del purgado vigente |
-| Sugerencias IA | `sugerencias_evaluacion_ia` (desde 12/10/2026: evidencias por criterio, sin puntajes ni nivel), campos de sugerencia y análisis grupal | Apoyo a revisión humana. No hay calificación ni etiqueta automática: resolver una sugerencia no guarda la evaluación y `entregas_finales.calidad_general` ya no se completa; las 210 etiquetas históricas se vaciaron el 12/10/2026 (volcado previo solo para root en `/root/backups-desarrollo2/`, a borrar el 11/11/2026). La coevaluación y el análisis grupal tampoco califican: la IA solo observa o describe | Análisis grupal incluido en purgado de cursada; sugerencias y evaluación requieren plazo específico |
+| Sugerencias IA | `sugerencias_evaluacion_ia` (desde 12/10/2026: evidencias por criterio; si se activa el puntaje sugerido, también la propuesta de puntaje, sin etiqueta automática de nivel), campos de sugerencia y análisis grupal | Apoyo a revisión humana. No hay calificación ni etiqueta automática: resolver una sugerencia no guarda la evaluación y `entregas_finales.calidad_general` ya no se completa; las 210 etiquetas históricas se vaciaron el 12/10/2026 (volcado previo solo para root en `/root/backups-desarrollo2/`, a borrar el 11/11/2026). La coevaluación y el análisis grupal tampoco califican: la IA solo observa o describe | Análisis grupal incluido en purgado de cursada; sugerencias y evaluación requieren plazo específico |
 | Seguimiento | `eventos_pedagogicos`, marcas temporales y metadatos de interacción | Contextualizar proceso, no prueba automática de fraude | Eventos incluidos en purgado; evaluar necesidad/proporcionalidad de cada señal |
 | Rebuild | Configuración, preguntas, respuestas, devoluciones | Actividad pedagógica y revisión docente | Tablas vacías al revisar; plazo institucional pendiente, no purgado automático |
 | Opiniones piloto | `feedback_piloto` (incluye texto libre) | Mejorar herramienta; no convertir en datos de investigación sin encuadre | Plazo/finalidad detallada pendientes |

@@ -5,6 +5,7 @@ import secrets
 import smtplib
 import ssl
 import time
+from privacy import institucion
 from email.message import EmailMessage
 from flask import current_app, request, session, render_template, redirect, url_for
 
@@ -78,7 +79,7 @@ def send_link(email, role, token):
         'Vence en 20 minutos y se puede usar una sola vez. No lo compartas.\n'
         'Después ingresá con tu correo y tu nueva contraseña.\n'
         'Si no lo solicitaste, ignorá este mensaje: tu contraseña no se modificó.\n\n'
-        'Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes\n')
+        'Desarrollo2' + ('' if institucion()['nombre'].startswith('[') else ' · ' + institucion()['nombre']) + '\n')
     with smtp_connection() as client:
         client.send_message(msg)
 

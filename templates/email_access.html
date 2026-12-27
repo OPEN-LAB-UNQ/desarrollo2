@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='privacy.css') }}">
 <style>.mail-form{display:grid;gap:1rem;max-width:480px}.mail-form label{display:grid;gap:.4rem}.mail-form input:not([type=checkbox]),.mail-form select{box-sizing:border-box;width:100%;padding:.8rem;border:1px solid #a39b9d;border-radius:6px;font:inherit}.mail-form button{padding:.8rem;background:#b01c2e;color:white;border:0;border-radius:6px;font:inherit;cursor:pointer}.mail-form .check{display:flex;align-items:flex-start;gap:.6rem}.mail-form .check input{margin-top:.3rem}.campo-trampa{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}</style>
 </head><body><main class="privacy-page"><article>
-<p class="eyebrow">Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes</p>
+<p class="eyebrow">{% if inst is defined and inst.nombre[:1] != '[' %}Desarrollo2 · {{ inst.nombre }}{% else %}Desarrollo2{% endif %}</p>
 {% if unavailable %}
 <h1>Acceso por correo no disponible</h1><p>Consultá al equipo docente para ingresar.</p>
 {% elif sent %}

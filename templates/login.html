@@ -91,9 +91,9 @@
     <header class="topbar">
       <a class="brand" href="{{ url_for('login') }}" aria-label="Desarrollo2, inicio">
         <span class="brand-mark">D2</span>
-        <span><strong>Desarrollo2</strong><small>OPEN LAB · Universidad Nacional de Quilmes</small></span>
+        <span><strong>Desarrollo2</strong><small>{% if inst is defined and inst.nombre[:1] != '[' %}{{ inst.nombre }}{% endif %}</small></span>
       </a>
-      <a class="unq-logo" href="https://www.unq.edu.ar/" target="_blank" rel="noopener noreferrer" aria-label="Universidad Nacional de Quilmes, sitio oficial"><img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Universidad Nacional de Quilmes" width="1949" height="815"></a>
+      <span class="unq-logo"><img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Logo de la institución" width="1949" height="815"></span>
       <nav class="topnav" aria-label="Información principal">
         <a href="{{ url_for('presentacion') }}">Presentación</a>
         <a href="/latam/resumen">Resumen</a>
@@ -111,7 +111,7 @@
         <p class="hero-lead">Desarrollo2 es un entorno tecnopedagógico para diseñar situaciones de enseñanza y evaluación mediadas por IA. El estudiante problematiza, contrasta perspectivas, fundamenta decisiones y revisa conocimientos. El docente interpreta los registros, interviene y revisa su enseñanza.</p>
         <div class="core-statement"><span>Principio</span><div>La IA acompaña. El estudiante conduce su trabajo y el docente conserva la decisión pedagógica.</div></div>
         <div class="implementation" aria-label="Experiencias de aplicación">
-          <span>OPEN LAB · Universidad Nacional de Quilmes · Argentina</span>
+          <span>{% if inst is defined and inst.nombre[:1] != '[' %}{{ inst.nombre }}{% endif %}</span>
           <span>Universidad Santo Tomás · Bogotá, Colombia</span>
         </div>
         <p class="scope-note" style="margin:12px 0 0;font-size:.92rem;opacity:.85">Etapa de pilotaje: hoy se usa en experiencias universitarias de Argentina y Colombia. No se ofrece en la Unión Europea ni en Estados Unidos.</p>
@@ -201,7 +201,7 @@
     </section>
 
     <footer class="site-footer">
-      <span>Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes · Modelo EDID</span>
+      <span>Desarrollo2 · software de OPEN LAB (Universidad Nacional de Quilmes) · Modelo EDID</span>
       <a href="{{ url_for('bitacora') }}">Consultar la Bitácora</a>
       <a href="{{ url_for('privacidad') }}">Privacidad y uso de datos</a>
       <a href="{{ url_for('privacidad_sitio') }}">Privacidad del sitio</a>

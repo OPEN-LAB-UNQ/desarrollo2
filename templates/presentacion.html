@@ -455,7 +455,7 @@
           <label>Correo<input type="email" name="correo" required maxlength="200" autocomplete="email" value="{{ v.get('correo', '') }}"></label>
           <label>Qué te interesa<textarea name="mensaje" required minlength="10" maxlength="2000" rows="4" placeholder="Por ejemplo: un piloto en una materia, una demostración para el equipo docente, una colaboración de investigación.">{{ v.get('mensaje', '') }}</textarea></label>
           <button class="button button-primary" type="submit">Enviar consulta</button>
-          <p class="form-note">Usamos estos datos solo para responderte (<a href="{{ url_for('privacidad_sitio') }}">cómo los tratamos</a>). También podés escribir a <a href="mailto:maximiliano.perez@unq.edu.ar?subject=Consulta%20sobre%20Desarrollo2">maximiliano.perez@unq.edu.ar</a> o <a href="/latam/demo">ver antes una demostración</a>.</p>
+          <p class="form-note">Usamos estos datos solo para responderte (<a href="{{ url_for('privacidad_sitio') }}">cómo los tratamos</a>). También podés escribir a <a href="mailto:{{ inst.correo }}">{{ inst.correo }}</a> o <a href="/latam/demo">ver antes una demostración</a>.</p>
         </form>
       </div>
     </section>

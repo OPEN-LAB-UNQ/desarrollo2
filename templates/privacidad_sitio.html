@@ -6,7 +6,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='privacy.css') }}">
 </head>
 <body>
-  <header class="privacy-header"><a href="{{ url_for('presentacion') }}"><img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Universidad Nacional de Quilmes"><span>Desarrollo2 · OPEN LAB</span></a></header>
+  <header class="privacy-header"><a href="{{ url_for('presentacion') }}"><img src="{{ url_for('static', filename='logo-unq-color-rgb-oficial.jpg') }}" alt="Logo de la institución"><span>Desarrollo2</span></a></header>
   <main class="privacy-page">
     <p><a href="{{ url_for('presentacion') }}">← Volver a la presentación</a> · <a href="{{ url_for('login') }}">Ingresar a la aplicación</a></p>
     <article>
@@ -16,7 +16,7 @@
       <p class="privacy-summary">Esta página explica qué datos se registran cuando visitás las páginas públicas de Desarrollo2 (la presentación, la demostración, la bitácora, la serie y los materiales) o cuando nos escribís desde el formulario de contacto. Si usás la aplicación como estudiante o docente, rige además el <a href="{{ url_for('privacidad') }}">aviso de privacidad de la aplicación</a>.</p>
 
       <h2>1. Quién es responsable</h2>
-      <p>El sitio pertenece a OPEN LAB, un proyecto de extensión de la <strong>Universidad Nacional de Quilmes (UNQ)</strong>, universidad pública argentina con domicilio en Roque Sáenz Peña 352, Bernal, Buenos Aires, Argentina. Para cualquier consulta sobre esta página escribí a <a href="mailto:maximiliano.perez@unq.edu.ar?subject=Privacidad%20del%20sitio%20Desarrollo2">maximiliano.perez@unq.edu.ar</a>.</p>
+      <p>Este sitio lo opera <strong>{{ inst.nombre }}</strong>, con domicilio en {{ inst.domicilio }}. Para cualquier consulta sobre esta página escribí a <a href="mailto:{{ inst.correo }}">{{ inst.correo }}</a>. Desarrollo2 es software libre desarrollado por OPEN LAB (Universidad Nacional de Quilmes); OPEN LAB no opera esta instalación ni recibe sus datos.</p>
 
       <h2>2. Qué datos se registran</h2>
       <ul>
@@ -28,7 +28,7 @@
 
       <h2>3. Para qué se usan y con quién se comparten</h2>
       <p>Los datos del formulario se usan <strong>solo para responder tu consulta</strong> y dar seguimiento a la propuesta de piloto o colaboración que plantees. No se usan para enviarte publicidad ni boletines.</p>
-      <p>No se venden, no se alquilan y no se comparten con terceros para publicidad ni para fines comerciales. Los procesan únicamente los proveedores de alojamiento y de correo del sitio, en Argentina, para prestar ese servicio. Solo se entregarían a una autoridad si una norma o una orden judicial lo exigiera.</p>
+      <p>No se venden, no se alquilan y no se comparten con terceros para publicidad ni para fines comerciales. Los procesan únicamente los proveedores de alojamiento y de correo del sitio, para prestar ese servicio. Solo se entregarían a una autoridad si una norma o una orden judicial lo exigiera.</p>
 
       <h2>4. Cuánto tiempo se conservan</h2>
       <p>Las consultas del formulario se conservan mientras dure el intercambio y para recordar los contactos institucionales recibidos. Podés pedir que se eliminen en cualquier momento, salvo que debamos conservarlas por una obligación legal.</p>
@@ -39,7 +39,7 @@
       <h2 id="alcance">6. Alcance y visitantes de otros países</h2>
       <p><strong>Desarrollo2 está en proceso, en etapa de pilotaje:</strong> hoy se usa en experiencias universitarias de Argentina y Colombia. No se ofrece en la Unión Europea ni en Estados Unidos. El sitio puede visitarse desde cualquier lugar. La demostración usa datos ficticios y no pide datos personales. Las referencias a otras normativas de este apartado son informativas.</p>
       <p>Si lo visitás desde la Unión Europea u otra jurisdicción con normas propias, podés ejercer por el mismo canal los derechos que esas normas te reconozcan.</p>
-      <p id="california">Para quienes lo visitan desde California (Estados Unidos), y con independencia de que esas normas resulten aplicables a una universidad pública extranjera, informamos según la <em>California Online Privacy Protection Act</em> (CalOPPA) y la <em>California Consumer Privacy Act</em> (CCPA/CPRA): no vendemos ni compartimos datos personales ni los usamos para publicidad basada en tu comportamiento; ningún tercero recoge datos de tu navegación; como el sitio no hace seguimiento, las señales «Do Not Track» y Global Privacy Control no cambian su funcionamiento (tratamos a todos los visitantes como si las tuvieran activadas); las páginas públicas no están dirigidas a menores de 16 años, y podés pedir saber, corregir o eliminar tus datos sin recibir un trato distinto, como se explica en el apartado 5.</p>
+      <p id="california">Para quienes lo visitan desde California (Estados Unidos), y con independencia de que esas normas resulten aplicables a esta institución, informamos según la <em>California Online Privacy Protection Act</em> (CalOPPA) y la <em>California Consumer Privacy Act</em> (CCPA/CPRA): no vendemos ni compartimos datos personales ni los usamos para publicidad basada en tu comportamiento; ningún tercero recoge datos de tu navegación; como el sitio no hace seguimiento, las señales «Do Not Track» y Global Privacy Control no cambian su funcionamiento (tratamos a todos los visitantes como si las tuvieran activadas); las páginas públicas no están dirigidas a menores de 16 años, y podés pedir saber, corregir o eliminar tus datos sin recibir un trato distinto, como se explica en el apartado 5.</p>
 
       <h2 id="accesibilidad">7. Accesibilidad</h2>
       <p>Queremos que el sitio pueda usarse con lectores de pantalla, teclado y ampliación. Si encontrás una barrera de accesibilidad o necesitás un contenido en otro formato, escribinos al correo del apartado 1 y te lo facilitamos.</p>
@@ -49,11 +49,11 @@
 
       <section lang="en" id="english">
         <h2>Summary in English</h2>
-        <p>This site is run by OPEN LAB, an outreach project of the Universidad Nacional de Quilmes (UNQ), a public university in Argentina. Desarrollo2 is a work in progress, piloted in university courses in Argentina and Colombia; it is not offered in the European Union or the United States. The demo uses fictitious data and asks for no personal data. On the public pages we only collect what you type in the contact form (name, institution, email and message) and standard server logs (IP address, date, page and browser), kept for about ten to thirty days. We use one technical cookie (<code>session</code>) for form security and sign-in. There is no analytics, advertising or third-party tracking, and videos open on YouTube only when you click them.</p>
-        <p>We do not sell or share personal information as defined by the CCPA/CPRA, we do not use it for targeted advertising, and we do not disclose it to third parties for their direct marketing. Because the site does not track visitors, Do Not Track and Global Privacy Control signals do not change how it works: every visitor is treated as if those signals were on. The site is not directed to children under 16. You may ask to know, correct or delete your information, without discrimination, by writing to <a href="mailto:maximiliano.perez@unq.edu.ar?subject=Privacy%20request%20-%20Desarrollo2">maximiliano.perez@unq.edu.ar</a>; the same address handles accessibility requests. Effective date: November 4, 2026.</p>
+        <p>This site is run by {{ inst.nombre }}. Desarrollo2 is free software developed by OPEN LAB (Universidad Nacional de Quilmes, Argentina), which does not operate this installation or receive its data. Desarrollo2 is a work in progress, piloted in university courses in Argentina and Colombia; it is not offered in the European Union or the United States. The demo uses fictitious data and asks for no personal data. On the public pages we only collect what you type in the contact form (name, institution, email and message) and standard server logs (IP address, date, page and browser), kept for about ten to thirty days. We use one technical cookie (<code>session</code>) for form security and sign-in. There is no analytics, advertising or third-party tracking, and videos open on YouTube only when you click them.</p>
+        <p>We do not sell or share personal information as defined by the CCPA/CPRA, we do not use it for targeted advertising, and we do not disclose it to third parties for their direct marketing. Because the site does not track visitors, Do Not Track and Global Privacy Control signals do not change how it works: every visitor is treated as if those signals were on. The site is not directed to children under 16. You may ask to know, correct or delete your information, without discrimination, by writing to <a href="mailto:{{ inst.correo }}">{{ inst.correo }}</a>; the same address handles accessibility requests. Effective date: November 4, 2026.</p>
       </section>
     </article>
-    <footer>Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes</footer>
+    <footer>Desarrollo2 · software de OPEN LAB (Universidad Nacional de Quilmes)</footer>
   </main>
 {% include '_browser_privacy.html' %}
 </body>

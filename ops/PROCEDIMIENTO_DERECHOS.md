@@ -1,9 +1,10 @@
 # Atención de derechos — Desarrollo2
 
-Versión operativa preparada el 30/09/2026. Responsable de ejecución: Maximiliano
-Ariel Pérez, director de OPEN LAB. Canal: maximiliano.perez@unq.edu.ar.
+> **Modelo de ejemplo.** Cada institución que instale Desarrollo2 debe completarlo con sus responsables y validarlo. No compromete a los autores del programa.
+
+Versión operativa preparada el 30/09/2026. Responsable de ejecución: [responsable designado por la institución]. Canal: [correo de contacto].
 Pendiente de validación institucional/jurídica; no acredita cumplimiento integral.
-UNQ indicada como responsable por la coordinación, aún pendiente de formalización.
+Institución indicada como responsable por la coordinación, aún pendiente de formalización.
 
 ## Recepción y registro
 
@@ -80,7 +81,7 @@ de estudio autorizadas. Un pedido relativo a material histórico no habilita usa
 para investigar. Si existen exportaciones anteriores, localizarlas y evaluarlas.
 
 Cerrar solamente después de responder y comprobar lo ejecutado. Mantener tareas
-residuales explícitas y escalar a la UNQ conflictos de conservación o competencia.
+residuales explícitas y escalar a la institución conflictos de conservación o competencia.
 
 ## Plantilla breve de acuse (envío manual)
 

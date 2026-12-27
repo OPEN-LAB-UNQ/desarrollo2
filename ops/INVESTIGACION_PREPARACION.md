@@ -1,5 +1,7 @@
 # Investigación prevista en Desarrollo2 — borrador operativo
 
+> **Modelo de ejemplo.** Cada institución que instale Desarrollo2 debe completarlo con sus responsables y validarlo. No compromete a los autores del programa.
+
 Estado confirmado por la coordinación el 30/09/2026: proyecto aún no ejecutado.
 No acredita aprobación institucional, ética, base jurídica validada ni consentimiento.
 
@@ -20,8 +22,8 @@ No acredita aprobación institucional, ética, base jurídica validada ni consen
 - Copias de trabajo: máximo doce meses desde el cierre documentado de la cursada.
   Al término, solo resultados realmente anónimos y publicaciones autorizadas. No aplicar
   ese plazo indiscriminadamente a notas o archivos académicos sujetos a otra norma.
-- Referente operativo único: Maximiliano Ariel Pérez, director de OPEN LAB;
-  maximiliano.perez@unq.edu.ar. Sin avisos externos automáticos ni designación de DPO.
+- Referente operativo único: [responsable designado por la institución];
+  [correo de contacto]. Sin avisos externos automáticos ni designación de DPO.
 
 ## Implementación actual, expresamente desactivada
 

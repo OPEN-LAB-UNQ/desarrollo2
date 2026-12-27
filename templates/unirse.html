@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='privacy.css') }}">
 <style>.pasos{display:grid;gap:1rem;max-width:520px;margin:1.5rem 0}.paso{padding:1rem 1.2rem;border:1px solid #d9cfd2;border-radius:8px;background:#fff}.paso h2{margin:0 0 .4rem;font-size:1.05rem}.paso p{margin:0 0 .8rem}.boton{display:inline-block;padding:.75rem 1.1rem;background:#b01c2e;color:#fff;border-radius:6px;text-decoration:none;font-weight:600}.boton.secundario{background:#fff;color:#b01c2e;border:1px solid #b01c2e}</style>
 </head><body><main class="privacy-page"><article>
-<p class="eyebrow">Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes</p>
+<p class="eyebrow">{% if inst is defined and inst.nombre[:1] != '[' %}Desarrollo2 · {{ inst.nombre }}{% else %}Desarrollo2{% endif %}</p>
 {% if actividad %}
 <h1>Te invitaron a una actividad</h1>
 <p>Actividad: <strong>{{ actividad.titulo }}</strong></p>

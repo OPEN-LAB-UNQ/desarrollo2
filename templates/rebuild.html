@@ -26,7 +26,7 @@
 {% if teacher and selected %}<section id="contrast"><h2>Contraste · {{ selected.alumno_id }}</h2><p>Una diferencia no implica fraude. Considerá cambios posteriores, apoyos y condiciones de la reconstrucción. El juicio es docente.</p><p class="muted">{{ interval }}</p>{% if delivery %}<details><summary>Entrega original · {{ delivery.t|rebuild_fecha(true) }}</summary><p class="text">{{ delivery.contenido_entrega }}</p></details>{% endif %}<details id="rebuild-history"><summary>Recorrido registrado ({{ history|length }} mensajes)</summary>{% for message in history %}<div id="rebuild-message-{{ message.id }}"><h4>Mensaje {{ message.id }} · {{ message.remitente }} · {{ message.canal }} · {{ message.t|rebuild_fecha(true) }}</h4><p class="text">{{ message.mensaje }}</p></div>{% endfor %}</details>
 {% include '_rebuild_support.html' %}</section>{% endif %}
 {% if teacher %}{% include '_rebuild_guide.html' %}{% endif %}
-<footer><p class="muted">Desarrollo2 · OPEN LAB · Universidad Nacional de Quilmes. <a href="/privacidad">Privacidad y registro pedagógico</a></p></footer></main>
+<footer><p class="muted">Desarrollo2 · software de OPEN LAB (Universidad Nacional de Quilmes). <a href="/privacidad">Privacidad y registro pedagógico</a></p></footer></main>
 {% if not teacher %}<script type="application/json" id="rebuild-saved-draft">{{ saved_draft|tojson }}</script><script src="{{ url_for('static',filename='js/rebuild_draft.js') }}?v=20260930"></script>{% else %}<script src="{{ url_for('static',filename='js/rebuild_teacher.js') }}?v=20260930"></script>{% endif %}
 {% include '_browser_privacy.html' %}
 </body></html>
