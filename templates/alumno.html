@@ -109,7 +109,6 @@
                 <div class="caso-contenido" style="margin-top: 10px;">{{ caso_activo.consigna|formatear_caso|safe }}</div>
             </details>
             {% endif %}
-            {% if recorrido and (recorrido.diseno_actividad or {}).get('sugerir_puntaje') %}<p class="alert info" style="margin-top:16px;">En esta actividad, al evaluar, tu docente puede usar la IA para sistematizar el proceso de evaluación, lo que incluye pedirle una lectura optimista y una dura, cada una con una propuesta de puntaje por criterio. La nota la decide tu docente.</p>{% endif %}
             {% if recorrido and (recorrido.objetivos_aprendizaje or recorrido.reglas_ia or recorrido.criterios_aprendizaje) %}
             <details open style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
                 <summary style="cursor:pointer;font-weight:700;">Acuerdo de trabajo y aprendizaje</summary>

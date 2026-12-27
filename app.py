@@ -11,7 +11,6 @@ import logging
 import os
 from pathlib import Path
 import re
-from statistics import median_low
 import secrets
 import threading
 import time
@@ -61,7 +60,7 @@ from db import (
     get_resumen_limpieza_visual_v5,
     get_evaluacion_docente, guardar_evaluacion_docente,
     get_evaluacion_coevaluacion_docente, guardar_evaluacion_coevaluacion_docente,
-    comparar_puntajes_propuestos, get_propuestas_puntaje, guardar_sugerencia_evaluacion_ia_v8, get_sugerencia_evaluacion_ia_v8,
+    guardar_sugerencia_evaluacion_ia_v8, get_sugerencia_evaluacion_ia_v8,
     resolver_sugerencia_evaluacion_ia_v8, DECISIONES_SUGERENCIA_EVAL,
 )
 from public_readiness import (
@@ -83,6 +82,7 @@ import bibliografia
 import hitos
 from activity_cleanup import menciona
 import declaracion_ia
+import diseno_asistido
 import ficha_riesgo
 import lista_curso
 
@@ -3041,85 +3041,6 @@ def _etapas_para_ia(recorrido, declaracion):
     return "".join(f"{nombre}: {valor or 'No registrada'}\n" for nombre, valor, pedida in etapas if valor or pedida)
 
 
-_VEREDICTO = re.compile(r"\b(?:aprob|desaprob|reprob)\w*", re.I)
-
-
-def _puntaje_sugerido_activo(session_id):
-    """Cada actividad decide si su equipo docente puede pedirle puntajes a la IA. Apagado por defecto, y solo
-    si la instalación tiene encendido el módulo."""
-    from modulos import activo as modulo_activo
-    if not modulo_activo("puntaje_sugerido"):
-        return False
-    return bool((get_configuracion_pedagogica_sesion(session_id).get("diseno_actividad") or {}).get("sugerir_puntaje"))
-
-
-def _momento_puntaje(session_id):
-    """Cuándo aparece la sugerencia: después de la valoración del docente (por defecto) o mientras corrige."""
-    diseno = get_configuracion_pedagogica_sesion(session_id).get("diseno_actividad") or {}
-    return "durante" if diseno.get("momento_puntaje") == "durante" else "despues"
-
-
-# Las dos lecturas salen del mismo pedido, para que se diferencien por la exigencia y no por azar. Como el modelo puede
-# cambiar de un pedido a otro, se pide tres veces y vale el puntaje del medio (pruebas del 26/12/2026).
-PEDIDOS_PUNTAJE = 3
-LECTURAS_PUNTAJE = (("optimista", "Lectura optimista"), ("dura", "Lectura dura"))
-
-
-def _dos_lecturas(respuestas, candidatos, tope):
-    """Arma las dos lecturas con el puntaje del medio de cada una y el texto del pedido que lo dio."""
-    salida = []
-    for clave, nombre in LECTURAS_PUNTAJE:
-        pedidos = []
-        for data in respuestas:
-            origen = data.get("propuestas") if isinstance(data, dict) and isinstance(data.get("propuestas"), dict) else {}
-            items = {}
-            for cid, it in origen.items():
-                if not isinstance(it, dict):
-                    continue
-                dura, optimista = it.get("dura"), it.get("optimista")
-                if type(dura) is not int or type(optimista) is not int or not (0 <= dura <= tope and 0 <= optimista <= tope):
-                    continue
-                items[cid] = {"puntaje": dura if clave == "dura" else max(dura, optimista), "citas": it.get("citas"),
-                              "aparece": it.get("esta" if clave == "dura" else "avance"), "falta": it.get("falta") if clave == "dura" else ""}
-            pedidos.append(_normalizar_puntajes({"propuestas": items}, candidatos, tope))
-        propuestas = {}
-        for cid in candidatos:
-            hallados = [p[cid] for p in pedidos if cid in p]
-            if len(hallados) < 2:
-                continue
-            medio = median_low([h["puntaje"] for h in hallados])
-            elegido = dict(next(h for h in hallados if h["puntaje"] == medio))
-            if clave == "optimista":
-                elegido["motivo"] = elegido["motivo"].replace("Aparece:", "Avance:", 1)
-            propuestas[cid] = elegido
-        salida.append({"clave": clave, "nombre": nombre, "propuestas": propuestas})
-    return salida
-
-
-def _normalizar_puntajes(data, candidatos, tope):
-    """Propuestas de criterios con pasajes verificados, dentro de la escala, con lo que aparece y lo que falta.
-
-    Sin veredictos. Si la propia IA dice que falta algo, no puede proponer el máximo.
-    """
-    origen = data.get("propuestas") if isinstance(data, dict) and isinstance(data.get("propuestas"), dict) else {}
-    texto = lambda v: _neutral(" ".join(v.split()))[:260] if isinstance(v, str) else ""
-    salida = {}
-    for cid, pasajes in candidatos.items():
-        item = origen.get(cid) if isinstance(origen.get(cid), dict) else {}
-        puntaje, aparece, falta = item.get("puntaje"), texto(item.get("aparece")), texto(item.get("falta"))
-        if falta.lower().strip(" .-—") in ("", "nada", "no falta nada", "ninguno", "ninguna"):
-            falta = ""
-        if isinstance(puntaje, bool) or not isinstance(puntaje, int) or not 0 <= puntaje <= tope or not aparece or _VEREDICTO.search(aparece + " " + falta):
-            continue
-        if falta and puntaje == tope:
-            puntaje = tope - 1
-        motivo = f"Aparece: {aparece}" + (f" Falta: {falta}" if falta else "")
-        citas = item.get("citas") if isinstance(item.get("citas"), list) else []
-        usados = [pasajes[i - 1] for i in citas if type(i) is int and 0 < i <= len(pasajes)]
-        salida[cid] = {"puntaje": puntaje, "motivo": motivo, "pasajes": usados or pasajes}
-    return salida
-
-
 def _hay_trabajo_del_estudiante(historial, entrega=None, otros=()):
     """True si el estudiante escribió o entregó algo: sin eso, la IA no se ejecuta."""
     return (any(m.get("from") == "Alumno" and str(m.get("msg") or "").strip() for m in historial or [])
@@ -3287,9 +3208,7 @@ def api_obtener_evaluacion_docente(alumno_id):
                                            get_entrega_final(alumno_id, caso_id=caso_id, session_id=session_id))
     if not ev:
         return jsonify({
-            "hay_registro": registro, "sin_puntuar": [], "sugerir_puntaje": _puntaje_sugerido_activo(session_id),
-            "momento_puntaje": _momento_puntaje(session_id),
-            "existe": False, "alumno_id": alumno_id, "caso_id": caso_id, "session_id": session_id,
+            "hay_registro": registro, "sin_puntuar": [], "existe": False, "alumno_id": alumno_id, "caso_id": caso_id, "session_id": session_id,
             "puntaje_total": 0, "puntaje_max": ESCALA_NOTA, "nota_10": None,
             "modo_puntaje": modo_evaluacion(None, ESCALA_NOTA),
             "comprension_problema": 0, "decision_justificada": 0, "uso_datos": 0,
@@ -3302,8 +3221,6 @@ def api_obtener_evaluacion_docente(alumno_id):
     ev["existe"] = True
     ev["hay_registro"] = registro
     ev["declaracion_ia"] = declaracion_ia.texto(DBConn, alumno_id, caso_id, session_id)
-    ev["sugerir_puntaje"] = _puntaje_sugerido_activo(session_id)
-    ev["momento_puntaje"] = _momento_puntaje(session_id)
     ev["sin_puntuar"] = _sin_puntuar_guardados(ev)
     ev["modo_puntaje"] = modo_evaluacion(ev, ev["puntaje_max"])
     # Las evaluaciones históricas conservan su formato de siete criterios.
@@ -3342,12 +3259,6 @@ def api_guardar_evaluacion_docente(alumno_id):
             session_id=session_id,
         )
         ev = get_evaluacion_docente(alumno_id, caso_id=caso_id, session_id=session_id)
-        try:
-            puestos = data.get("criterios_rubrica") if isinstance(data.get("criterios_rubrica"), dict) else {k: data[k] for k in EVALUACION_DOCENTE_CAMPOS if k in data}
-            faltan = set(data.get("sin_puntuar") or [])
-            comparar_puntajes_propuestos(alumno_id, caso_id, session_id, {k: v for k, v in puestos.items() if k not in faltan}, ev.get("estado"))
-        except Exception:
-            logger.exception("No se pudo anotar la comparación con los puntajes propuestos")
         log_evento("EVALUACION_DOCENTE", session.get("username", "docente"), f"Guardo evaluacion docente para {alumno_id}. Puntaje: {ev.get('puntaje_total', 0)}/{ev.get('puntaje_max')} (nota {ev.get('nota_10')}/10). Estado: {ev.get('estado', 'borrador')}.", caso_id=caso_id, session_id=session_id)
         if ev.get("estado") == "cerrada":
             declaracion_ia.consolidar(DBConn, alumno_id, caso_id, session_id)
@@ -3548,112 +3459,6 @@ def api_sugerir_evaluacion_integral(alumno_id):
         return jsonify(data)
     except Exception as e:
         logger.exception("Error sugiriendo evaluacion integral")
-        return _json_error(e)
-
-
-@app.route("/api/docente/sugerir_puntajes/<alumno_id>", methods=["POST"])
-@limiter.limit("120 per hour")
-def api_sugerir_puntajes(alumno_id):
-    """Propuesta de puntaje por criterio, a pedido del docente, apoyada en los pasajes ya verificados. No guarda la evaluación."""
-    if not rol_requerido("docente"):
-        return jsonify({"error": "No autorizado"}), 403
-    caso_id, session_id = exigir_actividad("editar", alumno_id)
-    alumno_id = sanitizar(alumno_id)
-    if not _puntaje_sugerido_activo(session_id):
-        return jsonify({"error": "La sistematización del proceso de evaluación está apagada en esta actividad."}), 403
-    pedido = request.get_json(silent=True) or {}
-    try:
-        previa = get_sugerencia_evaluacion_ia_v8(int(pedido.get("sugerencia_id")))
-    except (TypeError, ValueError):
-        previa = None
-    if (not previa or (previa.get("alumno_id"), int(previa.get("caso_id") or 0), int(previa.get("session_id") or 0)) != (alumno_id, int(caso_id), int(session_id))
-            or (previa.get("payload") or {}).get("formato") != "pasajes_v2"):
-        return jsonify({"error": "Primero pedí las evidencias de este estudiante."}), 409
-    hia, _ = get_historial(alumno_id, caso_id=caso_id, session_id=session_id)
-    entrega = get_entrega_final(alumno_id, caso_id=caso_id, session_id=session_id)
-    if not _hay_trabajo_del_estudiante(hia, entrega):
-        return jsonify({"error": SIN_REGISTRO, "sin_registro": True}), 409
-    caso = get_caso(caso_id) or {}
-    rubrica = criterios_desde_rubrica(caso.get("rubrica"))
-    existente = get_evaluacion_docente(alumno_id, caso_id=caso_id, session_id=session_id)
-    if existente and ((rubrica and _valores_rubrica_guardados(existente) is None) or modo_evaluacion(existente, existente["puntaje_max"]) != "escala"):
-        return jsonify({"error": "Esta evaluación usa un formulario anterior: no se proponen puntajes."}), 409
-    criterios = rubrica or CRITERIOS_EVAL_CLASICOS
-    tope = nivel_maximo_rubrica(rubrica) if rubrica else 5
-    momento = _momento_puntaje(session_id)
-    if momento == "despues" and (not existente or _sin_puntuar_guardados(existente)):
-        return jsonify({"error": "En esta actividad la sugerencia aparece después de tu valoración: puntuá todos los criterios y guardá "
-                                 "(puede ser como borrador).", "falta_valoracion": True}), 409
-    anteriores = get_propuestas_puntaje(alumno_id, caso_id, session_id)
-    if anteriores:  # «antes» es la valoración previa a la primera sugerencia; si la primera fue «durante», no existe.
-        antes = anteriores[0].get("antes")
-    elif momento == "despues":
-        antes = _valores_rubrica_guardados(existente) if rubrica else {k: existente.get(k) for k in EVALUACION_DOCENTE_CAMPOS}
-    else:
-        antes = None
-    evidencias = previa["payload"].get("criterios") or {}
-    candidatos = {}
-    for c in criterios:
-        verificados = [t for t in (evidencias.get(c["id"]) or {}).get("pasajes") or [] if "⚠" not in t]
-        if verificados:
-            candidatos[c["id"]] = verificados
-    if not candidatos:
-        return jsonify({"error": "No hay pasajes verificados: la IA no propone puntajes."}), 409
-    lista = "\n".join(f"- {c['id']}: {c['nombre']} — {c['descripcion']}\n  Pasajes: "
-                       + " ".join(f"[{n}] {verificacion_citas.para_ia(t)}" for n, t in enumerate(candidatos[c['id']], 1))
-                       for c in criterios if c["id"] in candidatos)
-    prompt = f"""
-Sos un asistente para el juicio docente en Desarrollo2. La nota la decide la persona docente. A su pedido, proponés como punto de partida un puntaje por criterio y por qué, apoyado en los pasajes del registro.
-
-Reglas:
-- Hacé dos lecturas del mismo trabajo, criterio por criterio, en números enteros de 0 a {tope}.
-- «dura»: cuenta solo lo escrito de forma explícita. 0 no hace nada de lo que pide (nombrar el tema o decir que falta no cuenta); 1 hace una parte; en el medio, la mitad; {tope} menos 1, todo salvo un detalle menor; {tope}, todo, explícito y con datos del caso.
-- «optimista»: reconoce lo que está en camino o implícito. Parte del puntaje duro y suma 1 si hay un avance que la dura no contó, o 2 si la idea central ya se entiende aunque no esté dicha del todo. Si no hay avance, repite el duro. Nunca baja del duro ni supera {tope}.
-- «esta»: en una oración, qué de lo que pide el criterio está escrito; si no hay nada, «nada de lo pedido». «falta»: qué no se ve; si no falta nada, «nada».
-- «avance»: en una oración dirigida a quien evalúa, qué está logrado o en camino y podría reconocerse.
-- Proponé solo para los criterios de la lista, según lo que muestran sus pasajes y el registro.
-- En la respuesta usá cada id exactamente como figura en la lista de criterios: no lo traduzcas ni lo cambies.
-- Sin elogios ni adjetivos que valoren.
-- «citas»: los números de los pasajes en los que te apoyás para ese criterio.
-- No propongas aprobar ni desaprobar, ni nota final, ni total.
-- Si con ese registro no se puede decidir un criterio, no lo incluyas.
-- La muestra del diálogo es parcial: que algo no aparezca no prueba falta de aprendizaje.
-- No atribuyas emociones, intenciones, personalidad ni fraude.
-- Escribí en español rioplatense. Devolvé únicamente JSON válido.
-
-CASO:
-Titulo: {caso.get('titulo', '')}
-Consigna: {caso.get('consigna', '')}
-Rubrica del caso: {caso.get('rubrica', '')}
-
-ALUMNO: {seudonimo_ia(alumno_id)}
-
-HISTORIAL CON IA:
-{verificacion_citas.para_ia(educational_history(hia, 20))}
-
-ENTREGA FINAL:
-{verificacion_citas.para_ia((entrega or {}).get("contenido_entrega") or SIN_ENTREGA_IA)}
-
-CRITERIOS:
-{lista}
-
-Formato exacto:
-{{"propuestas": {{"<id del criterio>": {{"esta": "<una oración>", "falta": "<una oración o nada>", "avance": "<una oración>", "citas": [1], "dura": 0, "optimista": 0}}}}}}
-"""
-    try:
-        respuestas, modelo = [], None
-        for _ in range(PEDIDOS_PUNTAJE):
-            r = completar_ia(proveedor_ia_actividad(session_id), identifiers=(alumno_id,), uso="puntaje", response_format={"type": "json_object"},
-                             temperature=0, messages=[{"role": "user", "content": prompt}])
-            respuestas.append(json_de_respuesta(r.choices[0].message.content))
-            modelo = getattr(r, "model", None)
-        lecturas = _dos_lecturas(respuestas, candidatos, tope)
-        guardado = {"formato": "puntajes_v2", "evidencias_id": previa["id"], "tope": tope, "momento": momento, "antes": antes, "lecturas": lecturas,
-                    "modelo": modelo, "pedidos": [r.get("propuestas") if isinstance(r, dict) else None for r in respuestas]}
-        nueva = guardar_sugerencia_evaluacion_ia_v8(alumno_id, guardado, docente=session.get("username", "docente"), caso_id=caso_id, session_id=session_id)
-        return jsonify({"sugerencia_id": nueva, "tope": tope, "momento": momento, "lecturas": lecturas})
-    except Exception as e:
-        logger.exception("Error proponiendo puntajes")
         return _json_error(e)
 
 
@@ -4858,6 +4663,9 @@ lista_curso.register(app, DBConn, limiter, rol_requerido=rol_requerido, exigir_a
                      actividad_actual=sesion_docente_actual_id, puede=docente_autorizado,
                      analisis_activo=analisis_estudiante.activo, criterios_del_caso=_criterios_para_lista,
                      analizar=_analizar_para_lista, log_evento=log_evento, error_publico=_json_error)
+diseno_asistido.register(app, limiter, rol_requerido=rol_requerido, actividad_actual=sesion_docente_actual_id,
+                         proveedor_de=proveedor_ia_actividad, completar=completar_ia, leer_json=json_de_respuesta,
+                         log_evento=log_evento, usuario=lambda: session.get("username"))
 bibliografia.register(app, DBConn, limiter, exigir_actividad, _actividad_del_alumno, log_evento)
 ficha_riesgo.register(app, rol_requerido=rol_requerido, exigir_actividad=exigir_actividad,
                       actividad_actual=sesion_docente_actual_id, get_caso=get_caso,
@@ -4944,12 +4752,6 @@ from privacy import ensure_schema as ensure_privacy_schema, register_privacy, ch
 ensure_privacy_schema(DBConn)
 register_privacy(app, DBConn)
 import registro_accesos
-
-
-@app.context_processor
-def puntaje_en_plantillas():
-    from modulos import activo as modulo_activo
-    return {"puntaje_sugerido_disponible": modulo_activo("puntaje_sugerido")}
 
 
 registro_accesos.register(app, DBConn, rol_requerido=rol_requerido, es_administrador=es_docente_administrador)

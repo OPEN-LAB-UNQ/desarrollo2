@@ -1379,44 +1379,6 @@ def get_sugerencia_evaluacion_ia_v8(sugerencia_id):
     return d
 
 
-def get_propuestas_puntaje(alumno_id, caso_id, session_id):
-    """Propuestas de puntaje ya pedidas para este estudiante, de la más vieja a la más nueva."""
-    with DBConn() as conn:
-        filas = conn.execute(
-            "SELECT payload_json FROM sugerencias_evaluacion_ia WHERE alumno_id=? AND caso_id=? AND session_id=? ORDER BY id",
-            (alumno_id, caso_id, session_id)).fetchall()
-    datos = [_safe_json_loads(f["payload_json"], {}) for f in filas]
-    return [d for d in datos if str(d.get("formato") or "").startswith("puntajes_")]
-
-
-def comparar_puntajes_propuestos(alumno_id, caso_id, session_id, puestos, estado):
-    """Anota, en la última propuesta de puntajes de la IA, qué puso el docente en cada criterio propuesto.
-
-    Sirve para saber con datos cuánto se aparta el docente de lo sugerido. Devuelve la comparación o None.
-    """
-    with DBConn() as conn:
-        filas = conn.execute(
-            "SELECT id, payload_json FROM sugerencias_evaluacion_ia WHERE alumno_id=? AND caso_id=? AND session_id=? ORDER BY id DESC LIMIT 30",
-            (alumno_id, caso_id, session_id)).fetchall()
-        for fila in filas:
-            datos = _safe_json_loads(fila["payload_json"], {})
-            if datos.get("formato") == "puntajes_v2":
-                lecturas = datos.get("lecturas") or []
-                propuestos = {cid for l in lecturas for cid in l.get("propuestas") or {}}
-                criterios = {cid: {"propuesto": {l["clave"]: (l["propuestas"].get(cid) or {}).get("puntaje") for l in lecturas},
-                                   "antes": (datos.get("antes") or {}).get(cid), "docente": puestos[cid]}
-                             for cid in propuestos if cid in puestos}
-            elif datos.get("formato") == "puntajes_v1":
-                criterios = {cid: {"propuesto": p.get("puntaje"), "docente": puestos[cid]}
-                             for cid, p in (datos.get("propuestas") or {}).items() if cid in puestos}
-            else:
-                continue
-            datos["comparacion"] = {"estado": estado, "t": ahora(), "criterios": criterios}
-            conn.execute("UPDATE sugerencias_evaluacion_ia SET payload_json=? WHERE id=?", (json.dumps(datos, ensure_ascii=False), fila["id"]))
-            return datos["comparacion"]
-    return None
-
-
 # Las sugerencias señalan evidencias; el docente solo las marca como revisadas o las descarta.
 # Los registros anteriores conservan sus decisiones históricas (aprobada, rechazada, aplicada).
 DECISIONES_SUGERENCIA_EVAL = ("revisada", "descartada")

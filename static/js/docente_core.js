@@ -1092,8 +1092,7 @@ window.aplicarMecanismoSesionActiva = function(sesion) {
     if(el("criterios-aprendizaje")) el("criterios-aprendizaje").value = sesion.criterios_aprendizaje || "";
     let diseno = sesion.diseno_actividad || {};
     if(typeof diseno === "string") { try { diseno = JSON.parse(diseno); } catch(e) { diseno = {}; } }
-    ["contexto","decision","evidencia","alternativas","singularidad","hitos","sugerir_puntaje"].forEach(k => { if(el(`diseno-${k}`)) el(`diseno-${k}`).checked = !!diseno[k]; });
-    if(el("diseno-momento_puntaje")) el("diseno-momento_puntaje").value = diseno.momento_puntaje === "durante" ? "durante" : "despues";
+    ["contexto","decision","evidencia","alternativas","singularidad","hitos"].forEach(k => { if(el(`diseno-${k}`)) el(`diseno-${k}`).checked = !!diseno[k]; });
     if(el("reglas-estudiante")) el("reglas-estudiante").value = diseno.reglas_estudiante || "";
     if(el("exportar-investigacion")) el("exportar-investigacion").href = `/docente/exportar_investigacion.csv?session_id=${encodeURIComponent(sesion.id)}`;
     actualizarAyudaMecanismoEDID();
@@ -1116,9 +1115,8 @@ window.guardarMecanismoEDID = async function() {
                 reglas_ia: el("reglas-ia")?.value || "",
                 criterios_aprendizaje: el("criterios-aprendizaje")?.value || "",
                 diseno_actividad: Object.assign(
-                    Object.fromEntries(["contexto","decision","evidencia","alternativas","singularidad","hitos","sugerir_puntaje"].map(k => [k, !!el(`diseno-${k}`)?.checked])),
-                    {reglas_estudiante: (el("reglas-estudiante")?.value || "").trim()},
-                    el("diseno-momento_puntaje") ? {momento_puntaje: el("diseno-momento_puntaje").value} : {})
+                    Object.fromEntries(["contexto","decision","evidencia","alternativas","singularidad","hitos"].map(k => [k, !!el(`diseno-${k}`)?.checked])),
+                    {reglas_estudiante: (el("reglas-estudiante")?.value || "").trim()})
             })
         });
         const data = await res.json().catch(() => ({}));
@@ -1508,53 +1506,11 @@ function marcarRegistroV10(hay) {
 function mostrarAccionesEvidencia(ver) {
     const acciones = el("evid-acciones");
     if(acciones) acciones.style.display = ver ? "flex" : "none";
-    const boton = el("btn-puntajes-ia");
-    if(boton) boton.style.display = ver && window.puntajeSugeridoActivo && [...(document.querySelectorAll?.(".eval-cuadro .evid-celda") || [])].some(td => td.innerHTML) ? "" : "none";
 }
 
 // Los textos de la ayuda dicen lo que la actividad tiene habilitado.
-function marcarPuntajeSugerido(activo, momento) {
-    window.puntajeSugeridoActivo = !!activo;
-    const nota = el("eval-nota-ia"), ayuda = el("eval-ayuda-ia");
-    if(nota) nota.textContent = activo
-        ? (momento === "durante"
-            ? "La IA señala pasajes y, si lo pedís, da dos lecturas con su puntaje. La nota la decidís vos: revisalas contra el registro."
-            : "Primero puntuá y guardá tu valoración; después podés pedir dos lecturas de la IA y compararlas. La nota la decidís vos.")
-        : "La IA señala posibles evidencias; no califica. Interpretás los registros, orientás la devolución y fundamentás el juicio evaluativo.";
-    if(ayuda) ayuda.textContent = activo
-        ? "Busca, criterio por criterio, pasajes del registro y propone qué comprobar. En esta actividad también podés pedirle dos lecturas con puntaje; nada se completa solo."
-        : "Busca, criterio por criterio, pasajes del registro y propone qué comprobar. No dice si están bien o mal.";
-}
 
-window.sugerirPuntajesV10 = async function() {
-    const datos = sugerenciaEvaluacionActualV8, aviso = el("eval-evidencias-estado"), boton = el("btn-puntajes-ia");
-    if (!datos || !window.alumnoActual) return;
-    const pedido = datos.pedido;
-    boton.disabled = true; aviso.textContent = "Pidiendo la propuesta de puntajes...";
-    try {
-        const res = await fetch(`/api/docente/sugerir_puntajes/${encodeURIComponent(window.alumnoActual)}${qsCasoAlumno()}`,
-            { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ sugerencia_id: datos.sugerencia_id }) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "No se pudo obtener la propuesta.");
-        if (sugerenciaEvaluacionActualV8 !== datos || pedido !== window.alumnoActual + qsCasoAlumno()) return;
-        Object.assign(datos, { lecturas: data.lecturas || [], tope: data.tope });
-        pintarCeldasEvidencia();
-        aviso.textContent = datos.lecturas.some(l => Object.keys(l.propuestas).length)
-            ? "Están la lectura optimista y la dura. La IA puede variar de un pedido a otro: usá o cambiá cada puntaje."
-            : "La IA no propuso puntajes con este registro.";
-    } catch (e) { aviso.textContent = ""; alert("Error: " + e.message); }
-    finally { boton.disabled = false; }
-}
 
-window.usarPuntajeIA = function(valor) {
-    const corte = String(valor).indexOf("|"), cid = String(valor).slice(corte + 1);
-    const propuesta = sugerenciaEvaluacionActualV8?.lecturas?.[Number(String(valor).slice(0, corte))]?.propuestas?.[cid];
-    const cuerpo = el(window.evaluacionRubricaV9 ? 'eval-rubrica' : 'eval-legacy');
-    const fila = [...(cuerpo?.querySelectorAll('tr') || [])].find(f => f.dataset.criterioFila === cid);
-    if (!propuesta || !fila) return;
-    fila.querySelector('input').value = propuesta.puntaje;
-    calcularTotalEvaluacionDocenteV2();
-}
 
 // Con evidencias pedidas, cada una va en la fila de su criterio. Devuelve false si los criterios no coinciden con el cuadro.
 function pintarCeldasEvidencia() {
@@ -1567,8 +1523,7 @@ function pintarCeldasEvidencia() {
     const filas = Object.fromEntries([...cuerpo.querySelectorAll('tr')].map(f => [f.dataset.criterioFila, f]));
     const { criterios } = ordenarEvidencias(datos);
     if(!criterios.length || !criterios.every(c => filas[c.id])) return false;
-    criterios.forEach(c => filas[c.id].querySelector('.evid-celda').innerHTML = cuerpoEvidencia(c, datos.origenes || {})
-        + (datos.lecturas ? htmlPropuesta(c.id, datos.lecturas, datos.tope) : ""));
+    criterios.forEach(c => filas[c.id].querySelector('.evid-celda').innerHTML = cuerpoEvidencia(c, datos.origenes || {}));
     return true;
 }
 
@@ -1638,7 +1593,6 @@ window.cargarEvaluacionDocenteV2 = async function() {
         cuerpo?.querySelectorAll?.('tr').forEach(f => { if(!data.existe || vacios.has(f.dataset.criterioFila)) f.querySelector('input').value = ""; });
         calcularTotalEvaluacionDocenteV2();
         marcarRegistroV10(data.hay_registro !== false);
-        marcarPuntajeSugerido(data.sugerir_puntaje, data.momento_puntaje);
         if (sugerenciaEvaluacionActualV8) mostrarAccionesEvidencia(true);
         pintarPreguntasJuicio([...(cuerpo?.querySelectorAll?.('tr th') || [])].map(t => t.firstChild?.textContent.trim()).filter(Boolean));
         if(el("btn-reabrir")) el("btn-reabrir").style.display = data.estado === "cerrada" ? "" : "none";
@@ -1767,23 +1721,6 @@ function htmlEvidencias(data, descripciones = {}, enCuadro = false) {
         + tarjetas);
 }
 
-// Una lectura optimista y una dura: primero las razones y los fragmentos, después el número. Nada se completa solo.
-// Cada puntaje es el del medio de tres pedidos. Se marca el criterio donde las dos se separan 2 puntos o más.
-function htmlPropuesta(cid, lecturas, tope) {
-    const puntos = lecturas.map(l => l.propuestas[cid]?.puntaje);
-    const dados = puntos.filter(p => p !== undefined);
-    const aviso = dados.length > 1 && Math.max(...dados) - Math.min(...dados) >= 2
-        ? `<p class="evid-difieren"><strong>Las dos lecturas se separan mucho:</strong> mirá este criterio.</p>` : "";
-    return aviso + lecturas.map((l, i) => {
-        const p = l.propuestas[cid];
-        if (!p) return `<div class="evid-propuesta"><em>${esc(l.nombre)}</em><small>No propone puntaje para este criterio.</small></div>`;
-        const valor = esc(i + "|" + cid).replace(/"/g, "&quot;");
-        return `<div class="evid-propuesta"><em>${esc(l.nombre)}</em><small>${esc(p.motivo)}</small>`
-            + `<small>Se apoya en: ${(p.pasajes || []).map(t => esc(t)).join(" · ")}</small>`
-            + `<span>Puntaje propuesto: <strong>${esc(p.puntaje)}</strong> de ${esc(tope)}</span> `
-            + `<button type="button" class="ghost" data-security-action="usar-puntaje" data-security-value="${valor}">Usar ${esc(p.puntaje)}</button></div>`;
-    }).join("");
-}
 
 window.abrirEvidenciasV10 = function(abrir) {
     document.querySelectorAll("#sug-v8-contenido details").forEach(d => d.open = abrir);

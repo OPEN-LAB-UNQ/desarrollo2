@@ -614,8 +614,6 @@ button.ghost:hover { background: var(--bg-chat); color: var(--text-main); }
 .evid-acciones { gap: 10px; flex-wrap: wrap; margin-top: .75rem; }
 .evid-origen { display: block; font-size: .75rem; color: var(--text-muted); }
 .evid-propuesta { margin: .5rem 0 0; padding: .4rem .55rem; border: 1px dashed #7950f2; border-radius: var(--radius-sm); }
-.evid-difieren { margin: .5rem 0 0; }
-.evid-propuesta em { display: block; font-weight: 700; }
 .evid-propuesta button { font-size: .8rem; padding: .2rem .65rem; margin-left: .35rem; }
 .evid-propuesta small { display: block; margin-top: .25rem; color: var(--text-muted); }
 .juicio-sugeridas { margin-top: .75rem; font-size: .85rem; }

@@ -74,7 +74,7 @@ sudo nano .env
 | `OPENAI_API_KEY` | Clave del proveedor. La aplicación arranca sin ella, pero la IA no responde |
 | `OPENAI_MODEL` | Modelo (por defecto `gpt-4o-mini`) |
 | `OPENAI_BASE_URL` | Opcional: servidor propio compatible con la API de OpenAI |
-| `OPENAI_MODEL_PUNTAJE`, `OPENAI_MODEL_JUICIO` | Modelo del puntaje sugerido y del juicio docente (por defecto `gpt-5.4-mini`). **Con un servidor propio, definir las dos con un modelo que ese servidor tenga.** |
+| `OPENAI_MODEL_PUNTAJE`, `OPENAI_MODEL_JUICIO` | Modelo del juicio docente (por defecto `gpt-5.4-mini`). **Con un servidor propio, definir las dos con un modelo que ese servidor tenga.** |
 | `OPENAI_RAZONAMIENTO_PUNTAJE`, `OPENAI_RAZONAMIENTO_JUICIO` | Esfuerzo de razonamiento (`low` por defecto solo con `gpt-5.4-mini`; vacío lo apaga) |
 
 ### IA propia con Jan
@@ -270,7 +270,7 @@ Para desactivar una plataforma: `lti_admin.py desactivar --plataforma 1`.
 2. Revisar `templates/privacidad_sitio.html`, las páginas públicas y los textos que nombran a OPEN LAB.
 3. Reemplazar la imagen genérica `static/logo-unq-color-rgb-oficial.jpg` por el logo de su institución y ajustar su texto alternativo y enlace en las plantillas.
 4. Acordar el tratamiento de datos con el proveedor de IA y con el alojamiento.
-5. Decidir de forma expresa si se habilita el análisis de la entrega (`ANALISIS_ENTREGA_IA=1`), el análisis por estudiante (`ANALISIS_POR_ESTUDIANTE=1`) y la voz (`VOZ_ACTIVA=1`).
+5. Decidir de forma expresa si se habilita el análisis de la entrega (`ANALISIS_ENTREGA_IA=1`), el análisis por estudiante (`ANALISIS_POR_ESTUDIANTE=1`) la voz (`VOZ_ACTIVA=1`) y el diseño de actividades con IA (`DISENO_IA=1`, que no usa datos de estudiantes).
 6. Decidir si se activa el trabajo sin conexión (`SIN_CONEXION=1`, apagado por defecto). El archivo que entrega cada estudiante contiene datos personales.
 7. Informar a estudiantes y docentes que conversan con una IA y quién la supervisa.
 
@@ -285,6 +285,6 @@ Para desactivar una plataforma: `lti_admin.py desactivar --plataforma 1`.
 | La IA no responde | Revisar `OPENAI_API_KEY`, el modelo y la salida a internet del servidor |
 | El chat no se actualiza solo | El servidor web no está pasando las cabeceras `Upgrade` y `Connection` |
 
-## Voz y puntaje sugerido
+## Voz
 
-La voz (`VOZ_ACTIVA=1`) y el puntaje sugerido (`PUNTAJE_SUGERIDO=1`) son opcionales y vienen apagados. El audio de la voz se envía al proveedor de IA configurado, que tiene que cumplir las normas del país de la institución, o ser una IA local.
+La voz (`VOZ_ACTIVA=1`) es opcional y viene apagada. El audio de la voz se envía al proveedor de IA configurado, que tiene que cumplir las normas del país de la institución, o ser una IA local.
