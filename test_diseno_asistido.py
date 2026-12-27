@@ -27,9 +27,9 @@ class Propuesta(unittest.TestCase):
 
 class Ruta(unittest.TestCase):
     def setUp(self):
-        self.encendido, self.docente, self.pedidos = True, True, []
+        self.apagados, self.docente, self.pedidos = set(), True, []
         original = d.activo
-        d.activo = lambda: self.encendido
+        d.activo = lambda clave: clave not in self.apagados
         self.addCleanup(setattr, d, "activo", original)
         app = Flask(__name__)
 
@@ -53,9 +53,9 @@ class Ruta(unittest.TestCase):
 
     def test_apagado_o_sin_ser_docente_no_llama_a_la_ia(self):
         completos = {"tema": "t", "proposito": "p", "objetivos": "o"}
-        self.encendido = False
+        self.apagados = {"diseno_ia"}
         self.assertEqual(self.pedir(**completos).status_code, 403)
-        self.encendido, self.docente = True, False
+        self.apagados, self.docente = set(), False
         self.assertEqual(self.pedir(**completos).status_code, 403)
         self.assertEqual(self.pedidos, [])
 
@@ -65,6 +65,14 @@ class Ruta(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.get_json()["consigna"], "c")
         self.assertIn("Inflación", self.pedidos[0])
+
+    def test_cada_ayuda_tiene_su_interruptor(self):
+        actividad = {"tema": "t", "proposito": "p", "objetivos": "o"}
+        criterios = {"consigna": "c"}
+        for apagado, esperado in (("diseno_ia", (403, 200)), ("criterios_ia", (200, 403))):
+            self.apagados = {apagado}
+            self.assertEqual((self.pedir(**actividad).status_code,
+                              self.cliente.post("/api/docente/disenar_criterios", json=criterios).status_code), esperado)
 
     def test_los_criterios_se_piden_sobre_la_consigna(self):
         ruta = "/api/docente/disenar_criterios"

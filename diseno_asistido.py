@@ -2,7 +2,7 @@
 
 Trabaja solo con lo que escribe la persona docente sobre la actividad; no lee datos de estudiantes. No guarda nada:
 devuelve una propuesta que el docente pasa al formulario del caso, corrige y guarda si quiere.
-Apagada de fábrica (DISENO_IA=1 la enciende).
+Cada ayuda tiene su módulo, apagado de fábrica (DISENO_IA=1 y CRITERIOS_IA=1 los encienden).
 """
 import json
 import logging
@@ -17,11 +17,11 @@ logger = logging.getLogger(__name__)
 CAMPOS = {"tema": 300, "proposito": 600, "objetivos": 1200, "destinatarios": 300}
 CAMPOS_CRITERIOS = {"consigna": 3000, "objetivos": 1200}
 NIVELES = ("Inicial", "En proceso", "Logrado", "Destacado")
-MENSAJE_APAGADO = "Esta instalación tiene desactivado el diseño de actividades con IA."
+MENSAJE_APAGADO = "Esta instalación tiene apagada esta ayuda de diseño."
 
 
-def activo():
-    return modulos.activo("diseno_ia")
+def activo(clave):
+    return modulos.activo(clave)
 
 
 def _linea(valor, tope):
@@ -118,12 +118,12 @@ Formato exacto:
 def register(app, limiter, *, rol_requerido, actividad_actual, proveedor_de, completar, leer_json, log_evento, usuario):
     @app.context_processor
     def diseno_en_plantillas():
-        return {"diseno_ia_activo": activo()}
+        return {"diseno_ia_activo": activo("diseno_ia"), "criterios_ia_activo": activo("criterios_ia")}
 
-    def proponer(limites, obligatorios, falta, armar, normalizar, registro):
+    def proponer(modulo, limites, obligatorios, falta, armar, normalizar, registro):
         if not rol_requerido("docente"):
             return jsonify({"error": "No autorizado"}), 403
-        if not activo():
+        if not activo(modulo):
             return jsonify({"error": MENSAJE_APAGADO, "desactivado_por_instalacion": True}), 403
         pedido = request.get_json(silent=True)
         pedido = pedido if isinstance(pedido, dict) else {}
@@ -145,11 +145,11 @@ def register(app, limiter, *, rol_requerido, actividad_actual, proveedor_de, com
     @app.route("/api/docente/disenar_actividad", methods=["POST"])
     @limiter.limit("30 per hour;100 per day")
     def api_disenar_actividad():
-        return proponer(CAMPOS, ("tema", "proposito", "objetivos"), "Completá tema, propósito y objetivos.",
+        return proponer("diseno_ia", CAMPOS, ("tema", "proposito", "objetivos"), "Completá tema, propósito y objetivos.",
                         pedido_actividad, normalizar_actividad, "diseno_actividad_ia")
 
     @app.route("/api/docente/disenar_criterios", methods=["POST"])
     @limiter.limit("30 per hour;100 per day")
     def api_disenar_criterios():
-        return proponer(CAMPOS_CRITERIOS, ("consigna",), "Primero escribí la consigna.",
+        return proponer("criterios_ia", CAMPOS_CRITERIOS, ("consigna",), "Primero escribí la consigna.",
                         pedido_criterios, normalizar_criterios, "diseno_criterios_ia")

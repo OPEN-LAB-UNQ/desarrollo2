@@ -38,7 +38,8 @@ De fábrica, nada asiste la evaluación y la voz está apagada.
 
 | Función | Cómo se enciende |
 | --- | --- |
-| Diseño de consignas y criterios (sin datos de estudiantes) | `DISENO_IA=1` |
+| Diseño de consignas (sin datos de estudiantes) | `DISENO_IA=1` |
+| Diseño de criterios (sin datos de estudiantes) | `CRITERIOS_IA=1` |
 | Análisis de la entrega | `ANALISIS_ENTREGA_IA=1` |
 | Análisis por estudiante y juicio docente | `ANALISIS_POR_ESTUDIANTE=1` |
 | Voz | `VOZ_ACTIVA=1` |

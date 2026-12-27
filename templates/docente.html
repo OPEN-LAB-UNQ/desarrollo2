@@ -628,7 +628,7 @@
                 <textarea aria-label="Preguntas guía" name="preguntas_guia" id="caso_preguntas" rows="3" style="margin-bottom:1rem;">{{ caso_activo.preguntas_guia if caso_activo else '' }}</textarea>
                 <label>Instrucciones IA</label>
                 <textarea aria-label="Instrucciones para la IA" name="prompt_ia" id="caso_prompt_ia" rows="3" style="margin-bottom:1rem;">{{ caso_activo.prompt_ia if caso_activo else '' }}</textarea>
-                {% if diseno_ia_activo and (es_admin or caso_editable) %}
+                {% if criterios_ia_activo and (es_admin or caso_editable) %}
                 <details id="criterios-asistidos" style="margin-bottom:1rem;">
                     <summary>📋 Diseñar los criterios de evaluación con ayuda de la IA</summary>
                     <p class="text-muted">La IA propone criterios y niveles a partir de la consigna del caso, la hayas escrito vos o no. No escribas datos de estudiantes.</p>
