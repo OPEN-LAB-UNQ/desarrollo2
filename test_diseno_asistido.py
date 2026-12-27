@@ -13,15 +13,16 @@ def criterio(nombre):
 
 class Propuesta(unittest.TestCase):
     def test_la_rubrica_propuesta_la_lee_la_aplicacion(self):
-        p = d.normalizar({"consigna": "Analizá el caso.", "preguntas_guia": ["¿Por qué?"],
-                          "criterios": [criterio("Fundamentación: uso"), criterio("Revisión"), criterio("Relación")]})
+        p = d.normalizar_criterios({"criterios": [criterio("Fundamentación"), criterio("Revisión"), criterio("Relación")]})
         leidos = criterios_desde_rubrica(p["rubrica"])
-        self.assertEqual([c["nombre"] for c in leidos], ["Fundamentación  uso".replace("  ", " "), "Revisión", "Relación"])
+        self.assertEqual([c["nombre"] for c in leidos], ["Fundamentación", "Revisión", "Relación"])
         self.assertIn("Destacado: d.", leidos[0]["descripcion"])
 
-    def test_con_menos_de_tres_criterios_no_hay_propuesta(self):
-        self.assertIsNone(d.normalizar({"consigna": "x", "criterios": [criterio("Uno"), criterio("Dos")]}))
-        self.assertIsNone(d.normalizar("no es un objeto"))
+    def test_la_actividad_y_los_criterios_van_por_separado(self):
+        actividad = d.normalizar_actividad({"consigna": "Analizá el caso.", "criterios": [criterio("Uno")]})
+        self.assertNotIn("rubrica", actividad)
+        self.assertIsNone(d.normalizar_criterios({"criterios": [criterio("Uno"), criterio("Dos")]}))
+        self.assertIsNone(d.normalizar_actividad("no es un objeto"))
 
 
 class Ruta(unittest.TestCase):
@@ -62,8 +63,16 @@ class Ruta(unittest.TestCase):
         self.assertEqual(self.pedir(tema="t").status_code, 400)
         r = self.pedir(tema="Inflación", proposito="p", objetivos="o")
         self.assertEqual(r.status_code, 200)
-        self.assertIn("- Uno:", r.get_json()["rubrica"])
+        self.assertEqual(r.get_json()["consigna"], "c")
         self.assertIn("Inflación", self.pedidos[0])
+
+    def test_los_criterios_se_piden_sobre_la_consigna(self):
+        ruta = "/api/docente/disenar_criterios"
+        self.assertEqual(self.cliente.post(ruta, json={}).status_code, 400)
+        r = self.cliente.post(ruta, json={"consigna": "Analizá la inflación."})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("- Uno:", r.get_json()["rubrica"])
+        self.assertIn("Analizá la inflación.", self.pedidos[-1])
 
 
 if __name__ == "__main__":

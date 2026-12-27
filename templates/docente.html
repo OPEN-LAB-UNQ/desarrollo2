@@ -594,7 +594,7 @@
                 <input type="hidden" name="caso_id" id="caso_id" value="{{ caso_activo.id if caso_activo else '' }}">
                 {% if diseno_ia_activo and (es_admin or caso_editable) %}
                 <details id="diseno-asistido" style="margin-bottom:1rem;">
-                    <summary>✏️ Armar consigna y criterios con ayuda de la IA</summary>
+                    <summary>✏️ Diseñar la actividad con ayuda de la IA</summary>
                     <p class="text-muted">Contá de qué se trata la actividad. La IA propone un borrador y vos decidís. No escribas datos de estudiantes.</p>
                     <label for="diseno-tema">Tema</label>
                     <input type="text" id="diseno-tema" maxlength="300">
@@ -628,6 +628,18 @@
                 <textarea aria-label="Preguntas guía" name="preguntas_guia" id="caso_preguntas" rows="3" style="margin-bottom:1rem;">{{ caso_activo.preguntas_guia if caso_activo else '' }}</textarea>
                 <label>Instrucciones IA</label>
                 <textarea aria-label="Instrucciones para la IA" name="prompt_ia" id="caso_prompt_ia" rows="3" style="margin-bottom:1rem;">{{ caso_activo.prompt_ia if caso_activo else '' }}</textarea>
+                {% if diseno_ia_activo and (es_admin or caso_editable) %}
+                <details id="criterios-asistidos" style="margin-bottom:1rem;">
+                    <summary>📋 Diseñar los criterios de evaluación con ayuda de la IA</summary>
+                    <p class="text-muted">La IA propone criterios y niveles a partir de la consigna del caso, la hayas escrito vos o no. No escribas datos de estudiantes.</p>
+                    <label for="criterios-ia-objetivos">Objetivos de aprendizaje (opcional)</label>
+                    <textarea id="criterios-ia-objetivos" rows="2" maxlength="1200"></textarea>
+                    <button type="button" class="secondary" id="btn-criterios-ia">Pedir criterios</button>
+                    <p id="criterios-ia-estado" role="status"></p>
+                    <pre id="criterios-ia-propuesta" hidden style="white-space:pre-wrap; font-family:inherit;"></pre>
+                    <button type="button" class="ghost" id="btn-usar-criterios" hidden>Pasar a la rúbrica para editar</button>
+                </details>
+                {% endif %}
                 <label>Rúbrica</label>
                 <textarea aria-label="Rúbrica" name="rubrica" id="caso_rubrica" rows="3" style="margin-bottom:.5rem;">{{ caso_activo.rubrica if caso_activo else '' }}</textarea>
                 <details id="editor-criterios" class="editor-criterios" data-criterios="{{ ((caso_activo.rubrica if caso_activo else '')|criterios_rubrica)|tojson|forceescape }}">
@@ -799,7 +811,7 @@
   </div>
 
   <script src="{{ url_for('static', filename='js/docente_core.js') }}?v=sin-puntaje-20261226"></script>
-  <script src="{{ url_for('static', filename='js/diseno.js') }}?v=diseno-20261227" defer></script>
+  <script src="{{ url_for('static', filename='js/diseno.js') }}?v=diseno-20261227b" defer></script>
   <script src="{{ url_for('static', filename='js/lista_curso.js') }}?v=sugiere-20261129" defer></script>
   <script src="{{ url_for('static', filename='js/docente_voz.js') }}?v=voz-20261121" defer></script>
   <script src="{{ url_for('static', filename='js/modulos.js') }}?v=modulos-20261129" defer></script>
