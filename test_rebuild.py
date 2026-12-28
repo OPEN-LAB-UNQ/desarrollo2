@@ -273,7 +273,7 @@ class RebuildTests(unittest.TestCase):
             def execute(self,sql): statements.append(sql); return self
             def fetchall(self): return []
         ensure_schema(Recorder)
-        self.assertEqual(len(statements),9)  # 4 de base, 2 comprobaciones de «forma» y 3 de la conversación con IA
+        self.assertEqual(len(statements),10)  # 4 de base, 2 comprobaciones de «forma» y 4 de la conversación con IA
         for sql in statements:
             translated,params,wants_id=_translate_sql(sql)
             self.assertEqual(translated,sql.strip())

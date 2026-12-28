@@ -29,3 +29,9 @@ Pruebas con SQLite en memoria y PostgreSQL temporal, más carga completa en una 
 - Esquema: columna `forma` en `rebuild_config` y `rebuild_attempts`; tablas `rebuild_ia_mensajes` y `rebuild_ia_marcas`. Se agregan solas al iniciar.
 - Límites: no bloquea otras pestañas ni herramientas; no impide que el estudiante pegue en la conversación texto de su entrega; las marcas son lo que el estudiante declara, no una medición del uso; hasta 30 mensajes por conversación.
 - Reversión: la versión anterior ignora las tablas nuevas; la columna `forma` no la afecta.
+
+## Bibliografía en la conversación con IA (28 de diciembre de 2026)
+
+- Se suman solo los fragmentos relacionados con el mensaje actual (hasta 3 y 3600 caracteres), los mismos que elige el diálogo de la actividad. Quedan registrados en el mensaje (columna `fragmentos`) y los ve el docente.
+- Una respuesta con 8 o más palabras seguidas de un fragmento se pide de nuevo; si insiste, se cambia por una pregunta fija.
+- Límites: no detecta paráfrasis ni resúmenes; la búsqueda es por coincidencia de palabras y puede no traer lo pertinente; borrar un documento no borra los fragmentos ya registrados.

@@ -190,6 +190,18 @@ def buscar(db, session_id, consulta, limite=MAX_FRAGMENTOS_IA):
     return [dict(fila) for _, fila in puntajes[:limite]]
 
 
+def fragmentos_para_ia(db, session_id, consulta):
+    """Los fragmentos relacionados con la consulta, recortados al máximo de texto que se le envía a la IA."""
+    usados, salida = 0, []
+    for f in buscar(db, session_id, consulta):
+        texto = f["texto"][: max(0, MAX_CARACTERES_IA - usados)]
+        if not texto:
+            break
+        usados += len(texto)
+        salida.append({"titulo": f["titulo"], "autor": f["autor"], "texto": texto})
+    return salida
+
+
 def bloque_para_ia(db, session_id, consulta):
     """Texto a sumar a la consigna de la IA. Vacío si la actividad no tiene bibliografía."""
     documentos = listar(db, session_id)
@@ -203,12 +215,9 @@ def bloque_para_ia(db, session_id, consulta):
         "- Si los fragmentos no se relacionan con lo que plantea el estudiante, no los menciones. No inventes contenidos de los textos.\n"
         f"Textos de la actividad: {lista}.\n"
     )
-    usados, fragmentos = 0, []
-    for i, f in enumerate(buscar(db, session_id, consulta), start=1):
-        texto = f["texto"][: max(0, MAX_CARACTERES_IA - usados)]
-        if not texto:
-            break
-        usados += len(texto)
+    fragmentos = []
+    for i, f in enumerate(fragmentos_para_ia(db, session_id, consulta), start=1):
+        texto = f["texto"]
         autor = f" ({f['autor']})" if f["autor"] else ""
         fragmentos.append(f"[{i}] {f['titulo']}{autor}: «{texto}»")
     if fragmentos:

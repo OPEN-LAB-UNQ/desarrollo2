@@ -315,11 +315,17 @@ def register_rebuild(app, db, student_context, teacher_access=None):
         if not services: return jsonify(error='La IA no está disponible en esta instalación.'), 503
         bloqueo=services['bloqueo'](user, caso_id, sid, texto)
         if bloqueo: return jsonify(error=bloqueo[0]), bloqueo[1]
-        mensaje_id=rebuild_ia.guardar_mensaje(db, sid, user, token, 'estudiante', texto)
-        modelo=rebuild_ia.mensajes_para_modelo(services['caso'](caso_id) or {}, json.loads(cfg['questions']),
-                                                conversation(sid, user, token))
         try:
-            respuesta=services['responder'](user, sid, modelo)
+            fragmentos=services['bibliografia'](sid, texto)
+        except Exception:
+            app.logger.exception('No se pudo leer la bibliografía; se sigue sin ella')
+            fragmentos=[]
+        mensaje_id=rebuild_ia.guardar_mensaje(db, sid, user, token, 'estudiante', texto, fragmentos)
+        modelo=rebuild_ia.mensajes_para_modelo(services['caso'](caso_id) or {}, json.loads(cfg['questions']),
+                                                conversation(sid, user, token), fragmentos)
+        try:
+            respuesta=rebuild_ia.responder_sin_copiar(
+                lambda m: services['responder'](user, sid, m), modelo, fragmentos)
         except Exception:
             app.logger.exception('La IA de reconstrucción no respondió')
             return jsonify(error='Tu mensaje quedó registrado, pero la IA no pudo responder. Probá de nuevo en unos minutos.', mensaje_id=mensaje_id), 502

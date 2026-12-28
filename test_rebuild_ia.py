@@ -179,6 +179,78 @@ class RebuildIATests(base.PrivacyRegressionTests):
             self.assertEqual(c.execute('SELECT COUNT(*) FROM rebuild_ia_marcas').fetchone()[0], 0)
 
 
+class BibliografiaRebuildTests(RebuildIATests):
+    TEXTO = ('El punto de equilibrio indica cuantas unidades hay que vender para cubrir los costos fijos '
+             'y los costos variables de un emprendimiento antes de obtener ganancia. ') * 3
+
+    def cargar(self, sid=None):
+        import bibliografia
+        bibliografia.ensure_schema(A.DBConn)
+        bibliografia.guardar_documento(A.DBConn, sid or self.sb, 'Costos para emprender', 'Autora Ficticia',
+                                       'costos.txt', self.TEXTO.encode(), 'admin')
+
+    def turnos_estudiante(self):
+        return [m for m in rebuild_ia.mensajes(A.DBConn, self.sb, self.student)
+                if m['rol'] == 'estudiante' and m['conversacion'] == self.datos['conversacion']]
+
+    def test_recibe_solo_los_fragmentos_relacionados_y_quedan_registrados(self):
+        self.cargar()
+        self.configurar()
+        alumno = self.abrir()
+        self.pedir('No sé si los costos fijos cambian el equilibrio')
+        self.pedir('zzzz qqqq')
+        sistema = [k['messages'][0]['content'] for k in self.enviado]
+        self.assertIn('Costos para emprender', sistema[0])
+        self.assertIn('punto de equilibrio', sistema[0])
+        self.assertNotIn('BIBLIOGRAFÍA', sistema[1])
+        viajado = json.dumps([k['messages'] for k in self.enviado], ensure_ascii=False)
+        for centinela in PREVIO:
+            self.assertNotIn(centinela, viajado)
+        primero, segundo = self.turnos_estudiante()
+        self.assertEqual(primero['fragmentos'][0]['titulo'], 'Costos para emprender')
+        self.assertEqual(segundo['fragmentos'], [])
+        ficha = self.admin_client.get('/rebuild?session_id=%d' % self.sb).get_data(as_text=True)
+        self.assertIn('Bibliografía que recibió la IA', ficha)
+        self.assertIn('La IA no recibió fragmentos', ficha)
+        self.assertNotIn('punto de equilibrio', self.abrir())
+        self.enviar()
+        propia = self.abrir()
+        self.assertNotIn('Bibliografía que recibió la IA', propia)
+        self.assertNotIn('punto de equilibrio', propia)
+
+    def test_la_bibliografia_de_otra_actividad_no_viaja(self):
+        self.cargar(self.sa)
+        self.configurar()
+        self.abrir()
+        self.pedir('costos fijos y equilibrio')
+        self.assertNotIn('Costos para emprender', self.enviado[0]['messages'][0]['content'])
+
+    def test_una_copia_del_texto_no_llega_al_estudiante(self):
+        self.cargar()
+        self.configurar()
+        self.abrir()
+        copia = 'Según el texto, el punto de equilibrio indica cuantas unidades hay que vender para cubrir los costos.'
+        llamadas = []
+        def copiona(client, **kwargs):
+            llamadas.append(kwargs)
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=copia))])
+        with patch.object(A, 'private_completion', copiona):
+            r = self.pedir('Resumime lo que dice sobre costos y equilibrio')
+        self.assertEqual(len(llamadas), 2)
+        self.assertEqual(r.get_json()['respuesta']['contenido'], rebuild_ia.PREGUNTA_DE_RESERVA)
+
+    def test_sin_asistencia_no_busca_bibliografia(self):
+        self.cargar()
+        self.configurar('sin_asistencia')
+        pagina = self.abrir()
+        self.assertEqual(self.pedir('costos').status_code, 403)
+        self.assertEqual(self.enviado, [])
+        self.assertIn('no incorpora asistencia de IA', pagina)
+
+
+for nombre in [n for n in dir(RebuildIATests) if n.startswith('test_') and n not in BibliografiaRebuildTests.__dict__]:
+    setattr(BibliografiaRebuildTests, nombre, None)
+
 # Las pruebas heredadas ya corren en su módulo.
 for nombre in [n for n in dir(base.PrivacyRegressionTests) if n.startswith('test_')]:
     if nombre not in RebuildIATests.__dict__:

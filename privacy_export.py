@@ -22,7 +22,7 @@ SUBJECT_TABLES = {
 FORBIDDEN = {'password_hash', 'token_hash', 'password_version', 'auth_token', 'codigo',
              'codigo_acceso', 'api_key', 'smtp_password', 'secret', 'secret_key'}
 REVIEW_FIELDS = {'mensaje', 'contenido_entrega', 'devolucion', 'observaciones', 'detalle',
-                 'payload_json', 'metadatos', 'questions', 'answers', 'feedback', 'sugerencia_ia', 'contenido', 'nota', 'motivo', 'ayudo', 'distinto'}
+                 'payload_json', 'metadatos', 'questions', 'answers', 'feedback', 'sugerencia_ia', 'contenido', 'nota', 'fragmentos', 'motivo', 'ayudo', 'distinto'}
 
 
 def _clean(record):

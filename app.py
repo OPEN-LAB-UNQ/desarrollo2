@@ -4551,7 +4551,8 @@ def _rebuild_responder(user, session_id, messages):
     return respuesta
 
 
-app.config["REBUILD_IA"] = {"bloqueo": _rebuild_bloqueo, "responder": _rebuild_responder, "caso": get_caso}
+app.config["REBUILD_IA"] = {"bloqueo": _rebuild_bloqueo, "responder": _rebuild_responder, "caso": get_caso,
+                            "bibliografia": lambda sid, consulta: bibliografia.fragmentos_para_ia(DBConn, sid, consulta)}
 from teacher_pending import register_pending
 register_pending(app, DBConn, lambda: _filtro_actividades_docente("m.session_id"))
 contacto.register(app, DBConn, limiter, exigir_administrador, _render_presentacion)
