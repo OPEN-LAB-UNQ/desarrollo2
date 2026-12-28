@@ -1,5 +1,6 @@
 """Políticas de la institución: solo las carga la administración y llegan a toda consulta a la IA."""
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import test_permisos_rutas as base  # prepara la base temporal antes de importar la app
@@ -35,6 +36,17 @@ class PoliticasTests(unittest.TestCase):
              patch.object(A, "private_completion", return_value="ok") as envio:
             A.completar_ia("openai", messages=[{"role": "user", "content": "hola"}])
         self.assertIn("Norma 7", envio.call_args.kwargs["messages"][0]["content"])
+
+    def test_el_chat_con_el_estudiante_las_incluye_tambien_al_reescribir(self):
+        db.set_politicas_institucionales("Norma 7")
+        # Dos preguntas obligan a la segunda llamada, la que reescribe el borrador.
+        respuesta = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="¿Uno? ¿Dos?"))])
+        with patch.object(A, "private_completion", return_value=respuesta) as envio, \
+             patch.object(A, "guardar"), patch.object(A.socketio, "emit"), patch.object(A, "_emit_docentes"):
+            A.responder_ia_background("a@x.edu", 1, 1, "", history=[{"from": "Alumno", "msg": "hola"}])
+        self.assertEqual(envio.call_count, 2)
+        for llamada in envio.call_args_list:
+            self.assertIn("Norma 7", llamada.kwargs["messages"][0]["content"])
 
     def test_solo_la_administracion_las_carga_y_docentes_las_leen(self):
         a, admin = self.cliente("a@x.edu"), self.cliente("admin@x.edu")

@@ -4073,7 +4073,7 @@ CONTRASTACIÓN DE FUENTES ACTIVADA POR EL DOCENTE:
             system_prompt += CIERRE_GUIDANCE
         elif len((msg or "").split()) < 8:
             system_prompt += BREVE_GUIDANCE
-        msgs = conversation_messages(hia, system_prompt)
+        msgs = con_politicas_institucionales(conversation_messages(hia, system_prompt))
 
         ia_client, ia_model, ia_label = cliente_para_ia(proveedor_ia)
         r = private_completion(ia_client.with_options(timeout=httpx.Timeout(60.0, connect=10.0), max_retries=1), identifiers=(user,), provider=proveedor_ia, model=ia_model, messages=msgs, max_tokens=320, temperature=0.4)
@@ -4104,10 +4104,10 @@ CONTRASTACIÓN DE FUENTES ACTIVADA POR EL DOCENTE:
                 repair_instruction += "\nPERSONAJE QUE HABLA: " + personaje + " Hablá como este personaje, del negocio como propio («mi tienda», «mis clientes»), sin explicar contenidos ni dar listas."
             repair = private_completion(ia_client.with_options(timeout=httpx.Timeout(30.0, connect=10.0), max_retries=1), identifiers=(user,), provider=proveedor_ia,
                 model=ia_model,
-                messages=[
+                messages=con_politicas_institucionales([
                     {"role": "system", "content": repair_instruction + GROUNDING_GUIDANCE},
                     {"role": "user", "content": content},
-                ],
+                ]),
                 max_tokens=420,
                 temperature=0.0,
             )
