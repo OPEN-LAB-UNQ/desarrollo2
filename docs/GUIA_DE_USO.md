@@ -72,7 +72,7 @@ Si en esa corrección se usó la IA (análisis, pasajes, borrador o juicio docen
 
 - Escribí a todo el grupo en el debate.
 - Pedí una síntesis del debate con IA: usa seudónimos y no califica.
-- Asigná revisiones entre pares (vista avanzada). Quien revisa puede leer el diálogo, la entrega, el chat con el docente y las devoluciones de la persona asignada; el aviso de privacidad lo informa.
+- Asigná revisiones entre pares (vista avanzada). Quien revisa puede leer el diálogo con la IA, la entrega y las devoluciones de la persona asignada, no su chat con el docente; el aviso de privacidad lo informa.
 
 ---
 

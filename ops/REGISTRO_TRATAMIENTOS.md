@@ -84,7 +84,7 @@ actividad". Las notificaciones en tiempo real dejan de llegar a todas las cuenta
 
 | Operación | Datos / soporte | Acceso y finalidad | Conservación / pendiente |
 | --- | --- | --- | --- |
-| Lectura del recorrido por el par asignado | `/api/alumno/charla_asignada`: diálogo con la IA, chat con el docente y devoluciones de pares de la actividad (`get_historial`), y de la entrega final solo el texto y la fecha (sin correo ni etiqueta) | Estudiante asignado por el docente como revisor; elaborar la devolución. En pantalla el evaluado aparece con alias, pero el contenido puede permitir reconocerlo. Decisión institucional mantenida: el compañero ve también el chat con el docente | Sin copia propia: lee los registros de la actividad, que siguen sus plazos. Informado en el aviso `2026-10-12.2` (apartado 4), en la guía del estudiante y en el panel docente; la interfaz ya no lo llama «privado» |
+| Lectura del recorrido por el par asignado | `/api/alumno/charla_asignada`: diálogo con la IA, chat con el docente y devoluciones de pares de la actividad (`get_historial`), y de la entrega final solo el texto y la fecha (sin correo ni etiqueta) | Estudiante asignado por el docente como revisor; elaborar la devolución. En pantalla el evaluado aparece con alias, pero el contenido puede permitir reconocerlo. Desde el 27/12/2026 el compañero no ve el chat con el docente | Sin copia propia: lee los registros de la actividad, que siguen sus plazos. Informado en el aviso `2026-10-12.2` (apartado 4), en la guía del estudiante y en el panel docente; la interfaz ya no lo llama «privado» |
 
 ## Invitación a una actividad por enlace (16/10/2026)
 

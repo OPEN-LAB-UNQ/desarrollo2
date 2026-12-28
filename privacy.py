@@ -10,7 +10,7 @@ from markupsafe import escape
 import modulos
 from privacy_retention import meses_conservacion
 
-NOTICE_VERSION = '2026-12-26.2'
+NOTICE_VERSION = '2026-12-27.1'
 NOTICE_PATH = Path(__file__).parent / 'templates' / 'privacidad.html'
 
 

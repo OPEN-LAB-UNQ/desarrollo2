@@ -81,3 +81,6 @@ Antes de restaurar una copia, preservar/exportar el registro actual `privacy_ret
 La presentación pública tiene un formulario para instituciones interesadas. Guarda nombre, institución, correo y mensaje
 en `contactos_institucionales` y avisa por correo al buzón configurado en `CONTACTO_DESTINO` (`.env`). El listado está en
 `/docente/contactos`, solo para administradores. Si alguien pide que se borre su consulta, se elimina la fila por id.
+
+El 27/12/2026 el aviso pasa a la versión `2026-12-27.1`: en una coevaluación, el compañero asignado deja de ver
+el chat del estudiante con el docente. Se vuelve a pedir la constancia.

@@ -1999,11 +1999,11 @@ def api_charla_asignada():
         if msg["from"] == "IA":
             msg["from"] = "🤖 IA"
 
+    # El chat con el docente no se muestra a quien revisa: solo quedan las devoluciones de pares.
+    hist_doc = [m for m in hist_doc if m.get("espacio") != "Docente"]
     for msg in hist_doc:
         if msg["from"] == asignado or msg["from"] == "Alumno":
             msg["from"] = "🧑‍🎓 Compañero/a"
-        elif msg["from"] == "Docente":
-            msg["from"] = "🧑‍🏫 Docente"
         elif msg.get("canal") == "Evaluacion" or "Eval de" in msg.get("from", ""):
             msg["from"] = "🤝 Coevaluación"
 

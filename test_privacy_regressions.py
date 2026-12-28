@@ -85,6 +85,14 @@ class PrivacyRegressionTests(unittest.TestCase):
         self.assertNotIn(b'PRIVATE_A',r.data)
         self.assertIn(b'SHARED_B',r.data)
 
+    def test_coevaluation_hides_teacher_chat(self):
+        self.set_peer(self.peer)
+        db.guardar(self.peer,'Alumno','Canal','TEACHER_CHAT',espacio='Docente',caso_id=self.cb,session_id=self.sb)
+        db.guardar(self.peer,'Alumno','IA','AI_DIALOG',espacio='IA',caso_id=self.cb,session_id=self.sb)
+        r=self.student_client.get('/api/alumno/charla_asignada')
+        self.assertNotIn(b'TEACHER_CHAT',r.data)
+        self.assertIn(b'AI_DIALOG',r.data)
+
     def test_coevaluation_accepts_membership_without_email_in_description(self):
         email='modern@example.invalid';self.assign(email,self.cb,self.sb);self.set_peer(email)
         self.assertEqual(self.student_client.get('/api/alumno/charla_asignada').status_code,200)
