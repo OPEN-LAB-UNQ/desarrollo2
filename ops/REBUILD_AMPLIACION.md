@@ -21,3 +21,11 @@ La identificación docente sigue siendo la actual: esta ampliación no resuelve 
 ## Validación y reversión
 
 Pruebas con SQLite en memoria y PostgreSQL temporal, más carga completa en una aplicación aislada. El despliegue valida huellas de los cuatro archivos reemplazados y guarda una copia recuperable. Un rollback restaura esos archivos y retira los archivos nuevos; los JSON de cuatro consignas exigen conservar el lector ampliado si hubiera nuevos intentos antes de revertir. No revertir a la interfaz de tres consignas después de recibir intentos de cuatro sin adaptar primero su lectura.
+
+## Dos formas de reconstrucción (28 de diciembre de 2026)
+
+- «Con una IA nueva» o «sin asistencia», por actividad. Lo configurado o enviado antes queda como «sin asistencia».
+- Al modelo viajan la instrucción fija, título, descripción y consigna del caso, las consignas de reconstrucción, los turnos de la conversación en curso y las políticas institucionales cargadas. Nada más (`test_rebuild_ia.py`).
+- Esquema: columna `forma` en `rebuild_config` y `rebuild_attempts`; tablas `rebuild_ia_mensajes` y `rebuild_ia_marcas`. Se agregan solas al iniciar.
+- Límites: no bloquea otras pestañas ni herramientas; no impide que el estudiante pegue en la conversación texto de su entrega; las marcas son lo que el estudiante declara, no una medición del uso; hasta 30 mensajes por conversación.
+- Reversión: la versión anterior ignora las tablas nuevas; la columna `forma` no la afecta.

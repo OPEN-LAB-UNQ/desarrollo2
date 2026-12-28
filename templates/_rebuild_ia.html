@@ -1,0 +1,8 @@
+<div id="rebuild-ia" data-csrf="{{ csrf }}" data-sid="{{ form_sid }}" data-version="{{ cfg.updated_at }}" data-conversacion="{{ attempt_token }}">
+<h3>Conversación nueva con la IA</h3>
+<p class="muted">Empieza de cero. La IA puede equivocarse: contrastá lo que diga. En cada respuesta podés anotar si la tomás o la descartás.</p>
+<div id="rebuild-ia-turnos" aria-live="polite">{% for turno in conversacion %}<div class="rebuild-turno" data-id="{{ turno.id }}" data-rol="{{ turno.rol }}"><p class="muted">{{ 'IA' if turno.rol == 'ia' else 'Vos' }}</p><p class="text">{{ turno.contenido }}</p>{% if turno.rol == 'ia' %}<p class="muted rebuild-marca-actual">{% if turno.marcas %}{{ 'La tomaste' if turno.marcas[-1].marca == 'aceptada' else 'La descartaste' }}{% else %}Sin marcar{% endif %}</p>{% endif %}</div>{% endfor %}</div>
+<label for="rebuild-ia-mensaje">Tu mensaje</label><textarea id="rebuild-ia-mensaje" maxlength="2000"></textarea>
+<p><button type="button" id="rebuild-ia-enviar" {% if form_disabled %}disabled{% endif %}>Preguntar a la IA</button></p>
+<p id="rebuild-ia-estado" class="muted" role="status"></p>
+</div>

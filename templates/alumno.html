@@ -441,7 +441,7 @@
   <script src="{{ url_for('static', filename='js/alumno_core.js') }}?v=declaracion-20261222"></script>
   {% if recorrido and recorrido.hitos_activos %}<script src="{{ url_for('static', filename='js/hitos.js') }}?v=metacognicion-20261128" defer></script>{% endif %}
   <script src="{{ url_for('static', filename='js/chat_sync.js') }}?v=chat-fix-20260907"></script>
-  {% if rebuild_enabled %}<p style="text-align:center;padding:16px"><a href="/rebuild">Rebuild · Reconstrucción (actividad complementaria)</a></p>{% endif %}
+  {% if rebuild_enabled %}<p style="text-align:center;padding:16px"><a href="/rebuild">Rebuild · Reconstrucción (actividad complementaria){% if rebuild_forma %} · {{ 'con una IA nueva' if rebuild_forma == 'Con una IA nueva' else 'sin asistencia' }}{% endif %}</a></p>{% endif %}
 {% include '_browser_privacy.html' %}
 <script src="{{ url_for('static', filename='js/security_actions.js') }}"></script>
 </body>

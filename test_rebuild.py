@@ -246,14 +246,34 @@ class RebuildTests(unittest.TestCase):
         self.assert_preserved(r,payload,400)
         self.assertNotIn('<script>alert(1)</script>',r.get_data(as_text=True))
 
+    def test_base_anterior_recibe_la_forma_sin_asistencia(self):
+        old = sqlite3.connect(':memory:'); old.row_factory = sqlite3.Row
+        old.executescript('''
+          CREATE TABLE rebuild_config (session_id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0,
+            questions TEXT NOT NULL, updated_at TEXT NOT NULL, teacher TEXT NOT NULL);
+          CREATE TABLE rebuild_attempts (id TEXT PRIMARY KEY, session_id INTEGER NOT NULL, caso_id INTEGER NOT NULL,
+            alumno_id TEXT NOT NULL, questions TEXT NOT NULL, answers TEXT NOT NULL, created_at TEXT NOT NULL,
+            config_version TEXT NOT NULL);
+          INSERT INTO rebuild_config VALUES(1,1,'["a","b","c"]','v','d');
+          INSERT INTO rebuild_attempts VALUES('x',1,10,'e','["a"]','["r"]','2026-01-01','v');
+        ''')
+        class DB:
+            def __enter__(self): return old
+            def __exit__(self, kind, *_): old.rollback() if kind else old.commit()
+        ensure_schema(DB); ensure_schema(DB)
+        for tabla in ('rebuild_config', 'rebuild_attempts'):
+            self.assertEqual([r['forma'] for r in old.execute('SELECT forma FROM ' + tabla)], ['sin_asistencia'])
+        old.close()
+
     def test_schema_postgres_translation(self):
         statements=[]
         class Recorder:
             def __enter__(self): return self
             def __exit__(self,*_): pass
-            def execute(self,sql): statements.append(sql)
+            def execute(self,sql): statements.append(sql); return self
+            def fetchall(self): return []
         ensure_schema(Recorder)
-        self.assertEqual(len(statements),4)
+        self.assertEqual(len(statements),9)  # 4 de base, 2 comprobaciones de «forma» y 3 de la conversación con IA
         for sql in statements:
             translated,params,wants_id=_translate_sql(sql)
             self.assertEqual(translated,sql.strip())

@@ -32,6 +32,11 @@ def delete_activity_records(conn, caso_id, session_id, alumno_id=None):
         result = conn.execute('DELETE FROM ' + table + ' WHERE ' + where, args)
         counts[table] = counts.get(table, 0) + result.rowcount
 
+    if 'rebuild_ia_mensajes' in tables:
+        remove('rebuild_ia_marcas', 'mensaje_id IN (SELECT id FROM rebuild_ia_mensajes WHERE session_id=?'
+               + (' AND lower(alumno_id)=?' if user else '') + ')', (session_id,) + ((user,) if user else ()))
+        remove('rebuild_ia_mensajes', 'session_id=?' + (' AND lower(alumno_id)=?' if user else ''),
+               (session_id,) + ((user,) if user else ()))
     if 'rebuild_attempts' in tables:
         remove('rebuild_feedback', 'attempt_id IN (SELECT id FROM rebuild_attempts WHERE '+subject+')', bound)
         remove('rebuild_attempts', subject, bound)

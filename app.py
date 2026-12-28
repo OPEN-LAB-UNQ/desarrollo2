@@ -4526,6 +4526,32 @@ register_research_draft(app)
 from rebuild import register_rebuild, ensure_schema as ensure_rebuild_schema
 ensure_rebuild_schema(DBConn)
 register_rebuild(app, DBConn, get_contexto_alumno_asignado, docente_autorizado)
+
+
+def _rebuild_bloqueo(user, caso_id, session_id, texto):
+    """Las mismas condiciones que el chat con IA. Devuelve (mensaje, código) si no corresponde enviar."""
+    if get_estado_alumno(user, caso_id=caso_id, session_id=session_id)["congelado"]:
+        return "Tu docente pausó la IA por un momento.", 403
+    if estado_recorrido_edid(user, caso_id, session_id).get("retencion_pendiente"):
+        return "Tenés una comprobación de retención habilitada. Completala sin IA antes de seguir.", 403
+    sensible = datos_sensibles.detectar(texto)
+    if sensible:
+        return datos_sensibles.mensaje_para_estudiante(sensible, "ia"), 400
+    if not _rate_ok(user):
+        return "Estás enviando mensajes muy rápido. Esperá un momento.", 429
+    return None
+
+
+def _rebuild_responder(user, session_id, messages):
+    r = completar_ia(proveedor_ia_actividad(session_id), messages=messages, identifiers=(user,),
+                     max_tokens=260, temperature=0.4)
+    respuesta = _texto_plano(r.choices[0].message.content).strip()
+    if not respuesta:
+        raise ValueError("respuesta vacía")
+    return respuesta
+
+
+app.config["REBUILD_IA"] = {"bloqueo": _rebuild_bloqueo, "responder": _rebuild_responder, "caso": get_caso}
 from teacher_pending import register_pending
 register_pending(app, DBConn, lambda: _filtro_actividades_docente("m.session_id"))
 contacto.register(app, DBConn, limiter, exigir_administrador, _render_presentacion)
@@ -4552,21 +4578,28 @@ def _reconstruccion_para_juicio(alumno_id, session_id):
     try:
         with DBConn() as conn:
             filas = conn.execute(
-                "SELECT questions, answers, created_at FROM rebuild_attempts "
+                "SELECT questions, answers, created_at, forma FROM rebuild_attempts "
                 "WHERE session_id=? AND lower(alumno_id)=lower(?) ORDER BY created_at DESC",
                 (session_id, alumno_id)).fetchall()
     except Exception:
         return "RECONSTRUCCIÓN (REBUILD): no disponible."
     if not filas:
         return ""
-    ultima = filas[0]
-    try:
-        pares = list(zip(json.loads(ultima["questions"]), json.loads(ultima["answers"])))
-    except Exception:
-        pares = []
-    texto = "\n".join(f"Pregunta: {p}\nRespuesta: {r}" for p, r in pares if str(r).strip())
-    return (f"RECONSTRUCCIÓN (REBUILD), hecha sin la entrega ni el chat a la vista "
-            f"(último de {len(filas)} intento(s), {ultima['created_at']}):\n{texto or 'Sin respuestas.'}")
+    bloques = []
+    for forma, condicion in (("con_ia", "hecha con una IA nueva que no conocía el recorrido"),
+                             ("sin_asistencia", "hecha sin asistencia")):
+        grupo = [f for f in filas if f["forma"] == forma]
+        if not grupo:
+            continue
+        ultima = grupo[0]
+        try:
+            pares = list(zip(json.loads(ultima["questions"]), json.loads(ultima["answers"])))
+        except Exception:
+            pares = []
+        texto = "\n".join(f"Pregunta: {p}\nRespuesta: {r}" for p, r in pares if str(r).strip())
+        bloques.append(f"RECONSTRUCCIÓN (REBUILD), {condicion}, sin la entrega ni el chat a la vista "
+                       f"(último de {len(grupo)} intento(s) de esta forma, {ultima['created_at']}):\n{texto or 'Sin respuestas.'}")
+    return "\n\n".join(bloques)
 
 
 def _rubrica_para_juicio(caso):

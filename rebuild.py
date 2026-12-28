@@ -2,10 +2,11 @@
 import json
 import secrets
 import hashlib
+import rebuild_ia
 import os
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-from flask import Blueprint, abort, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
 from rebuild_guidance import (CONTROL_QUESTION, QUESTION_LABELS, GUIDE,
                               TRAJECTORY_FIELDS, reading_support, compose_feedback)
 
@@ -45,6 +46,10 @@ def delivery_interval(attempt_date, delivery, legacy_timezone='America/Argentina
     return 'Reconstrucción realizada menos de un minuto después de la entrega.'
 
 def ensure_schema(db):
+    _ensure_base(db)
+    rebuild_ia.ensure_schema(db)
+
+def _ensure_base(db):
     with db() as c:
         c.execute('''CREATE TABLE IF NOT EXISTS rebuild_config (session_id INTEGER PRIMARY KEY,
           enabled INTEGER NOT NULL DEFAULT 0, questions TEXT NOT NULL, updated_at TEXT NOT NULL, teacher TEXT NOT NULL)''')
@@ -95,14 +100,34 @@ def register_rebuild(app, db, student_context, teacher_access=None):
     def config(sid):
         with db() as c:
             r=c.execute('SELECT * FROM rebuild_config WHERE session_id=?',(sid,)).fetchone()
-        return dict(r) if r else dict(enabled=0,questions=json.dumps(QUESTIONS),updated_at='')
+        return dict(r) if r else dict(enabled=0,questions=json.dumps(QUESTIONS),updated_at='',forma=None)
+
+    def conversation(sid, user, token):
+        return [m for m in rebuild_ia.mensajes(db, sid, user) if m['conversacion'] == token]
+
+    def student_token(sid, user, forma):
+        """Cada intento tiene su conversación; una sin enviar se retoma aunque se cierre la sesión."""
+        if forma == rebuild_ia.CON_IA:
+            with db() as c:
+                pendiente = c.execute('''SELECT conversacion FROM rebuild_ia_mensajes WHERE session_id=? AND alumno_id=?
+                    AND conversacion NOT IN (SELECT id FROM rebuild_attempts) ORDER BY created_at DESC LIMIT 1''',
+                    (sid, user)).fetchone()
+                actual = session.get('rebuild_attempt_token')
+                ajeno = actual and c.execute('SELECT 1 FROM rebuild_ia_mensajes WHERE conversacion=?', (actual,)).fetchone()
+            if pendiente:
+                session['rebuild_attempt_token'] = pendiente['conversacion']
+            elif ajeno:
+                session.pop('rebuild_attempt_token', None)
+        return session.setdefault('rebuild_attempt_token', secrets.token_hex(24))
 
     @app.context_processor
     def rebuild_link():
-        enabled=False
+        enabled=False; forma=None
         if session.get('rol')=='alumno' and session.get('session_id'):
-            enabled=bool(config(session['session_id'])['enabled'])
-        return {'rebuild_enabled':enabled, 'rebuild_control_question':CONTROL_QUESTION,
+            cfg=config(session['session_id'])
+            enabled=bool(cfg['enabled']); forma=rebuild_ia.ETIQUETAS.get(cfg['forma'])
+        return {'rebuild_enabled':enabled, 'rebuild_forma':forma, 'rebuild_formas':rebuild_ia.FORMAS,
+                'rebuild_etiquetas':rebuild_ia.ETIQUETAS, 'rebuild_marcas':rebuild_ia.MARCAS, 'rebuild_control_question':CONTROL_QUESTION,
                 'rebuild_question_labels':QUESTION_LABELS, 'rebuild_guide':GUIDE,
                 'rebuild_trajectory_fields':TRAJECTORY_FIELDS}
 
@@ -133,7 +158,7 @@ def register_rebuild(app, db, student_context, teacher_access=None):
             row=c.execute('SELECT id,caso_id,titulo FROM sesiones_actividad WHERE id=?',(sid,)).fetchone()
         if not row and (teacher or not posted): abort(404, 'No se encontró una actividad disponible.')
         activity=dict(row) if row else dict(id=sid or 0,caso_id=None,titulo='Actividad no disponible')
-        cfg=config(sid) if row else dict(enabled=0,questions=json.dumps(QUESTIONS),updated_at='')
+        cfg=config(sid) if row else dict(enabled=0,questions=json.dumps(QUESTIONS),updated_at='',forma=None)
         current_questions=json.loads(cfg['questions'])
 
         def student_error(message, status, disabled=False):
@@ -145,7 +170,9 @@ def register_rebuild(app, db, student_context, teacher_access=None):
             error_questions=list(current_questions)
             if len(error_questions)==3 and answers[3]:
                 error_questions.append('Respuesta conservada de la pregunta de control anterior (ya no activa). Copiala antes de continuar.')
+            conversacion=conversation(sid, user, session['rebuild_attempt_token']) if row else []
             return render_template('rebuild.html', teacher=False, activity=activity, activities=[], cfg=cfg,
+                conversacion=conversacion, sueltas=[],
                 questions=error_questions, attempts=[], selected=None, history=[], delivery=None,
                 csrf=session['rebuild_csrf'], attempt_token=session['rebuild_attempt_token'],
                 answers=answers, confirmed=request.form.get('confirmed') == 'on', error=message,
@@ -167,14 +194,17 @@ def register_rebuild(app, db, student_context, teacher_access=None):
                     questions.append(request.form.get('q3',CONTROL_QUESTION).strip())
                 if any(not x or len(x)>3000 for x in questions): abort(400,'Completá las consignas habilitadas, hasta 3000 caracteres cada una.')
                 enabled=int(request.form.get('enabled')=='on')
+                forma=request.form.get('forma') or cfg['forma'] or rebuild_ia.SIN_ASISTENCIA
+                if forma not in rebuild_ia.ETIQUETAS: abort(400,'Elegí la forma de reconstrucción.')
                 if enabled and questions[2]==QUESTIONS[2]: abort(400,'Definí un cambio concreto en la tercera consigna antes de habilitar.')
-                if cfg['enabled'] == enabled and json.loads(cfg['questions']) == questions:
+                if cfg['enabled'] == enabled and json.loads(cfg['questions']) == questions and cfg['forma'] == forma:
                     return redirect(url_for('rebuild.home', session_id=sid))
                 with db() as c:
-                    c.execute('''INSERT INTO rebuild_config(session_id,enabled,questions,updated_at,teacher) VALUES(?,?,?,?,?)
+                    c.execute('''INSERT INTO rebuild_config(session_id,enabled,questions,updated_at,teacher,forma) VALUES(?,?,?,?,?,?)
                     ON CONFLICT (session_id) DO UPDATE SET enabled=excluded.enabled,questions=excluded.questions,
-                    updated_at=excluded.updated_at,teacher=excluded.teacher
-                    WHERE rebuild_config.enabled <> excluded.enabled OR rebuild_config.questions <> excluded.questions''',(sid,enabled,json.dumps(questions,ensure_ascii=False),now(),user))
+                    updated_at=excluded.updated_at,teacher=excluded.teacher,forma=excluded.forma
+                    WHERE rebuild_config.enabled <> excluded.enabled OR rebuild_config.questions <> excluded.questions
+                    OR rebuild_config.forma <> excluded.forma''',(sid,enabled,json.dumps(questions,ensure_ascii=False),now(),user,forma))
             elif not teacher and action=='submit':
                 if not cfg['enabled']: return student_error('Rebuild no está habilitado para esta actividad. Conservamos tus respuestas para que puedas retomarlas cuando se habilite.', 403, True)
                 if request.form.get('config_version')!=cfg['updated_at']: return student_error('Cambiaron las consignas. Mostramos las nuevas y conservamos tus respuestas: revisá si siguen correspondiendo antes de enviarlas.', 409)
@@ -185,9 +215,13 @@ def register_rebuild(app, db, student_context, teacher_access=None):
                 if any(not x or len(x)>20000 for x in clean_answers): return student_error('Completá las respuestas habilitadas, hasta 20000 caracteres cada una. Conservamos lo que escribiste.', 400)
                 token=request.form.get('attempt_token','')
                 if not token or token!=session.get('rebuild_attempt_token'): return student_error('El formulario ya fue enviado o cambió. Conservamos tus respuestas; revisá tus intentos antes de realizar un nuevo envío.', 409)
+                forma=cfg['forma']; attempt_id=token
+                if forma==rebuild_ia.SIN_ASISTENCIA and conversation(sid, user, token):
+                    # Una conversación previa con IA no se adjunta a un intento sin asistencia.
+                    attempt_id=hashlib.sha256((token+':sin').encode()).hexdigest()[:48]
                 with db() as c:
-                    result=c.execute('''INSERT INTO rebuild_attempts(id,session_id,caso_id,alumno_id,questions,answers,created_at,config_version)
-                    VALUES(?,?,?,?,?,?,?,?) ON CONFLICT (id) DO NOTHING''',(token,sid,activity['caso_id'],user,cfg['questions'],json.dumps(clean_answers,ensure_ascii=False),now(),cfg['updated_at']))
+                    result=c.execute('''INSERT INTO rebuild_attempts(id,session_id,caso_id,alumno_id,questions,answers,created_at,config_version,forma)
+                    VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO NOTHING''',(attempt_id,sid,activity['caso_id'],user,cfg['questions'],json.dumps(clean_answers,ensure_ascii=False),now(),cfg['updated_at'],forma))
                 if result.rowcount == 0:
                     return student_error('Este envío ya fue registrado. Conservamos tus respuestas; revisá tus intentos antes de reenviar.', 409)
                 session.pop('rebuild_attempt_token',None)
@@ -212,6 +246,17 @@ def register_rebuild(app, db, student_context, teacher_access=None):
             for a in attempts:
                 a['pairs']=list(zip(json.loads(a['questions']),json.loads(a['answers'])))
                 a['feedbacks']=[dict(r) for r in c.execute('SELECT * FROM rebuild_feedback WHERE attempt_id=? ORDER BY created_at',(a['id'],)).fetchall()]
+        todos=rebuild_ia.mensajes(db, sid, None if teacher else user)
+        enviados={a['id'] for a in attempts}
+        for a in attempts:
+            a['conversacion']=[m for m in todos if m['conversacion']==a['id']]
+            a['ia_previa']=a['forma']==rebuild_ia.SIN_ASISTENCIA and any(
+                m['alumno_id']==a['alumno_id'] and m['created_at']<a['created_at'] for m in todos)
+        sueltas={}
+        if teacher:
+            for m in todos:
+                if m['conversacion'] not in enviados:
+                    sueltas.setdefault((m['alumno_id'],m['conversacion']),[]).append(m)
         selected=next((a for a in attempts if a['id']==request.args.get('attempt')),None) if teacher else None
         history=[]; delivery=None; interval=None; support=[]
         if selected:
@@ -222,11 +267,75 @@ def register_rebuild(app, db, student_context, teacher_access=None):
                 delivery=dict(r) if r else None
             interval=delivery_interval(selected['created_at'],delivery,app.config['REBUILD_LEGACY_TIMEZONE'])
             support=reading_support(history,selected['alumno_id'])
-        if not teacher: session.setdefault('rebuild_attempt_token',secrets.token_hex(24))
-        return render_template('rebuild.html',teacher=teacher,activity=activity,activities=activities,cfg=cfg,
+        conversacion=[]
+        if not teacher:
+            token=student_token(sid, user, cfg['forma'])
+            conversacion=[m for m in todos if m['conversacion']==token]
+        return render_template('rebuild.html',conversacion=conversacion,sueltas=list(sueltas.items()),teacher=teacher,activity=activity,activities=activities,cfg=cfg,
             questions=json.loads(cfg['questions']),attempts=attempts,selected=selected,history=history,
             delivery=delivery,csrf=session['rebuild_csrf'],attempt_token=session.get('rebuild_attempt_token'),
             answers=answers, confirmed=False, error=None, form_disabled=False, form_sid=sid, posted=False,
             draft_key=draft_key(user,sid), saved_draft=session.pop('rebuild_saved_draft',None) if not teacher else None,
             interval=interval,support=support)
+    def api_context():
+        """Estudiante, actividad propia, forma «con IA» vigente y conversación en curso."""
+        user=session.get('username')
+        if not user or session.get('rol')!='alumno': abort(403)
+        data=request.get_json(silent=True)
+        if not isinstance(data, dict): abort(400)
+        if not secrets.compare_digest(str(data.get('csrf','')).encode(), str(session.get('rebuild_csrf','')).encode()) or not session.get('rebuild_csrf'):
+            return None, ('La sesión del formulario venció. Actualizá la página.', 403)
+        _,caso_id,sid=student_context()
+        if not sid or str(data.get('session_id'))!=str(sid):
+            return None, ('Cambió la actividad en otra pestaña. Actualizá la página.', 409)
+        cfg=config(sid)
+        if not cfg['enabled'] or cfg['forma']!=rebuild_ia.CON_IA:
+            return None, ('La reconstrucción con IA no está habilitada en esta actividad.', 403)
+        if data.get('config_version')!=cfg['updated_at']:
+            return None, ('Cambió la configuración. Actualizá la página antes de seguir.', 409)
+        token=session.get('rebuild_attempt_token')
+        with db() as c:
+            enviada=c.execute('SELECT id FROM rebuild_attempts WHERE id=?',(token,)).fetchone()
+        if not token or data.get('conversacion')!=token or enviada:
+            return None, ('Esta conversación ya se cerró. Actualizá la página.', 409)
+        return (user, caso_id, sid, cfg, token, data), None
+
+    @bp.route('/rebuild/ia',methods=['POST'])
+    def ask():
+        context, error = api_context()
+        if error: return jsonify(error=error[0]), error[1]
+        user, caso_id, sid, cfg, token, data = context
+        texto=str(data.get('mensaje') or '').strip()
+        if not texto or len(texto)>rebuild_ia.MAX_MENSAJE:
+            return jsonify(error='Escribí un mensaje de hasta {} caracteres.'.format(rebuild_ia.MAX_MENSAJE)), 400
+        previos=conversation(sid, user, token)
+        if sum(1 for m in previos if m['rol']=='estudiante')>=rebuild_ia.MAX_TURNOS:
+            return jsonify(error='Llegaste al máximo de {} mensajes de esta conversación. Podés enviar tu reconstrucción.'.format(rebuild_ia.MAX_TURNOS)), 429
+        services=app.config.get('REBUILD_IA')
+        if not services: return jsonify(error='La IA no está disponible en esta instalación.'), 503
+        bloqueo=services['bloqueo'](user, caso_id, sid, texto)
+        if bloqueo: return jsonify(error=bloqueo[0]), bloqueo[1]
+        mensaje_id=rebuild_ia.guardar_mensaje(db, sid, user, token, 'estudiante', texto)
+        modelo=rebuild_ia.mensajes_para_modelo(services['caso'](caso_id) or {}, json.loads(cfg['questions']),
+                                                conversation(sid, user, token))
+        try:
+            respuesta=services['responder'](user, sid, modelo)
+        except Exception:
+            app.logger.exception('La IA de reconstrucción no respondió')
+            return jsonify(error='Tu mensaje quedó registrado, pero la IA no pudo responder. Probá de nuevo en unos minutos.', mensaje_id=mensaje_id), 502
+        respuesta_id=rebuild_ia.guardar_mensaje(db, sid, user, token, 'ia', respuesta)
+        return jsonify(ok=True, mensaje_id=mensaje_id, respuesta={'id':respuesta_id,'contenido':respuesta})
+
+    @bp.route('/rebuild/marca',methods=['POST'])
+    def mark():
+        context, error = api_context()
+        if error: return jsonify(error=error[0]), error[1]
+        user, _, sid, _, token, data = context
+        marca=data.get('marca'); nota=str(data.get('nota') or '').strip()
+        if marca not in rebuild_ia.MARCAS or len(nota)>500: return jsonify(error='Marca no válida.'), 400
+        if not any(m['id']==data.get('mensaje_id') and m['rol']=='ia' for m in conversation(sid, user, token)):
+            return jsonify(error='No se encontró esa respuesta.'), 404
+        rebuild_ia.guardar_marca(db, data['mensaje_id'], marca, nota)
+        return jsonify(ok=True)
+
     app.register_blueprint(bp)

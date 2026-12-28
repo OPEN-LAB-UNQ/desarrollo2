@@ -12,7 +12,7 @@ SUBJECT_TABLES = {
     'comprobaciones_diferidas': ('alumno_id',), 'declaraciones_autoria': ('alumno_id',),
     'validaciones_docentes': ('alumno_id',), 'sugerencias_evaluacion_ia': ('alumno_id',),
     'alumnos_visibilidad': ('alumno_id',), 'feedback_piloto': ('alumno_id',),
-    'accesos_por_codigo': ('alumno_id',), 'rebuild_attempts': ('alumno_id',),
+    'accesos_por_codigo': ('alumno_id',), 'rebuild_attempts': ('alumno_id',), 'rebuild_ia_mensajes': ('alumno_id',),
     'privacy_acknowledgments': ('username',), 'decisiones_docentes': ('alumno_id',),
     'eventos_pedagogicos': ('actor',), 'cleanup_coevaluaciones_duplicadas': ('alumno_id',),
     'juicio_docente_dialogos': ('alumno_id',), 'hitos_dialogo': ('alumno_id',),
@@ -22,7 +22,7 @@ SUBJECT_TABLES = {
 FORBIDDEN = {'password_hash', 'token_hash', 'password_version', 'auth_token', 'codigo',
              'codigo_acceso', 'api_key', 'smtp_password', 'secret', 'secret_key'}
 REVIEW_FIELDS = {'mensaje', 'contenido_entrega', 'devolucion', 'observaciones', 'detalle',
-                 'payload_json', 'metadatos', 'questions', 'answers', 'feedback', 'sugerencia_ia', 'motivo', 'ayudo', 'distinto'}
+                 'payload_json', 'metadatos', 'questions', 'answers', 'feedback', 'sugerencia_ia', 'contenido', 'nota', 'motivo', 'ayudo', 'distinto'}
 
 
 def _clean(record):
@@ -57,6 +57,10 @@ def collect(conn, email):
         where = ' OR '.join('lower(trim("' + c + '"))=?' for c in selectors)
         query = 'SELECT ' + ','.join('"' + c + '"' for c in selected) + ' FROM "' + table + '" WHERE ' + where
         result['records'][table] = [_clean(r) for r in conn.execute(query, (email,) * len(selectors)).fetchall()]
+    turnos = [r['id'] for r in result['records'].get('rebuild_ia_mensajes', [])]
+    if 'rebuild_ia_marcas' in existing and turnos:
+        result['records']['rebuild_ia_marcas'] = [_clean(r) for r in conn.execute(
+            'SELECT * FROM rebuild_ia_marcas WHERE mensaje_id IN (' + ','.join('?' for _ in turnos) + ')', turnos).fetchall()]
     attempts = [r['id'] for r in result['records'].get('rebuild_attempts', [])]
     if 'rebuild_feedback' in existing and attempts:
         result['records']['rebuild_feedback'] = [_clean(r) for r in conn.execute(
