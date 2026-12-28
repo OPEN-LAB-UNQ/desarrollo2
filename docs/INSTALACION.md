@@ -99,7 +99,7 @@ Tener en cuenta:
 
 - La dirección `127.0.0.1` solo sirve si Jan corre **en la misma máquina que Desarrollo2**. Si está en otra, hay que unirlas por una red privada o una VPN; no exponer la API de Jan a internet.
 - El cambio vale para **toda la instalación**, no para cada estudiante.
-- Un modelo pequeño puede tardar más (la aplicación espera hasta 60 segundos) y responder peor. Revisar en especial las funciones que arman análisis o puntajes sugeridos.
+- Un modelo pequeño puede tardar más (la aplicación espera hasta 60 segundos) y responder peor. Revisar en especial las funciones que arman análisis.
 - El dictado por voz necesita un servicio de transcripción, que esta configuración no incluye: dejar `VOZ_ACTIVA` apagada. (La lectura en voz alta la hace el navegador.)
 
 ### Recomendadas y opcionales
