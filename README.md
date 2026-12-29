@@ -114,3 +114,7 @@ Código publicado con licencia [MIT](LICENSE). Las bibliotecas de terceros inclu
 La licencia MIT se refiere al código. No autoriza a usar los nombres ni los logos de la Universidad Nacional de Quilmes, de OPEN LAB o de sus autores para promocionar, avalar o identificar otra instalación o producto. Las copias deben conservar el aviso de autoría, sin que eso implique respaldo.
 
 La responsabilidad por los datos de cada instalación es de la institución que instala y usa el programa. OPEN LAB y sus integrantes no operan esas instalaciones ni acceden a sus datos, salvo acuerdo expreso por escrito.
+
+## Alcance territorial
+
+Este proyecto no se ofrece como servicio ni se comercializa en la Unión Europea ni en Estados Unidos. Quien instale o use una copia es responsable de cumplir las leyes del lugar donde lo haga.
