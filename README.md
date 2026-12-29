@@ -4,6 +4,8 @@
 
 > Pérez, M. y Gómez Reyes, A. B. (2025). «Más allá del algoritmo: el sentido pedagógico de la evaluación en tiempos de IA». *Divulgatio*, 10(28), 40–65. https://doi.org/10.48160/25913530di28.557
 
+> **Instalá siempre la [última versión](https://github.com/OPEN-LAB-UNQ/desarrollo2/releases/latest).** Las anteriores quedan solo como historial y no deben instalarse.
+
 ## Qué hace
 
 El estudiante trabaja sobre un caso y conversa con una IA orientada a preguntar y pedir fundamentos, no a resolver. El docente define cómo acompaña la IA, ve el recorrido de cada estudiante, interviene cuando hace falta y evalúa el proceso además de la entrega.
