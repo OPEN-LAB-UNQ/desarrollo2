@@ -2,8 +2,8 @@
 
 > **Modelo de ejemplo.** Cada institución que instale Desarrollo2 debe completarlo con sus responsables y validarlo. No compromete a los autores del programa.
 
-Fecha: 30/09/2026. Versión preparatoria para validación institucional.
-UNQ: responsable indicado por coordinación, no formalmente confirmado en esta revisión.
+Fecha: [FECHA]. Versión preparatoria para validación institucional.
+Responsable del tratamiento: [RESPONSABLE DEL TRATAMIENTO]. Contacto: [CORREO DE CONTACTO].  
 [responsable designado por la institución]: referente operativo, no DPO designado ni encargado contractual
 acreditado. Finalidad principal: enseñanza y evaluación formativa de personas adultas.
 La base jurídica concreta de cada tratamiento debe ser aprobada/documentada por la
@@ -15,19 +15,17 @@ institución; leer el aviso NO equivale a consentir todo tratamiento.
 | --- | --- | --- | --- |
 | Cuentas y acceso | Correo, rol, hash de contraseña, sesiones y tokens hasheados; `auth_*` | Persona titular y operador; autenticar y evitar abusos | Enlace 20 min, sesión 12 h según implementación; limpieza por flujos. Política de baja de cuentas pendiente |
 | Actividad pedagógica | `mensajes`, `estado_alumnos`, `alumnos_visibilidad`, actividad, producción inicial, conversación docente/IA | Docente responsable; acompañamiento y organización | Mensajes/borrador inicial: 12 meses tras cierre documentado; no incluye automáticamente toda evidencia académica |
-| Entregas y evaluación | `entregas_finales`, `evaluaciones_docentes`, coevaluación, autoría, validaciones, comprobaciones y evidencias | Alumno y docente según funciones; valoración y revisión | Plazo de archivo académico pendiente UNQ; excluidos del purgado vigente |
-| Sugerencias IA | `sugerencias_evaluacion_ia` (desde 12/10/2026: evidencias por criterio; los registros anteriores de propuestas de puntaje se conservan, la aplicación ya no las genera), campos de sugerencia y análisis grupal | Apoyo a revisión humana. No hay calificación ni etiqueta automática: resolver una sugerencia no guarda la evaluación y `entregas_finales.calidad_general` ya no se completa; las 210 etiquetas históricas se vaciaron el 12/10/2026 (volcado previo solo para root en `/root/backups-desarrollo2/`, a borrar el 11/11/2026). La coevaluación y el análisis grupal tampoco califican: la IA solo observa o describe | Análisis grupal incluido en purgado de cursada; sugerencias y evaluación requieren plazo específico |
+| Entregas y evaluación | `entregas_finales`, `evaluaciones_docentes`, coevaluación, autoría, validaciones, comprobaciones y evidencias | Alumno y docente según funciones; valoración y revisión | Plazo de archivo académico pendiente de la institución; excluidos del purgado vigente |
+| Sugerencias IA | `sugerencias_evaluacion_ia` (desde 12/10/2026: evidencias por criterio; los registros anteriores de propuestas de puntaje se conservan, la aplicación ya no las genera), campos de sugerencia y análisis grupal | Apoyo a revisión humana. No hay calificación ni etiqueta automática: resolver una sugerencia no guarda la evaluación y `entregas_finales.calidad_general` ya no se completa. La coevaluación y el análisis grupal tampoco califican: la IA solo observa o describe | Análisis grupal incluido en purgado de cursada; sugerencias y evaluación requieren plazo específico |
 | Seguimiento | `eventos_pedagogicos`, marcas temporales y metadatos de interacción | Contextualizar proceso, no prueba automática de fraude | Eventos incluidos en purgado; evaluar necesidad/proporcionalidad de cada señal |
 | Rebuild | Configuración, preguntas, respuestas, devoluciones; con una IA nueva, conversación y marcas (se envían a la IA configurada el caso, las consignas y esa conversación) | Actividad pedagógica y revisión docente | Tablas vacías al revisar; plazo institucional pendiente, no purgado automático |
 | Opiniones piloto | `feedback_piloto` (incluye texto libre) | Mejorar herramienta; no convertir en datos de investigación sin encuadre | Plazo/finalidad detallada pendientes |
 | Cumplimiento | Avisos versionados, constancias de lectura, cierres, auditoría de purgas y futuros expedientes | Acreditar información y actuaciones | Plazos específicos pendientes; registros separados y mínimos |
-| Infraestructura | Logs, límites por cuenta/IP, respaldos, correo de acceso y soporte | Seguridad, continuidad y atención | Un respaldo automático verificado; reemplazo tras nueva generación diaria exitosa. Logs/correo/copias extraordinarias requieren política explícita |
+| Infraestructura | Logs, límites por cuenta/IP, respaldos, correo de acceso y soporte | Seguridad, continuidad y atención | Definir y verificar los respaldos y su reemplazo. Logs/correo/copias extraordinarias requieren política explícita |
 | Investigación futura | Textos y fragmentos, solo registros futuros elegibles | Equipo de [RESPONSABLE DEL TRATAMIENTO] autorizado nominativamente | NO iniciada, exportación bloqueada; decisiones separadas y 12 meses para copias de trabajo, según borrador |
 
-La revisión de esquema encontró además `cleanup_coevaluaciones_duplicadas` con seis
-filas históricas y campos de mensaje/identificador: copia auxiliar a incluir en revisión
-de retención y solicitudes, no cubierta por el purgado normal. No se leyó ni eliminó
-su contenido. `archivos_contexto`, declaraciones, observaciones y metadatos pueden
+Revisar si existen tablas o copias auxiliares con mensajes o identificadores: el purgado
+normal no las cubre. `archivos_contexto`, declaraciones, observaciones y metadatos pueden
 contener datos personales aunque el nombre del campo no lo indique.
 
 ## Destinatarios y proveedores a formalizar
@@ -36,12 +34,12 @@ contener datos personales aunque el nombre del campo no lo indique.
 | --- | --- | --- |
 | Alojamiento VPS y administración | Base, archivos, logs, backups, secretos | Identificar razón social, país de almacenamiento, administradores, subencargados y acuerdo; dirección IP no prueba jurisdicción |
 | Proveedor IA OpenAI | Consignas, mensajes y material mínimo de evaluación según operación | Filtro local de identificadores y `store=False`; no demuestra anonimato, retención cero ni contrato aceptado. Revisar cuenta, contrato, transferencias y configuración efectiva |
-| Correo SMTP de acceso | Destinatario y enlace temporal a solicitud | TLS/autenticación comprobados antes; entrega real y firma/alineación no verificadas. Revisar proveedor, logs, contrato y retención |
-| Buzón operativo Gmail | Solicitudes e incidentes recibidos, respuestas | Evitar textos académicos innecesarios; MFA, acceso, retención y encuadre institucional no comprobados |
+| Correo SMTP de acceso | Destinatario y enlace temporal a solicitud | Verificar TLS, autenticación, entrega y firma/alineación. Revisar proveedor, logs, contrato y retención |
+| Buzón operativo de soporte | Solicitudes e incidentes recibidos, respuestas | Evitar textos académicos innecesarios; verificar MFA, acceso, retención y encuadre institucional |
 | Equipo docente / instituciones participantes | Datos de sus actividades | Formalizar competencias y acceso por cursada. No confundir visita/demostración con cesión autorizada |
 | Investigación de [RESPONSABLE DEL TRATAMIENTO] | Solo lo autorizado en futuro protocolo | Nómina, confidencialidad y permisos separados antes de comenzar; no acceso actual por esta finalidad |
 
-No se verificaron acuerdos firmados ni ubicación efectiva de cada proveedor. Un enlace
+La institución debe verificar los acuerdos firmados y la ubicación efectiva de cada proveedor. Un enlace
 de presentación a otra web no es equivalente a integrar un rastreador; revisar ambas
 situaciones por separado. Las transferencias requieren análisis según las jurisdicciones
 aplicables, no solamente porque algún visitante ingrese desde Europa.

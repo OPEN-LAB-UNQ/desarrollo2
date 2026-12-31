@@ -98,17 +98,9 @@ def authenticate(email, role, password):
         if enabled() and (not row or row['must_change']):
             # La clave inicial compartida deja de permitir reclamar cuentas.
             return None
-        bootstrap=c.execute('SELECT password_hash FROM auth_bootstrap WHERE id=1').fetchone()
-        encoded=row['password_hash'] if row else (bootstrap['password_hash'] if bootstrap else None)
-        valid=bool(encoded and check_password_hash(encoded,password))
-        if not valid or (row and not row['enabled']): return None
-        if not row:
-            # Nunca crear un docente a partir del selector público de rol.
-            if role!='alumno': return None
-            provision(c,email,role,encoded)
-            row=c.execute('SELECT * FROM auth_accounts WHERE email=? AND role=?',(email,role)).fetchone()
-            # Una cuenta reclamada simultáneamente puede haber cambiado de clave.
-            if not row['enabled'] or not check_password_hash(row['password_hash'],password): return None
+        # Ninguna cuenta nace al ingresar con una contraseña: el alta es por enlace, invitación,
+        # aula virtual o consola, siempre con una clave propia al azar.
+        if not row or not row['enabled'] or not check_password_hash(row['password_hash'],password): return None
         return dict(row)
 
 def _issue(c, account):

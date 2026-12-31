@@ -24,6 +24,7 @@ class AccountTests(unittest.TestCase):
         auth.ensure_schema(DB)
         self.c.execute('INSERT INTO auth_bootstrap(id,password_hash) VALUES(1,?)',(self.encoded,))
         auth.provision(self.c,'teacher@example.invalid','docente',self.encoded)
+        auth.provision(self.c,'student@example.invalid','alumno',self.encoded)
         self.c.commit()
         self.app=Flask(__name__,template_folder=str(Path(__file__).parent/'templates'))
         self.app.config.update(TESTING=True,SECRET_KEY='test-only')
@@ -55,6 +56,9 @@ class AccountTests(unittest.TestCase):
         self.assertIsNone(self.account(role='docente'))
         self.assertIsNone(self.account(password='wrong'))
         self.assertIsNotNone(self.account('teacher@example.invalid','docente'))
+    def test_no_account_is_born_with_the_shared_password(self):
+        self.assertIsNone(self.account('nuevo@example.invalid'))
+        self.assertIsNone(self.c.execute('SELECT 1 FROM auth_accounts WHERE email=?',('nuevo@example.invalid',)).fetchone())
     def test_initial_password_guard_all_routes(self):
         a=self.account();self.start(self.client,a)
         self.assertIn('/cuenta/clave',self.client.get('/private').location)
