@@ -25,7 +25,7 @@
 
 ## Pendientes institucionales (no suplidos por código)
 
-Verificar quién contrata la API y la relación real con UNQ; determinar responsable/encargado según funciones efectivas, no asignar a una persona un rol externo por defecto. Formalizar acuerdos pertinentes, transferencias, acceso docente y conservación. La institución debe solicitar y obtener aprobación de ZDR si lo requiere; no consta activado por este cambio. No se firmó ni aceptó ningún contrato desde la aplicación.
+Verificar quién contrata la API y la relación real con [RESPONSABLE DEL TRATAMIENTO]; determinar responsable/encargado según funciones efectivas, no asignar a una persona un rol externo por defecto. Formalizar acuerdos pertinentes, transferencias, acceso docente y conservación. La institución debe solicitar y obtener aprobación de ZDR si lo requiere; no consta activado por este cambio. No se firmó ni aceptó ningún contrato desde la aplicación.
 
 Fuentes técnicas: https://developers.openai.com/api/docs/guides/your-data y https://developers.openai.com/api/docs/guides/migrate-to-responses
 

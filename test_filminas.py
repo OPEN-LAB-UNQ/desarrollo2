@@ -50,7 +50,7 @@ class FilminasTests(unittest.TestCase):
         for prohibida in ("verificar el aprendizaje", "score", "plataforma", "Por ahora no opera",
                           "entorno de evaluación"):
             self.assertNotIn(prohibida, h, prohibida)
-        self.assertIn("EURO está en evaluación, con acceso restringido y sin oferta institucional disponible", h)
+        self.assertIn("Este servicio se ofrece hoy en América Latina. Todavía no se ofrece en la Unión Europea, el resto de Europa ni Estados Unidos", h)
 
     def test_navegacion_con_el_teclado_y_botones(self):
         h = self.pagina()

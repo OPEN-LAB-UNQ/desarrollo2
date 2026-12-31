@@ -15,6 +15,12 @@ PUBLIC = {'login','logout','static','presentacion','resumen','filminas','contact
           'unirse_actividad','serie_sin_barra','serie_red_conceptos','materiales','privacidad_sitio',
           'demo','demo_completa','demo_caso_json','demo_ia'}
 
+def aviso_lti_pendiente():
+    """Entró desde el aula virtual y todavía no confirmó el aviso vigente."""
+    if 'lti_destino' not in session: return False
+    from privacy import version_actual
+    return session.get('privacy_version') != version_actual()
+
 def normalize_email(value):
     value = str(value or '').strip().lower()
     if len(value)>254 or not re.fullmatch(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}",value):
@@ -168,7 +174,11 @@ def register(app, db, complete_login):
         if not account:
             if request.path.startswith('/api/'): return jsonify(error='Ingresá nuevamente con correo y contraseña.'),401
             return redirect(url_for('login'))
-        if account['must_change'] and request.endpoint not in ('change_password','privacy_acknowledge'):
+        # Ingreso desde el aula virtual: hasta confirmar el aviso de privacidad no se usa la aplicación.
+        if aviso_lti_pendiente() and request.endpoint not in ('lti_privacidad','lti_launch','privacy_acknowledge'):
+            if request.path.startswith('/api/'): return jsonify(error='Leé y confirmá el aviso de privacidad antes de continuar.'),403
+            return redirect(url_for('lti_privacidad'))
+        if account['must_change'] and request.endpoint not in ('change_password','privacy_acknowledge','lti_privacidad'):
             if request.path.startswith('/api/'): return jsonify(error='Cambiá tu contraseña inicial antes de continuar.'),403
             return redirect(url_for('change_password'))
 

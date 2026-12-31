@@ -18,7 +18,7 @@ class ResumenTests(unittest.TestCase):
         h = self.pagina()
         for frase in ('Conserva el juicio evaluativo y la calificación', 'No asigna ni modifica calificaciones',
                       'No certifica autoría ni detecta fraude', 'puede tratarlos fuera de Argentina',
-                      'Universidad Santo Tomás, sede Bogotá', 'no se ofrece en la Unión Europea ni en Estados Unidos',
+                      'Universidad Santo Tomás, sede Bogotá', 'Este servicio se ofrece hoy en América Latina. Todavía no se ofrece en la Unión Europea, el resto de Europa ni Estados Unidos',
                       '/latam/demo', '/latam/presentacion'):
             self.assertIn(frase, h)
 

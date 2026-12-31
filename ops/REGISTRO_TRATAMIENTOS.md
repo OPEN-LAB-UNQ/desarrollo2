@@ -22,7 +22,7 @@ institución; leer el aviso NO equivale a consentir todo tratamiento.
 | Opiniones piloto | `feedback_piloto` (incluye texto libre) | Mejorar herramienta; no convertir en datos de investigación sin encuadre | Plazo/finalidad detallada pendientes |
 | Cumplimiento | Avisos versionados, constancias de lectura, cierres, auditoría de purgas y futuros expedientes | Acreditar información y actuaciones | Plazos específicos pendientes; registros separados y mínimos |
 | Infraestructura | Logs, límites por cuenta/IP, respaldos, correo de acceso y soporte | Seguridad, continuidad y atención | Un respaldo automático verificado; reemplazo tras nueva generación diaria exitosa. Logs/correo/copias extraordinarias requieren política explícita |
-| Investigación futura | Textos y fragmentos, solo registros futuros elegibles | Equipo OPEN LAB autorizado nominativamente | NO iniciada, exportación bloqueada; decisiones separadas y 12 meses para copias de trabajo, según borrador |
+| Investigación futura | Textos y fragmentos, solo registros futuros elegibles | Equipo de [RESPONSABLE DEL TRATAMIENTO] autorizado nominativamente | NO iniciada, exportación bloqueada; decisiones separadas y 12 meses para copias de trabajo, según borrador |
 
 La revisión de esquema encontró además `cleanup_coevaluaciones_duplicadas` con seis
 filas históricas y campos de mensaje/identificador: copia auxiliar a incluir en revisión
@@ -39,7 +39,7 @@ contener datos personales aunque el nombre del campo no lo indique.
 | Correo SMTP de acceso | Destinatario y enlace temporal a solicitud | TLS/autenticación comprobados antes; entrega real y firma/alineación no verificadas. Revisar proveedor, logs, contrato y retención |
 | Buzón operativo Gmail | Solicitudes e incidentes recibidos, respuestas | Evitar textos académicos innecesarios; MFA, acceso, retención y encuadre institucional no comprobados |
 | Equipo docente / instituciones participantes | Datos de sus actividades | Formalizar competencias y acceso por cursada. No confundir visita/demostración con cesión autorizada |
-| Investigación OPEN LAB | Solo lo autorizado en futuro protocolo | Nómina, confidencialidad y permisos separados antes de comenzar; no acceso actual por esta finalidad |
+| Investigación de [RESPONSABLE DEL TRATAMIENTO] | Solo lo autorizado en futuro protocolo | Nómina, confidencialidad y permisos separados antes de comenzar; no acceso actual por esta finalidad |
 
 No se verificaron acuerdos firmados ni ubicación efectiva de cada proveedor. Un enlace
 de presentación a otra web no es equivalente a integrar un rastreador; revisar ambas

@@ -10,7 +10,7 @@ No acredita aprobación institucional, ética, base jurídica validada ni consen
 - Participantes mayores de 18 años.
 - Objetivo: estudiar cómo construyen y revisan su razonamiento con IA y cómo el docente
   acompaña y evalúa el proceso.
-- Personas con acceso futuro: integrantes autorizados del equipo de OPEN LAB, bajo
+- Personas con acceso futuro: integrantes autorizados del equipo de [RESPONSABLE DEL TRATAMIENTO], bajo
   confidencialidad. Antes de iniciar debe existir una nómina y permisos nominativos.
 - Se prevé analizar textos, no únicamente estadísticas.
 - Excluir registros históricos: no crear autorizaciones retroactivas ni incluirlos por

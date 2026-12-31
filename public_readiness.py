@@ -1,7 +1,7 @@
 import re
 import secrets
 from contextlib import nullcontext
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from db import DBConn, ahora
 
@@ -87,6 +87,10 @@ def generate_code():
     return f"D2-{token[:4]}-{token[4:]}"
 
 
+INVITACION_DIAS = 30
+INVITACION_CUPO = 60
+
+
 def get_access_config(session_id):
     with DBConn() as conn:
         row = conn.execute("""
@@ -110,6 +114,14 @@ def save_access_config(session_id, enabled=False, code="", expires="", max_parti
         exists = conn.execute("SELECT 1 FROM sesiones_actividad WHERE id=?", (sid,)).fetchone()
         if not exists:
             raise ValueError("Sesión inexistente")
+        previo = conn.execute(
+            "SELECT codigo_acceso, codigo_habilitado FROM sesiones_actividad WHERE id=?", (sid,)).fetchone()
+        # Una invitación nueva (se habilita o cambia el código) siempre sale con vencimiento y cupo.
+        # Las que ya estaban activas no se tocan al guardarlas de nuevo.
+        if enabled and (not previo["codigo_habilitado"] or normalize_code(previo["codigo_acceso"]) != clean_code):
+            if not clean_expires:
+                clean_expires = (datetime.now() + timedelta(days=INVITACION_DIAS)).isoformat(timespec="minutes")
+            maximum = maximum or INVITACION_CUPO
         duplicate = conn.execute(
             "SELECT id FROM sesiones_actividad WHERE upper(codigo_acceso)=? AND id<>? LIMIT 1",
             (clean_code, sid),

@@ -3689,6 +3689,9 @@ def docente_borrar_alumno():
 # ==============================================================================
 @socketio.on("connect")
 def handle_connect():
+    import account_auth
+    if account_auth.aviso_lti_pendiente():
+        return False
     user = session.get("username")
     if not user: 
         return

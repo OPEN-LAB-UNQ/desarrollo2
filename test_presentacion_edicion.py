@@ -72,7 +72,7 @@ class PresentacionEdicionTests(unittest.TestCase):
 
     def test_alcance_europeo_sin_promesas(self):
         h = self.pagina()
-        self.assertIn("No se ofrece en la Unión Europea ni en Estados Unidos", h)
+        self.assertIn("Este servicio se ofrece hoy en América Latina. Todavía no se ofrece en la Unión Europea, el resto de Europa ni Estados Unidos", h)
         self.assertNotIn("Por ahora no opera", h)
         self.assertNotIn("normativa europea está en preparación", h)
 

@@ -13,7 +13,7 @@ y reportes en `/var/lib/desarrollo2-privacy/`, restringido y fuera del código p
 
 Institución indicada como responsable por la coordinación, pendiente de confirmación institucional formal. Aviso versionado y constancia de lectura (no consentimiento general), canal de derechos, conservación de doce meses desde el cierre documentado. Hay cuentas individuales y acceso inicial/recuperación por correo a solicitud del usuario. No se afirma cumplimiento jurídico integral del RGPD.
 
-La base de legitimación, los acuerdos entre universidades, contratos con proveedores y transferencias internacionales, plazos de archivo académico y las competencias institucionales deben ser validados por la UNQ. No registrar consentimientos históricos que no existen. La constancia identifica la cuenta utilizada, no autentica fehacientemente al titular.
+La base de legitimación, los acuerdos entre universidades, contratos con proveedores y transferencias internacionales, plazos de archivo académico y las competencias institucionales deben ser validados por [RESPONSABLE DEL TRATAMIENTO]. No registrar consentimientos históricos que no existen. La constancia identifica la cuenta utilizada, no autentica fehacientemente al titular.
 
 ## Aviso y recepción de solicitudes
 

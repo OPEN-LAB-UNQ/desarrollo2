@@ -34,7 +34,7 @@ de la instalación y un docente la habilite en su actividad.
 
 ## Antes de activarla en producción (pendiente de la administración)
 
-1. ~~**Aviso de privacidad nuevo**~~ **Hecho en la versión 2026-11-21.1** (pendiente de desplegar y de revisión de la UNQ): sumar que, con la
+1. ~~**Aviso de privacidad nuevo**~~ **Hecho en la versión 2026-11-21.1** (pendiente de desplegar y de revisión de [RESPONSABLE DEL TRATAMIENTO]): sumar que, con la
    voz habilitada, el audio se envía a un proveedor de IA para pasarlo a texto, que Desarrollo2 no lo guarda, y que el
    proveedor puede conservarlo un tiempo limitado según sus condiciones (verificar la política vigente de OpenAI para
    audio en la API antes de redactar el plazo).

@@ -719,8 +719,8 @@
             <p class="text-muted">Los estudiantes ya asignados siguen ingresando normalmente. Un identificador nuevo necesita este código para incorporarse a la sesión seleccionada.</p>
             <div class="comunicacion-2col">
                 <label><strong>Código de actividad</strong><input id="codigo-acceso-docente" type="text" placeholder="Se genera automáticamente" style="text-transform:uppercase;"></label>
-                <label><strong>Vencimiento opcional</strong><input id="codigo-expira-docente" type="datetime-local"></label>
-                <label><strong>Cupo total</strong><input id="codigo-cupo-docente" type="number" min="0" value="0"><small class="text-muted">0 = sin límite.</small></label>
+                <label><strong>Vencimiento (vacío: 30 días en una invitación nueva)</strong><input id="codigo-expira-docente" type="datetime-local"></label>
+                <label><strong>Cupo total</strong><input id="codigo-cupo-docente" type="number" min="0" value="0"><small class="text-muted">0 = 60 en una invitación nueva.</small></label>
                 <label style="display:flex;align-items:center;gap:9px;"><input id="codigo-habilitado-docente" type="checkbox"> <strong>Habilitar altas con este código</strong></label>
             </div>
             <p id="codigo-estado-docente" class="text-muted"></p>

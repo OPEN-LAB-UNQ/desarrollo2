@@ -213,8 +213,8 @@
                 {% if recorrido and recorrido.hitos_activos and not recorrido.hitos_marcados %}
                 <p class="alert info" style="margin:8px 0 0; font-size:.9rem;">📍 Cuando termines de conversar, <a href="#entrega" data-ir-a-hitos>elegí tus 3 hitos en la etapa Entrega</a>.</p>
                 {% endif %}
-                <p class="text-muted" id="aviso-ia-falible" style="margin:8px 0 0; font-size:.85rem;">Las respuestas de la IA pueden equivocarse{% if interlocutores_caso %}, también cuando representa a un actor del caso{% endif %}: contrastalas con los datos y pedile fundamentos.</p>
-                <p class="text-muted aviso-datos-sensibles" style="margin:6px 0 0; font-size:.85rem;">🔒 No escribas datos sensibles (de salud, documentos, tarjetas, contraseñas ni de otras personas): la IA y tu docente pueden leer lo que escribas. Si lo hacés, el mensaje no se envía.</p>
+                <p class="text-muted" id="aviso-ia-falible" style="margin:8px 0 0; font-size:.85rem;">Las respuestas de la IA pueden equivocarse{% if interlocutores_caso %}, también cuando representa a un actor del caso{% endif %}: contrastalas con los datos y pedile fundamentos. La nota la pone siempre tu docente, que puede ver esta conversación.{% if not modulos or modulos.docente_como_ia %} En algunas actividades tu docente puede responderte en lugar de la IA: se ve como una respuesta de la IA y no se avisa en el momento.{% endif %} Lo que escribís se envía al proveedor de IA que configuró tu institución.</p>
+                <p class="text-muted aviso-datos-sensibles" style="margin:6px 0 0; font-size:.85rem;">🔒 No escribas datos sensibles (de salud, documentos, tarjetas, contraseñas ni de otras personas) ni información reservada o confidencial: la IA y tu docente pueden leer lo que escribas. Si lo hacés, el mensaje no se envía.</p>
             </div>
 
             <div class="box panel-docente-secundario" style="border-color: var(--docente);">

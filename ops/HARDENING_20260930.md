@@ -32,7 +32,7 @@ El usuario de la aplicación no puede acceder a esos informes ni a los respaldos
 
 ## Pendientes que no se sustituyen con código
 
-- Formalización de roles con UNQ, bases jurídicas, contratos y transferencias.
+- Formalización de roles con [RESPONSABLE DEL TRATAMIENTO], bases jurídicas, contratos y transferencias.
 - Decisión y ejecución institucional de la evaluación de impacto cuando corresponda.
 - Plazo de archivo académico de notas/entregas y aprobación del proyecto de investigación.
 - Circuito institucional para derechos e incidentes y reemplazo durante ausencias.

@@ -16,7 +16,8 @@ ETIQUETA_DOCENTE = "🎭 Docente como IA"
 ETIQUETA_REVELADA = "🎭 Docente (respondió como IA)"
 
 AVISO_ACTIVO = ("En esta actividad, tu docente puede responder en algunos momentos en lugar de la IA. "
-                "No se avisa cuándo. Al final se muestra qué respuestas fueron suyas.")
+                "Esas respuestas se ven como de la IA y no se avisa cuándo. Tu docente puede mostrar más tarde "
+                "cuáles fueron suyas; no ocurre automáticamente.")
 AVISO_REVELADO = "Tu docente ya mostró qué respuestas del chat fueron suyas: aparecen marcadas con 🎭."
 
 
